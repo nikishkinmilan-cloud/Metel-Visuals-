@@ -3,10 +3,11 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
-const { spawn, execFile } = require('child_process');
 const { autoUpdater } = require('electron-updater');
+const { launchMinecraft, findJava21 } = require('./mcRunner');
 
 let mainWindow;
+let gameRunning = false;
 
 const DEMO_KEYS = new Set(['METEL-DEMO-2026', 'METEL-2026', 'METEL-DEV']);
 
@@ -29,7 +30,8 @@ function getDefaultSettings() {
     mcDir: path.join(os.homedir(), '.minecraft'),
     ramMb: 4096,
     jvmArgs: '-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions',
-    nickname: 'MetelPlayer'
+    nickname: 'MetelPlayer',
+    javaPath: ''
   };
 }
 
@@ -69,8 +71,8 @@ function getSessionFile() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1040,
-    height: 660,
+    width: 1020,
+    height: 640,
     resizable: false,
     frame: false,
     transparent: true,
@@ -96,16 +98,16 @@ function setupAutoUpdater() {
     sendUpdateStatus('available', `Доступна версия ${info.version}`, info.version);
   });
   autoUpdater.on('update-not-available', () => {
-    sendUpdateStatus('latest', `Установлена последняя версия (${app.getVersion()})`);
+    sendUpdateStatus('latest', `v${app.getVersion()}`);
   });
   autoUpdater.on('download-progress', (prog) => {
-    sendUpdateStatus('downloading', `Загрузка обновления: ${Math.round(prog.percent)}%`, null, prog.percent);
+    sendUpdateStatus('downloading', `Загрузка: ${Math.round(prog.percent)}%`, null, prog.percent);
   });
   autoUpdater.on('update-downloaded', () => {
-    sendUpdateStatus('ready', 'Обновление готово. Нажмите «Установить».');
+    sendUpdateStatus('ready', 'Обновление готово');
   });
   autoUpdater.on('error', (err) => {
-    sendUpdateStatus('error', `Ошибка обновления: ${err.message}`);
+    sendUpdateStatus('error', `Ошибка: ${err.message}`);
   });
 }
 
@@ -113,42 +115,6 @@ function sendUpdateStatus(state, message, version = null, progress = 0) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('update-status', { state, message, version, progress });
   }
-}
-
-function commandExists(bin) {
-  return new Promise((resolve) => {
-    execFile('which', [bin], (err, stdout) => {
-      if (err || !stdout || !stdout.trim()) {
-        resolve(null);
-      } else {
-        resolve(stdout.trim().split('\n')[0]);
-      }
-    });
-  });
-}
-
-function safeSpawnDetached(binPath) {
-  return new Promise((resolve) => {
-    try {
-      const child = spawn(binPath, [], { detached: true, stdio: 'ignore' });
-      let settled = false;
-      child.once('error', () => {
-        if (!settled) {
-          settled = true;
-          resolve(false);
-        }
-      });
-      setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          child.unref();
-          resolve(true);
-        }
-      }, 250);
-    } catch {
-      resolve(false);
-    }
-  });
 }
 
 app.whenReady().then(createWindow);
@@ -160,7 +126,7 @@ app.on('window-all-closed', () => {
 ipcMain.on('win-minimize', () => mainWindow?.minimize());
 ipcMain.on('win-close', () => mainWindow?.close());
 
-ipcMain.handle('get-app-info', () => {
+ipcMain.handle('get-app-info', async () => {
   const settings = loadSettings();
   const modPath = getEmbeddedModPath();
   let savedSession = null;
@@ -169,11 +135,26 @@ ipcMain.handle('get-app-info', () => {
   } catch {
     savedSession = null;
   }
+
+  let modsCount = 0;
+  let packsCount = 0;
+  try {
+    modsCount = fs.readdirSync(path.join(settings.mcDir, 'mods')).filter((f) => f.endsWith('.jar')).length;
+  } catch { modsCount = 0; }
+  try {
+    packsCount = fs.readdirSync(path.join(settings.mcDir, 'resourcepacks')).filter((f) => !f.startsWith('.')).length;
+  } catch { packsCount = 0; }
+
+  const javaInfo = await findJava21(settings.javaPath);
+
   return {
     version: app.getVersion(),
     settings,
     embeddedModExists: fs.existsSync(modPath),
-    session: savedSession
+    session: savedSession,
+    javaDetected: javaInfo ? `Java ${javaInfo.major}` : null,
+    modsCount,
+    packsCount
   };
 });
 
@@ -190,8 +171,8 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
   if (demoMode || (isPlaceholderApi && DEMO_KEYS.has(normalizedKey.toUpperCase()))) {
     const session = {
       key: normalizedKey || 'METEL-DEMO-2026',
-      user: settings.nickname || 'Metel User',
-      expiresAt: 'Demo Mode',
+      user: settings.nickname || 'MetelPlayer',
+      expiresAt: 'Demo',
       verifiedAt: new Date().toISOString()
     };
     fs.writeFileSync(getSessionFile(), JSON.stringify(session, null, 2), 'utf-8');
@@ -199,12 +180,12 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
   }
 
   if (!normalizedKey) {
-    return { ok: false, error: 'Введите лицензионный ключ или нажмите «Демо-вход».' };
+    return { ok: false, error: 'Введите ключ доступа.' };
   }
   if (isPlaceholderApi) {
     return {
       ok: false,
-      error: 'Укажите рабочий URL вашего API-сервера или используйте «Демо-вход».'
+      error: 'Укажите URL сервера авторизации или используйте демо-доступ.'
     };
   }
 
@@ -224,7 +205,7 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
     }
     const session = {
       key: normalizedKey,
-      user: data.user || settings.nickname || 'Metel User',
+      user: data.user || settings.nickname || 'MetelPlayer',
       expiresAt: data.expiresAt || 'Lifetime',
       verifiedAt: new Date().toISOString()
     };
@@ -252,6 +233,17 @@ ipcMain.handle('select-mc-dir', async () => {
   if (res.canceled || res.filePaths.length === 0) return null;
   const chosen = res.filePaths[0];
   saveSettings({ mcDir: chosen });
+  return chosen;
+});
+
+ipcMain.handle('select-java-bin', async () => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    title: 'Выберите исполняемый файл java (Java 21+)'
+  });
+  if (res.canceled || res.filePaths.length === 0) return null;
+  const chosen = res.filePaths[0];
+  saveSettings({ javaPath: chosen });
   return chosen;
 });
 
@@ -286,45 +278,40 @@ ipcMain.handle('install-update', () => {
 });
 
 ipcMain.handle('launch-client', async (_event, { mcDir }) => {
+  if (gameRunning) {
+    return { ok: false, error: 'Клиент уже запущен.' };
+  }
+
   const settings = loadSettings();
-  const targetDir = mcDir || settings.mcDir || path.join(os.homedir(), '.minecraft');
+  if (mcDir) settings.mcDir = mcDir;
+
   const embeddedMod = getEmbeddedModPath();
-
   if (!fs.existsSync(embeddedMod)) {
-    return { ok: false, error: 'Встроенный модуль Metel Visuals не найден в ресурсах лаунчера.' };
+    return { ok: false, error: 'Встроенный модуль не найден в ресурсах лаунчера.' };
   }
 
-  const modsDir = path.join(targetDir, 'mods');
-  fs.mkdirSync(modsDir, { recursive: true });
-  const deployedJar = path.join(modsDir, '.metel-visuals-runtime.jar');
-  fs.copyFileSync(embeddedMod, deployedJar);
-
-  // Safely check installed Linux Minecraft launchers without throwing ENOENT
-  const candidates = [
-    'prismlauncher',
-    'modrinth-app',
-    'minecraft-launcher',
-    'legacy-launcher',
-    'tlauncher',
-    'hmcl'
-  ];
-  for (const bin of candidates) {
-    const resolved = await commandExists(bin);
-    if (resolved) {
-      const launched = await safeSpawnDetached(resolved);
-      if (launched) {
-        return {
-          ok: true,
-          message: `Мод Metel Visuals синхронизирован и запущен лаунчер (${bin}). Выберите профиль Fabric 1.21.11.`
-        };
+  gameRunning = true;
+  try {
+    const result = await launchMinecraft({
+      settings,
+      embeddedModPath: embeddedMod,
+      onProgress: (prog) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('launch-progress', prog);
+        }
+      },
+      onExit: (code, errMsg) => {
+        gameRunning = false;
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('game-exit', { code, error: errMsg });
+        }
       }
-    }
+    });
+    return { ok: true, pid: result.pid };
+  } catch (err) {
+    gameRunning = false;
+    return { ok: false, error: err.message };
   }
-
-  return {
-    ok: true,
-    message: `Встроенный мод установлен в ${modsDir}. Запустите ваш Minecraft-лаунчер с профилем Fabric 1.21.11.`
-  };
 });
 
 // Modrinth Catalog: Mods & Resource Packs for 1.21.11

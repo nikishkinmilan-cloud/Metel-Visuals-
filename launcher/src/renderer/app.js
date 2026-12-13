@@ -1,211 +1,237 @@
-const loginView = document.getElementById('loginView');
-const dashboardView = document.getElementById('dashboardView');
-const licenseKeyInput = document.getElementById('licenseKeyInput');
-const apiUrlInput = document.getElementById('apiUrlInput');
-const loginError = document.getElementById('loginError');
-const loginBtn = document.getElementById('loginBtn');
-const demoLoginBtn = document.getElementById('demoLoginBtn');
-const logoutBtn = document.getElementById('logoutBtn');
-const userName = document.getElementById('userName');
-const userLicense = document.getElementById('userLicense');
-const mcDirLabel = document.getElementById('mcDirLabel');
-const modStatusBadge = document.getElementById('modStatusBadge');
-const ramQuickBadge = document.getElementById('ramQuickBadge');
-const homeNickname = document.getElementById('homeNickname');
-const updateStatusLabel = document.getElementById('updateStatusLabel');
-const browseDirBtn = document.getElementById('browseDirBtn');
-const checkUpdateBtn = document.getElementById('checkUpdateBtn');
-const launchBtn = document.getElementById('launchBtn');
-const launchStatus = document.getElementById('launchStatus');
-
-// Settings elements
-const ramSlider = document.getElementById('ramSlider');
-const ramValueLabel = document.getElementById('ramValueLabel');
-const nicknameInput = document.getElementById('nicknameInput');
-const jvmArgsInput = document.getElementById('jvmArgsInput');
-const settingsApiUrlInput = document.getElementById('settingsApiUrlInput');
-const saveSettingsBtn = document.getElementById('saveSettingsBtn');
-const settingsSavedMsg = document.getElementById('settingsSavedMsg');
-
-// Catalog elements
-const modsSearchInput = document.getElementById('modsSearchInput');
-const modsSearchBtn = document.getElementById('modsSearchBtn');
-const modsGrid = document.getElementById('modsGrid');
-const packsSearchInput = document.getElementById('packsSearchInput');
-const packsSearchBtn = document.getElementById('packsSearchBtn');
-const packsGrid = document.getElementById('packsGrid');
+const $ = (id) => document.getElementById(id);
 
 let currentSettings = {};
-let modsLoaded = false;
-let packsLoaded = false;
+let catalogLoaded = { mods: false, resourcepacks: false };
 
-document.getElementById('minBtn').addEventListener('click', () => window.metelApi.minimize());
-document.getElementById('closeBtn').addEventListener('click', () => window.metelApi.close());
-document.getElementById('openModsFolderBtn').addEventListener('click', () => window.metelApi.openFolder('mods'));
-document.getElementById('openPacksFolderBtn').addEventListener('click', () => window.metelApi.openFolder('resourcepacks'));
+function showNotice(el, text, type = 'info') {
+  el.textContent = text;
+  el.className = `notice ${type}`;
+  el.classList.remove('hidden');
+}
 
-// Navigation tabs
-document.querySelectorAll('.nav-item').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-page').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    const tab = btn.dataset.tab;
-    document.getElementById(`tab-${tab}`).classList.add('active');
+function hideEl(el) {
+  el.classList.add('hidden');
+}
 
-    if (tab === 'mods' && !modsLoaded) {
-      modsLoaded = true;
-      loadCatalog('mod', '');
-    } else if (tab === 'resourcepacks' && !packsLoaded) {
-      packsLoaded = true;
-      loadCatalog('resourcepack', '');
-    }
+function formatDownloads(n) {
+  if (!n) return '0';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
+  return String(n);
+}
+
+function switchView(name) {
+  $('loginView').classList.toggle('active', name === 'login');
+  $('dashboardView').classList.toggle('active', name === 'dashboard');
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
   });
-});
+  document.querySelectorAll('.tab-page').forEach((page) => {
+    page.classList.toggle('active', page.id === `tab-${tabName}`);
+  });
+  if (tabName === 'mods' && !catalogLoaded.mods) {
+    catalogLoaded.mods = true;
+    loadCatalog('mod', '');
+  }
+  if (tabName === 'resourcepacks' && !catalogLoaded.resourcepacks) {
+    catalogLoaded.resourcepacks = true;
+    loadCatalog('resourcepack', '');
+  }
+}
+
+function applySettingsToUI(s, info = {}) {
+  currentSettings = s;
+  $('mcVersionBadge').textContent = `${s.minecraftVersion || '1.21.11'} Fabric`;
+  $('mcDirLabel').textContent = s.mcDir || '~/.minecraft';
+  $('homeNickname').textContent = s.nickname || 'MetelPlayer';
+  $('ramQuickBadge').textContent = `${s.ramMb || 4096} MB`;
+  $('ramSlider').value = s.ramMb || 4096;
+  $('ramValueLabel').textContent = `${s.ramMb || 4096} MB`;
+  $('nicknameInput').value = s.nickname || 'MetelPlayer';
+  $('jvmArgsInput').value = s.jvmArgs || '';
+  $('javaPathInput').value = s.javaPath || '';
+  $('settingsApiUrlInput').value = s.authApiUrl || '';
+  $('apiUrlInput').value = s.authApiUrl && !s.authApiUrl.includes('metel-visuals.example') ? s.authApiUrl : '';
+
+  if (typeof info.modsCount === 'number') {
+    $('modsCountLabel').textContent = String(info.modsCount);
+  }
+  if (typeof info.packsCount === 'number') {
+    $('packsCountLabel').textContent = String(info.packsCount);
+  }
+  if (info.javaDetected !== undefined) {
+    const jBadge = $('javaStatusBadge');
+    if (info.javaDetected) {
+      jBadge.textContent = info.javaDetected;
+      jBadge.className = 'chip ok';
+    } else {
+      jBadge.textContent = 'Нет Java 21';
+      jBadge.className = 'chip warn';
+    }
+  }
+}
+
+function showDashboard(session, info) {
+  $('userName').textContent = currentSettings.nickname || session.user || 'MetelPlayer';
+  $('userLicense').textContent = session.expiresAt || 'Active';
+  $('modStatusBadge').textContent = info.embeddedModExists ? 'Защита: активна' : 'Мод не найден';
+  $('modStatusBadge').className = info.embeddedModExists ? 'chip ok' : 'chip warn';
+  switchView('dashboard');
+}
 
 async function init() {
   const info = await window.metelApi.getAppInfo();
-  currentSettings = info.settings || {};
-  document.getElementById('mcVersionBadge').textContent = `Fabric ${currentSettings.minecraftVersion || '1.21.11'}`;
-  apiUrlInput.value = currentSettings.authApiUrl || '';
-  applySettingsToUI(currentSettings);
+  $('updateStatusLabel').textContent = `v${info.version}`;
+  applySettingsToUI(info.settings, info);
 
-  modStatusBadge.textContent = info.embeddedModExists
-    ? 'Встроенный мод: готов'
-    : 'Встроенный мод: не найден';
-  updateStatusLabel.textContent = `Версия ${info.version}`;
-
-  if (info.session) {
-    showDashboard(info.session);
+  if (info.session && info.session.key) {
+    showDashboard(info.session, info);
+  } else {
+    switchView('login');
   }
 }
 
-function applySettingsToUI(s) {
-  mcDirLabel.textContent = s.mcDir || '~/.minecraft';
-  ramSlider.value = s.ramMb || 4096;
-  ramValueLabel.textContent = `${s.ramMb || 4096} MB`;
-  ramQuickBadge.textContent = `RAM: ${s.ramMb || 4096} MB`;
-  nicknameInput.value = s.nickname || 'MetelPlayer';
-  homeNickname.textContent = s.nickname || 'MetelPlayer';
-  jvmArgsInput.value = s.jvmArgs || '';
-  settingsApiUrlInput.value = s.authApiUrl || '';
-}
+$('minBtn').addEventListener('click', () => window.metelApi.minimize());
+$('closeBtn').addEventListener('click', () => window.metelApi.close());
 
-function showDashboard(session) {
-  userName.textContent = session.user || currentSettings.nickname || 'Metel User';
-  userLicense.textContent = session.expiresAt || 'Active';
-  loginView.classList.remove('active');
-  dashboardView.classList.add('active');
-}
+$('toggleApiBtn').addEventListener('click', () => {
+  $('apiFieldWrap').classList.toggle('hidden');
+});
 
-function showLogin() {
-  dashboardView.classList.remove('active');
-  loginView.classList.add('active');
-}
+document.querySelectorAll('.nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
 
-loginBtn.addEventListener('click', async () => {
-  loginError.classList.add('hidden');
-  loginBtn.disabled = true;
-  loginBtn.textContent = 'Проверка ключа...';
-
-  const res = await window.metelApi.verifyLicense({
-    key: licenseKeyInput.value,
-    apiUrl: apiUrlInput.value,
-    demoMode: false
-  });
-
-  loginBtn.disabled = false;
-  loginBtn.textContent = 'Войти по ключу';
+async function handleLogin(demoMode = false) {
+  hideEl($('loginError'));
+  const key = $('licenseKeyInput').value.trim();
+  const apiUrl = $('apiUrlInput').value.trim();
+  if (apiUrl) {
+    await window.metelApi.saveSettings({ authApiUrl: apiUrl });
+  }
+  const btn = demoMode ? $('demoLoginBtn') : $('loginBtn');
+  btn.disabled = true;
+  const res = await window.metelApi.verifyLicense({ key, apiUrl, demoMode });
+  btn.disabled = false;
 
   if (!res.ok) {
-    loginError.textContent = res.error;
-    loginError.classList.remove('hidden');
+    showNotice($('loginError'), res.error || 'Ошибка авторизации', 'error');
     return;
   }
-  showDashboard(res.session);
-});
+  const info = await window.metelApi.getAppInfo();
+  applySettingsToUI(info.settings, info);
+  showDashboard(res.session, info);
+}
 
-demoLoginBtn.addEventListener('click', async () => {
-  loginError.classList.add('hidden');
-  const res = await window.metelApi.verifyLicense({
-    key: licenseKeyInput.value || 'METEL-DEMO-2026',
-    apiUrl: apiUrlInput.value,
-    demoMode: true
-  });
-  if (res.ok) {
-    showDashboard(res.session);
-  }
-});
+$('loginBtn').addEventListener('click', () => handleLogin(false));
+$('demoLoginBtn').addEventListener('click', () => handleLogin(true));
 
-logoutBtn.addEventListener('click', async () => {
+$('logoutBtn').addEventListener('click', async () => {
   await window.metelApi.logout();
-  showLogin();
+  switchView('login');
 });
 
-browseDirBtn.addEventListener('click', async () => {
+$('browseDirBtn').addEventListener('click', async () => {
   const chosen = await window.metelApi.selectMcDir();
   if (chosen) {
-    currentSettings.mcDir = chosen;
-    mcDirLabel.textContent = chosen;
+    const info = await window.metelApi.getAppInfo();
+    applySettingsToUI(info.settings, info);
+    catalogLoaded = { mods: false, resourcepacks: false };
   }
 });
 
-ramSlider.addEventListener('input', () => {
-  ramValueLabel.textContent = `${ramSlider.value} MB`;
-});
-
-saveSettingsBtn.addEventListener('click', async () => {
-  const updated = await window.metelApi.saveSettings({
-    ramMb: Number(ramSlider.value),
-    nickname: nicknameInput.value.trim() || 'MetelPlayer',
-    jvmArgs: jvmArgsInput.value.trim(),
-    authApiUrl: settingsApiUrlInput.value.trim()
-  });
-  currentSettings = updated;
-  applySettingsToUI(updated);
-  settingsSavedMsg.classList.remove('hidden');
-  setTimeout(() => settingsSavedMsg.classList.add('hidden'), 2000);
-});
-
-checkUpdateBtn.addEventListener('click', async () => {
-  updateStatusLabel.textContent = 'Проверка...';
-  await window.metelApi.checkUpdates();
-});
-
-window.metelApi.onUpdateStatus((data) => {
-  updateStatusLabel.textContent = data.message;
-  if (data.state === 'available') {
-    window.metelApi.downloadUpdate();
-  } else if (data.state === 'ready') {
-    checkUpdateBtn.textContent = 'Установить';
-    checkUpdateBtn.onclick = () => window.metelApi.installUpdate();
+$('browseJavaBtn').addEventListener('click', async () => {
+  const chosen = await window.metelApi.selectJavaBin();
+  if (chosen) {
+    $('javaPathInput').value = chosen;
+    const info = await window.metelApi.getAppInfo();
+    applySettingsToUI(info.settings, info);
   }
 });
 
-launchBtn.addEventListener('click', async () => {
-  launchStatus.classList.remove('hidden', 'error');
-  launchStatus.textContent = 'Синхронизация Metel Visuals...';
+$('openModsFolderBtn').addEventListener('click', () => window.metelApi.openFolder('mods'));
+$('openPacksFolderBtn').addEventListener('click', () => window.metelApi.openFolder('resourcepacks'));
+
+$('ramSlider').addEventListener('input', (e) => {
+  $('ramValueLabel').textContent = `${e.target.value} MB`;
+});
+
+$('saveSettingsBtn').addEventListener('click', async () => {
+  const patch = {
+    ramMb: Number($('ramSlider').value),
+    nickname: $('nicknameInput').value.trim() || 'MetelPlayer',
+    javaPath: $('javaPathInput').value.trim(),
+    jvmArgs: $('jvmArgsInput').value.trim(),
+    authApiUrl: $('settingsApiUrlInput').value.trim()
+  };
+  const next = await window.metelApi.saveSettings(patch);
+  const info = await window.metelApi.getAppInfo();
+  applySettingsToUI(next, info);
+  $('userName').textContent = next.nickname;
+  $('settingsSavedMsg').classList.remove('hidden');
+  setTimeout(() => $('settingsSavedMsg').classList.add('hidden'), 2000);
+});
+
+$('launchBtn').addEventListener('click', async () => {
+  const btn = $('launchBtn');
+  btn.disabled = true;
+  btn.textContent = 'Запуск...';
+  hideEl($('launchStatus'));
+  $('progressWrap').classList.remove('hidden');
+  $('progressStage').textContent = 'Подготовка...';
+  $('progressPercent').textContent = '0%';
+  $('progressFill').style.width = '0%';
+  $('progressDetail').textContent = '';
+
   const res = await window.metelApi.launchClient({ mcDir: currentSettings.mcDir });
   if (!res.ok) {
-    launchStatus.classList.add('error');
-    launchStatus.textContent = res.error;
-    return;
+    btn.disabled = false;
+    btn.textContent = 'Играть';
+    $('progressWrap').classList.add('hidden');
+    showNotice($('launchStatus'), res.error || 'Не удалось запустить клиент', 'error');
+  } else {
+    btn.textContent = 'Игра запущена';
+    showNotice($('launchStatus'), 'Minecraft 1.21.11 запущен. Не закрывайте лаунчер во время игры.', 'success');
   }
-  launchStatus.textContent = res.message;
 });
 
-// Modrinth Catalog logic
-async function loadCatalog(projectType, query) {
-  const grid = projectType === 'resourcepack' ? packsGrid : modsGrid;
-  grid.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Загрузка каталога Modrinth для 1.21.11...</div>';
-  const res = await window.metelApi.searchModrinth({ query, projectType });
+window.metelApi.onLaunchProgress((prog) => {
+  $('progressWrap').classList.remove('hidden');
+  $('progressStage').textContent = prog.stage || 'Подготовка';
+  $('progressPercent').textContent = `${prog.percent || 0}%`;
+  $('progressFill').style.width = `${prog.percent || 0}%`;
+  $('progressDetail').textContent = prog.detail || '';
+});
 
+window.metelApi.onGameExit(({ code, error }) => {
+  const btn = $('launchBtn');
+  btn.disabled = false;
+  btn.textContent = 'Играть';
+  $('progressWrap').classList.add('hidden');
+  if (error) {
+    showNotice($('launchStatus'), `Ошибка процесса: ${error}`, 'error');
+  } else if (code !== 0) {
+    showNotice($('launchStatus'), `Игра завершилась с кодом ${code}`, 'error');
+  } else {
+    hideEl($('launchStatus'));
+  }
+});
+
+// Modrinth Catalog
+async function loadCatalog(projectType, query) {
+  const grid = projectType === 'resourcepack' ? $('packsGrid') : $('modsGrid');
+  grid.innerHTML = '<div class="muted">Загрузка...</div>';
+
+  const res = await window.metelApi.searchModrinth({ query, projectType });
   if (!res.ok) {
-    grid.innerHTML = `<div class="status-msg error">Ошибка загрузки: ${res.error}</div>`;
+    grid.innerHTML = `<div class="notice error">Ошибка Modrinth: ${res.error}</div>`;
     return;
   }
-  if (!res.hits.length) {
-    grid.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Ничего не найдено для 1.21.11</div>';
+  if (!res.hits || res.hits.length === 0) {
+    grid.innerHTML = '<div class="muted">Ничего не найдено для 1.21.11</div>';
     return;
   }
 
@@ -216,29 +242,45 @@ async function loadCatalog(projectType, query) {
 
     const icon = document.createElement('img');
     icon.className = 'mod-icon';
-    icon.src = item.iconUrl || '../../build/icon.png';
-    icon.onerror = () => { icon.style.display = 'none'; };
+    icon.src = item.iconUrl || '';
+    icon.alt = '';
 
-    const info = document.createElement('div');
-    info.className = 'mod-info';
-    info.innerHTML = `
-      <div class="mod-title">${escapeHtml(item.title)}</div>
-      <div class="mod-desc">${escapeHtml(item.description || '')}</div>
-      <div class="mod-meta">${escapeHtml(item.author || '')} • ${formatDownloads(item.downloads)} скач.</div>
-    `;
+    const body = document.createElement('div');
+    body.className = 'mod-body';
+
+    const title = document.createElement('div');
+    title.className = 'mod-title';
+    title.textContent = item.title;
+
+    const desc = document.createElement('div');
+    desc.className = 'mod-desc';
+    desc.textContent = item.description || '';
+
+    const foot = document.createElement('div');
+    foot.className = 'mod-foot';
+
+    const meta = document.createElement('span');
+    meta.className = 'mod-meta';
+    meta.textContent = `${item.author || 'Modrinth'} • ${formatDownloads(item.downloads)}`;
 
     const btn = document.createElement('button');
     btn.className = item.installedFile ? 'install-btn installed' : 'install-btn';
-    btn.textContent = item.installedFile ? 'Удалить' : 'Скачать';
+    btn.textContent = item.installedFile ? 'Удалить' : 'Установить';
+
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       if (item.installedFile) {
         btn.textContent = '...';
-        const r = await window.metelApi.removeInstalledItem({ projectType, filename: item.installedFile });
+        const r = await window.metelApi.removeInstalledItem({
+          projectType,
+          filename: item.installedFile
+        });
         if (r.ok) {
           item.installedFile = null;
           btn.className = 'install-btn';
-          btn.textContent = 'Скачать';
+          btn.textContent = 'Установить';
+        } else {
+          btn.textContent = 'Ошибка';
         }
       } else {
         btn.textContent = 'Загрузка...';
@@ -252,73 +294,45 @@ async function loadCatalog(projectType, query) {
           btn.className = 'install-btn installed';
           btn.textContent = 'Удалить';
         } else {
-          btn.textContent = 'Ошибка';
+          btn.textContent = 'Нет 1.21.11';
         }
       }
       btn.disabled = false;
+      const info = await window.metelApi.getAppInfo();
+      applySettingsToUI(info.settings, info);
     });
 
-    card.appendChild(icon);
-    card.appendChild(info);
-    card.appendChild(btn);
+    foot.append(meta, btn);
+    body.append(title, desc, foot);
+    card.append(icon, body);
     grid.appendChild(card);
   }
 }
 
-modsSearchBtn.addEventListener('click', () => loadCatalog('mod', modsSearchInput.value));
-modsSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCatalog('mod', modsSearchInput.value); });
+$('modsSearchBtn').addEventListener('click', () => loadCatalog('mod', $('modsSearchInput').value.trim()));
+$('modsSearchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') loadCatalog('mod', $('modsSearchInput').value.trim());
+});
 
-packsSearchBtn.addEventListener('click', () => loadCatalog('resourcepack', packsSearchInput.value));
-packsSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCatalog('resourcepack', packsSearchInput.value); });
+$('packsSearchBtn').addEventListener('click', () => loadCatalog('resourcepack', $('packsSearchInput').value.trim()));
+$('packsSearchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') loadCatalog('resourcepack', $('packsSearchInput').value.trim());
+});
 
-function formatDownloads(n) {
-  if (!n) return '0';
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
-}
+$('checkUpdateBtn').addEventListener('click', async () => {
+  $('updateStatusLabel').textContent = 'Проверка...';
+  await window.metelApi.checkUpdates();
+});
 
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-// Snowfall animation
-const canvas = document.getElementById('snowCanvas');
-const ctx = canvas.getContext('2d');
-let flakes = [];
-
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-for (let i = 0; i < 55; i++) {
-  flakes.push({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: 1 + Math.random() * 2,
-    vy: 0.35 + Math.random() * 0.85,
-    vx: (Math.random() - 0.5) * 0.35
-  });
-}
-
-function drawSnow() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = 'rgba(224, 242, 254, 0.5)';
-  for (const f of flakes) {
-    f.y += f.vy;
-    f.x += f.vx;
-    if (f.y > canvas.height + 4) { f.y = -4; f.x = Math.random() * canvas.width; }
-    if (f.x < 0) f.x = canvas.width;
-    if (f.x > canvas.width) f.x = 0;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    ctx.fill();
+window.metelApi.onUpdateStatus((data) => {
+  $('updateStatusLabel').textContent = data.message || '';
+  if (data.state === 'available') {
+    window.metelApi.downloadUpdate();
+  } else if (data.state === 'ready') {
+    if (confirm('Обновление загружено. Перезапустить?')) {
+      window.metelApi.installUpdate();
+    }
   }
-  requestAnimationFrame(drawSnow);
-}
+});
 
-drawSnow();
 init();

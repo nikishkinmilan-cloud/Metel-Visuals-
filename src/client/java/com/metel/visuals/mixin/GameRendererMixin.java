@@ -3,6 +3,7 @@ package com.metel.visuals.mixin;
 import com.metel.visuals.MetelClient;
 import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.impl.VisualModules;
+import com.metel.visuals.security.MetelSecurity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
@@ -20,6 +21,9 @@ public class GameRendererMixin {
 
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
     private void metel$onBobHurt(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+        if (!MetelSecurity.isVerified()) {
+            return;
+        }
         VisualModules.NoHurtCam mod = ModuleManager.get().getModule(VisualModules.NoHurtCam.class);
         if (mod != null && mod.isEnabled()) {
             ci.cancel();
@@ -28,7 +32,7 @@ public class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void metel$onGetFov(Camera camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> cir) {
-        if (!useFovSetting) {
+        if (!useFovSetting || !MetelSecurity.isVerified()) {
             return;
         }
         VisualModules.OpticalZoom zoom = ModuleManager.get().getModule(VisualModules.OpticalZoom.class);

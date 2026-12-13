@@ -3,6 +3,7 @@ package com.metel.visuals;
 import com.metel.visuals.config.ModuleConfig;
 import com.metel.visuals.font.MetelFontRenderer;
 import com.metel.visuals.module.ModuleManager;
+import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.ui.ClickGuiScreen;
 import com.metel.visuals.ui.HudOverlay;
 import com.metel.visuals.ui.WorldVisualsRenderer;
@@ -19,15 +20,23 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class MetelClient implements ClientModInitializer {
     public static final String MOD_ID = "metel";
+    private static final Logger LOGGER = LoggerFactory.getLogger("MetelVisuals");
 
     private static KeyMapping openGuiKey;
     private static KeyMapping zoomKey;
 
     @Override
     public void onInitializeClient() {
+        if (!MetelSecurity.verify()) {
+            LOGGER.error("[Metel] Защита: запуск возможен только через официальный лаунчер Metel.");
+            return;
+        }
+
         ModuleManager.get();
         ModuleConfig.loadDefault();
 
@@ -53,6 +62,9 @@ public class MetelClient implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(WorldVisualsRenderer::render);
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!MetelSecurity.isVerified()) {
+                return InteractionResult.PASS;
+            }
             if (world.isClientSide() && player == Minecraft.getInstance().player) {
                 WorldVisualsRenderer.onPlayerAttack(entity);
                 if (entity instanceof LivingEntity) {
@@ -65,7 +77,7 @@ public class MetelClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null) return;
+            if (!MetelSecurity.isVerified() || client.player == null) return;
 
             while (openGuiKey.consumeClick()) {
                 if (client.screen instanceof ClickGuiScreen) {
@@ -82,6 +94,9 @@ public class MetelClient implements ClientModInitializer {
     }
 
     public static boolean isZoomKeyDown() {
+        if (!MetelSecurity.isVerified()) {
+            return false;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen != null) {
             return false;

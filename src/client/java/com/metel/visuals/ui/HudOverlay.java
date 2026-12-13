@@ -3,6 +3,7 @@ package com.metel.visuals.ui;
 import com.metel.visuals.font.MetelFontRenderer;
 import com.metel.visuals.module.Module;
 import com.metel.visuals.module.ModuleManager;
+import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.module.impl.VisualModules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,7 @@ public final class HudOverlay {
     }
 
     public static void render(GuiGraphics g, DeltaTracker deltaTracker) {
+        if (!MetelSecurity.isVerified()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) {
             return;

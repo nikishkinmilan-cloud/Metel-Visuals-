@@ -1,6 +1,7 @@
 package com.metel.visuals.ui;
 
 import com.metel.visuals.module.ModuleManager;
+import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.module.impl.VisualModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -118,6 +119,7 @@ public final class WorldVisualsRenderer {
     }
 
     public static void render(WorldRenderContext context) {
+        if (!MetelSecurity.isVerified()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
 
