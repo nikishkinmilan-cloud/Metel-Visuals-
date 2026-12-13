@@ -7,16 +7,32 @@ import com.metel.visuals.module.impl.VisualModules;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 public final class HudOverlay {
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final List<DamagePopup> DAMAGE_POPUPS = new ArrayList<>();
+    private static float animatedHp = 20f;
 
     private HudOverlay() {
+    }
+
+    public static void addDamagePopup(float amount, boolean crit) {
+        VisualModules.DamageNumbers dn = ModuleManager.get().getModule(VisualModules.DamageNumbers.class);
+        if (dn == null || !dn.isEnabled()) return;
+        float ox = (float) ((Math.random() - 0.5) * 28.0);
+        DAMAGE_POPUPS.add(new DamagePopup(String.format(Locale.ROOT, "-%.1f", amount), ox, 0f, crit, System.currentTimeMillis()));
     }
 
     public static void render(GuiGraphics g, DeltaTracker deltaTracker) {
@@ -30,18 +46,21 @@ public final class HudOverlay {
         MetelFontRenderer font = MetelFontRenderer.get();
         ModuleManager mm = ModuleManager.get();
 
+        VisualModules.GuiThemeSettings theme = mm.getModule(VisualModules.GuiThemeSettings.class);
+        int accent = theme != null ? theme.accentColor.getValue() : 0xFF38BDF8;
+
         // Winter Tint
         VisualModules.WinterTint tint = mm.getModule(VisualModules.WinterTint.class);
         if (tint != null && tint.isEnabled()) {
-            int alpha = (int) (tint.coldness.getValue() * 0.9);
+            int alpha = (int) (tint.coldness.getValue() * 0.85);
             g.fill(0, 0, sw, sh, Render2D.withAlpha(0x38BDF8, alpha));
         }
 
         // Frost Vignette
         VisualModules.FrostVignette frost = mm.getModule(VisualModules.FrostVignette.class);
         if (frost != null && frost.isEnabled()) {
-            int maxA = (int) (frost.strength.getValue() * 1.4);
-            int edge = 28;
+            int maxA = (int) (frost.strength.getValue() * 1.3);
+            int edge = 24;
             for (int i = 0; i < edge; i++) {
                 float t = 1f - (float) i / edge;
                 int c = Render2D.withAlpha(0xBAE6FD, Math.round(maxA * t * t));
@@ -53,114 +72,181 @@ public final class HudOverlay {
         // In-game Snowfall
         VisualModules.SnowfallEffect snow = mm.getModule(VisualModules.SnowfallEffect.class);
         if (snow != null && snow.isEnabled() && snow.inGameHud.getValue() && mc.screen == null) {
-            Render2D.renderSnowfall(g, sw, sh, snow.density.getValue().intValue(), 0.7f);
+            Render2D.renderSnowfall(g, sw, sh, snow.density.getValue().intValue(), 0.65f);
         }
-
-        // Theme accent
-        VisualModules.GuiThemeSettings theme = mm.getModule(VisualModules.GuiThemeSettings.class);
-        int accent = theme != null ? theme.accentColor.getValue() : 0xFF38BDF8;
 
         // Watermark HUD
         VisualModules.WatermarkHud wm = mm.getModule(VisualModules.WatermarkHud.class);
         if (wm != null && wm.isEnabled()) {
-            int wmAccent = wm.accent.getValue();
-            StringBuilder info = new StringBuilder("❄ METEL VISUALS");
+            StringBuilder info = new StringBuilder("❄ METEL");
             if (wm.showFps.getValue()) {
                 info.append("  •  ").append(mc.getFps()).append(" FPS");
             }
-            if (wm.showCoords.getValue()) {
+            if (wm.showTime.getValue()) {
                 info.append("  •  ").append(LocalTime.now().format(TIME_FMT));
             }
             String text = info.toString();
-            float textW = font.getWidth(text, 11f);
-            float boxW = textW + 20f;
-            float boxH = 22f;
-            float x = 10f;
-            float y = 10f;
+            float textW = font.getWidth(text, 9.5f);
+            float boxW = textW + 16f;
+            float boxH = 18f;
+            Render2D.fillRoundedGradientVertical(g, 8f, 8f, boxW, boxH, 6f, 0xD80B1324, 0xD8111E36);
+            Render2D.drawRoundedOutline(g, 8f, 8f, boxW, boxH, 6f, 1f, Render2D.withAlpha(accent, 140));
+            font.drawStringWithShadow(g, text, 16f, 12.5f, 9.5f, 0xFFF0F9FF);
+        }
 
-            Render2D.fillRoundedGradientVertical(g, x, y, boxW, boxH, 7f, 0xD80B1324, 0xD8111E36);
-            Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 7f, 1f, Render2D.withAlpha(wmAccent, 140));
-            Render2D.fillRoundedRect(g, x + 3f, y + 4f, 2.5f, boxH - 8f, 1.2f, wmAccent);
-            font.drawStringWithShadow(g, text, x + 10f, y + 5.5f, 11f, 0xFFF0F9FF);
+        // Ring Crosshair
+        VisualModules.RingCrosshair rc = mm.getModule(VisualModules.RingCrosshair.class);
+        if (rc != null && rc.isEnabled() && mc.screen == null) {
+            float cx = sw * 0.5f;
+            float cy = sh * 0.5f;
+            float r = rc.radius.getValue().floatValue();
+            float cd = mc.player.getAttackStrengthScale(0f);
+            int segs = 24;
+            int activeSegs = Math.round(segs * cd);
+            for (int i = 0; i < segs; i++) {
+                double ang = (Math.PI * 2.0 * i) / segs - Math.PI * 0.5;
+                float px = cx + (float) Math.cos(ang) * r;
+                float py = cy + (float) Math.sin(ang) * r;
+                int dotCol = i < activeSegs ? accent : 0x601E293B;
+                Render2D.drawCircle(g, px, py, 1.1f, dotCol);
+            }
+            Render2D.drawCircle(g, cx, cy, 1.3f, 0xFFF0F9FF);
+        }
+
+        // Target HUD
+        VisualModules.TargetHud th = mm.getModule(VisualModules.TargetHud.class);
+        LivingEntity target = WorldVisualsRenderer.getActiveTarget();
+        if (th != null && th.isEnabled() && target != null) {
+            float tw = 148f;
+            float thH = 42f;
+            float tx = sw * 0.5f + 22f;
+            float ty = sh * 0.5f + 16f;
+
+            float hp = target.getHealth() + target.getAbsorptionAmount();
+            float maxHp = Math.max(1f, target.getMaxHealth());
+            animatedHp = Render2D.lerp(animatedHp, hp, 0.2f);
+            float ratio = Math.max(0f, Math.min(1f, animatedHp / maxHp));
+
+            Render2D.fillRoundedGradientVertical(g, tx, ty, tw, thH, 8f, 0xDC0A1324, 0xDC101D34);
+            Render2D.drawRoundedOutline(g, tx, ty, tw, thH, 8f, 1f, Render2D.withAlpha(accent, 155));
+
+            String tName = font.trimToWidth(target.getName().getString(), tw - 48f, 9.5f);
+            font.drawStringWithShadow(g, tName, tx + 9f, ty + 7f, 9.5f, 0xFFF0F9FF);
+
+            String distStr = String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target));
+            float distW = font.getWidth(distStr, 8.5f);
+            font.drawString(g, distStr, tx + tw - 9f - distW, ty + 8f, 8.5f, 0xFF94A3B8);
+
+            // HP Bar
+            float barX = tx + 9f;
+            float barY = ty + 23f;
+            float barW = tw - 18f;
+            Render2D.fillRoundedRect(g, barX, barY, barW, 6f, 3f, 0xFF1E293B);
+            Render2D.fillRoundedRect(g, barX, barY, Math.max(6f, barW * ratio), 6f, 3f, accent);
+
+            String hpStr = String.format(Locale.ROOT, "%.1f HP", hp);
+            font.drawString(g, hpStr, tx + 9f, ty + 31.5f, 8f, 0xFFBAE6FD);
+        }
+
+        // Damage Popups
+        if (!DAMAGE_POPUPS.isEmpty()) {
+            long now = System.currentTimeMillis();
+            Iterator<DamagePopup> it = DAMAGE_POPUPS.iterator();
+            while (it.hasNext()) {
+                DamagePopup p = it.next();
+                float age = (now - p.time) / 850f;
+                if (age >= 1f) {
+                    it.remove();
+                    continue;
+                }
+                int alpha = Math.round(255 * (1f - age));
+                int col = Render2D.withAlpha(p.crit ? 0x38BDF8 : 0xE0F2FE, alpha);
+                font.drawCenteredString(g, p.text, sw * 0.5f + p.ox, sh * 0.5f - 18f - age * 26f, p.crit ? 11f : 9.5f, col);
+            }
         }
 
         // ArrayList HUD
         VisualModules.ArrayListHud arr = mm.getModule(VisualModules.ArrayListHud.class);
         if (arr != null && arr.isEnabled()) {
-            float px = (float) (10.5 * arr.scale.getValue());
+            float px = 9f;
             List<Module> active = mm.getModules().stream()
                     .filter(Module::isEnabled)
-                    .filter(m -> !arr.showOnlyVisuals.getValue() || m.getCategory() == com.metel.visuals.module.Category.VISUALS)
                     .sorted(Comparator.comparingDouble((Module m) -> -font.getWidth(m.getName(), px)))
                     .toList();
 
-            float curY = 10f;
+            float curY = 8f;
             for (int idx = 0; idx < active.size(); idx++) {
                 Module m = active.get(idx);
                 String name = m.getName();
-                float w = font.getWidth(name, px) + 14f;
-                float h = px + 6f;
-                float x = sw - w - 10f;
+                float w = font.getWidth(name, px) + 12f;
+                float h = 14f;
+                float x = sw - w - 8f;
                 int rowAccent = Render2D.lerpColor(accent, 0xFFE0F2FE, (idx % 6) / 6f);
 
-                Render2D.fillRoundedRect(g, x, curY, w, h, 5f, 0xB80B1324);
-                Render2D.fillRoundedRect(g, x + w - 2.5f, curY + 2f, 2.5f, h - 4f, 1.2f, rowAccent);
-                font.drawStringWithShadow(g, name, x + 6f, curY + 3f, px, 0xFFE0F2FE);
-                curY += h + 3f;
+                Render2D.fillRoundedRect(g, x, curY, w, h, 4f, 0xA80B1324);
+                Render2D.fillRoundedRect(g, x + w - 2f, curY + 2f, 2f, h - 4f, 1f, rowAccent);
+                font.drawStringWithShadow(g, name, x + 5f, curY + 2.5f, px, 0xFFE0F2FE);
+                curY += h + 2f;
             }
         }
 
-        // Coordinates HUD
-        VisualModules.CoordsHud coords = mm.getModule(VisualModules.CoordsHud.class);
-        if (coords != null && coords.isEnabled()) {
-            int px = (int) Math.floor(mc.player.getX());
-            int py = (int) Math.floor(mc.player.getY());
-            int pz = (int) Math.floor(mc.player.getZ());
-            String line = String.format("XYZ: %d, %d, %d", px, py, pz);
-            if (coords.showDirection.getValue()) {
-                line += "  •  " + mc.player.getDirection().name();
+        // Armor & Potions HUD
+        VisualModules.ArmorPotionsHud ap = mm.getModule(VisualModules.ArmorPotionsHud.class);
+        if (ap != null && ap.isEnabled()) {
+            float ax = sw * 0.5f + 98f;
+            float ay = sh - 22f;
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            for (EquipmentSlot slot : slots) {
+                ItemStack stack = mc.player.getItemBySlot(slot);
+                if (!stack.isEmpty()) {
+                    g.renderItem(stack, Math.round(ax), Math.round(ay));
+                    ax += 17f;
+                }
             }
-            float w = font.getWidth(line, 10.5f) + 16f;
-            float x = 10f;
-            float y = sh - 30f;
-            Render2D.fillRoundedRect(g, x, y, w, 20f, 6f, 0xC80B1324);
-            Render2D.drawRoundedOutline(g, x, y, w, 20f, 6f, 1f, Render2D.withAlpha(accent, 110));
-            font.drawStringWithShadow(g, line, x + 8f, y + 4.5f, 10.5f, 0xFFE0F2FE);
+
+            float py = sh - 22f;
+            for (MobEffectInstance eff : mc.player.getActiveEffects()) {
+                String label = eff.getEffect().value().getDisplayName().getString() + " " + (eff.getDuration() / 20) + "s";
+                float lw = font.getWidth(label, 8.5f) + 10f;
+                Render2D.fillRoundedRect(g, 8f, py, lw, 15f, 4f, 0xB80B1324);
+                font.drawString(g, label, 13f, py + 3.5f, 8.5f, 0xFFBAE6FD);
+                py -= 18f;
+            }
         }
 
         // Keystrokes HUD
         VisualModules.KeystrokesHud ks = mm.getModule(VisualModules.KeystrokesHud.class);
         if (ks != null && ks.isEnabled()) {
-            float baseX = 12f;
-            float baseY = 44f;
-            float keySize = 22f;
-            float gap = 3f;
+            float baseX = 8f;
+            float baseY = 32f;
+            float keySize = 18f;
+            float gap = 2.5f;
 
             drawKey(g, font, "W", baseX + keySize + gap, baseY, keySize, keySize, mc.options.keyUp.isDown(), accent);
             drawKey(g, font, "A", baseX, baseY + keySize + gap, keySize, keySize, mc.options.keyLeft.isDown(), accent);
             drawKey(g, font, "S", baseX + keySize + gap, baseY + keySize + gap, keySize, keySize, mc.options.keyDown.isDown(), accent);
             drawKey(g, font, "D", baseX + (keySize + gap) * 2f, baseY + keySize + gap, keySize, keySize, mc.options.keyRight.isDown(), accent);
 
-            float fullW = keySize * 3f + gap * 2f;
-            float spaceY = baseY + (keySize + gap) * 2f;
-            drawKey(g, font, "SPACE", baseX, spaceY, fullW, 16f, mc.options.keyJump.isDown(), accent);
-
             if (ks.showMouse.getValue()) {
+                float fullW = keySize * 3f + gap * 2f;
                 float mouseW = (fullW - gap) * 0.5f;
-                float mouseY = spaceY + 16f + gap;
-                drawKey(g, font, "LMB", baseX, mouseY, mouseW, 18f, mc.options.keyAttack.isDown(), accent);
-                drawKey(g, font, "RMB", baseX + mouseW + gap, mouseY, mouseW, 18f, mc.options.keyUse.isDown(), accent);
+                float mouseY = baseY + (keySize + gap) * 2f;
+                drawKey(g, font, "LMB", baseX, mouseY, mouseW, 15f, mc.options.keyAttack.isDown(), accent);
+                drawKey(g, font, "RMB", baseX + mouseW + gap, mouseY, mouseW, 15f, mc.options.keyUse.isDown(), accent);
             }
         }
     }
 
     private static void drawKey(GuiGraphics g, MetelFontRenderer font, String label, float x, float y, float w, float h, boolean down, int accent) {
-        int bg = down ? Render2D.withAlpha(accent, 195) : 0xB80B1324;
-        int border = down ? 0xFFE0F2FE : Render2D.withAlpha(accent, 100);
+        int bg = down ? Render2D.withAlpha(accent, 195) : 0xB00B1324;
+        int border = down ? 0xFFE0F2FE : Render2D.withAlpha(accent, 95);
         int textCol = down ? 0xFF071120 : 0xFFE0F2FE;
 
-        Render2D.fillRoundedRect(g, x, y, w, h, 5f, bg);
-        Render2D.drawRoundedOutline(g, x, y, w, h, 5f, 1f, border);
-        font.drawCenteredString(g, label, x + w * 0.5f, y + (h - 9.5f) * 0.5f, 9.5f, textCol);
+        Render2D.fillRoundedRect(g, x, y, w, h, 4f, bg);
+        Render2D.drawRoundedOutline(g, x, y, w, h, 4f, 1f, border);
+        font.drawCenteredString(g, label, x + w * 0.5f, y + (h - 8f) * 0.5f, 8f, textCol);
+    }
+
+    private record DamagePopup(String text, float ox, float oy, boolean crit, long time) {
     }
 }

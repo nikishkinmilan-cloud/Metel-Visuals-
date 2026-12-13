@@ -3,17 +3,21 @@ package com.metel.visuals;
 import com.metel.visuals.config.ModuleConfig;
 import com.metel.visuals.font.MetelFontRenderer;
 import com.metel.visuals.module.ModuleManager;
-import com.metel.visuals.module.impl.VisualModules;
 import com.metel.visuals.ui.ClickGuiScreen;
 import com.metel.visuals.ui.HudOverlay;
+import com.metel.visuals.ui.WorldVisualsRenderer;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
 
 public class MetelClient implements ClientModInitializer {
@@ -46,6 +50,20 @@ public class MetelClient implements ClientModInitializer {
                 HudOverlay::render
         );
 
+        WorldRenderEvents.AFTER_ENTITIES.register(WorldVisualsRenderer::render);
+
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world.isClientSide() && player == Minecraft.getInstance().player) {
+                WorldVisualsRenderer.onPlayerAttack(entity);
+                if (entity instanceof LivingEntity) {
+                    boolean crit = player.fallDistance > 0.0F && !player.onGround() && !player.isInWater();
+                    float estDmg = crit ? 9.0f : 6.0f;
+                    HudOverlay.addDamagePopup(estDmg, crit);
+                }
+            }
+            return InteractionResult.PASS;
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) return;
 
@@ -58,12 +76,17 @@ public class MetelClient implements ClientModInitializer {
                 }
             }
 
-            VisualModules.OpticalZoom zoom = ModuleManager.get().getModule(VisualModules.OpticalZoom.class);
-            if (zoom != null) {
-                zoom.setEnabled(zoomKey.isDown());
-            }
-
+            WorldVisualsRenderer.onClientTick();
             ModuleManager.get().onTick();
         });
+    }
+
+    public static boolean isZoomKeyDown() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null) {
+            return false;
+        }
+        return (zoomKey != null && zoomKey.isDown())
+                || InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_C);
     }
 }
