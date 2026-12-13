@@ -94,12 +94,12 @@ public abstract class Setting<T> {
 
     public static final class ColorSetting extends Setting<Integer> {
         private static final int[] PALETTE = new int[]{
+                0xFF8B5CF6, // Obsidian Violet
+                0xFFA855F7, // Neon Purple
                 0xFF38BDF8, // Ice Cyan
-                0xFF7DD3FC, // Frost Blue
-                0xFFE0F2FE, // Snow White
-                0xFF60A5FA, // Winter Sky
-                0xFF818CF8, // Aurora Indigo
-                0xFFA78BFA  // Northern Violet
+                0xFFEC4899, // Sakura Pink
+                0xFF10B981, // Emerald
+                0xFFF59E0B  // Amber Gold
         };
 
         public ColorSetting(String name, String description, int defaultArgb) {

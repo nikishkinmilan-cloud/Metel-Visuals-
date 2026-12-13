@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.metel.visuals.module.Module;
 import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.Setting;
+import com.metel.visuals.ui.HudLayout;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -115,6 +116,14 @@ public final class ModuleConfig {
                 modulesObj.add(m.getId(), mObj);
             }
             root.add("modules", modulesObj);
+            JsonObject hudObj = new JsonObject();
+            for (var entry : HudLayout.all().entrySet()) {
+                JsonObject pos = new JsonObject();
+                pos.addProperty("x", entry.getValue().nx);
+                pos.addProperty("y", entry.getValue().ny);
+                hudObj.add(entry.getKey(), pos);
+            }
+            root.add("hudLayout", hudObj);
             Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
         } catch (IOException e) {
             e.printStackTrace();
@@ -149,6 +158,15 @@ public final class ModuleConfig {
                             cs.setValue(el.getAsInt());
                         }
                     }
+                }
+            }
+            if (root.has("hudLayout")) {
+                JsonObject hudObj = root.getAsJsonObject("hudLayout");
+                for (String key : hudObj.keySet()) {
+                    JsonObject pos = hudObj.getAsJsonObject(key);
+                    HudLayout.WidgetPos wp = HudLayout.get(key);
+                    if (pos.has("x")) wp.nx = pos.get("x").getAsFloat();
+                    if (pos.has("y")) wp.ny = pos.get("y").getAsFloat();
                 }
             }
         } catch (Exception e) {

@@ -6,6 +6,7 @@ import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.impl.VisualModules;
 import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.ui.ClickGuiScreen;
+import com.metel.visuals.ui.HudLayout;
 import com.metel.visuals.ui.HudOverlay;
 import com.metel.visuals.ui.WorldVisualsRenderer;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
@@ -31,6 +33,9 @@ public class MetelClient implements ClientModInitializer {
 
     private static KeyMapping openGuiKey;
     private static KeyMapping zoomKey;
+    private static boolean chatMouseWasDown = false;
+    private static double prevChatMouseX = 0.0;
+    private static double prevChatMouseY = 0.0;
 
     @Override
     public void onInitializeClient() {
@@ -68,21 +73,26 @@ public class MetelClient implements ClientModInitializer {
                 return InteractionResult.PASS;
             }
             if (world.isClientSide() && player == Minecraft.getInstance().player) {
+                HudOverlay.recordClick();
                 WorldVisualsRenderer.onPlayerAttack(entity);
-                if (entity instanceof LivingEntity) {
+                if (entity instanceof LivingEntity living) {
                     boolean crit = player.fallDistance > 0.0F && !player.onGround() && !player.isInWater();
                     float estDmg = crit ? 9.0f : 6.0f;
                     HudOverlay.addDamagePopup(estDmg, crit);
+                    HudOverlay.recordHit(living);
 
-                    VisualModules.HitSounds hs = ModuleManager.get().getModule(VisualModules.HitSounds.class);
+                    VisualModules.HitSound hs = ModuleManager.get().getModule(VisualModules.HitSound.class);
                     if (hs != null && hs.isEnabled() && (!hs.critOnly.getValue() || crit)) {
                         String sound = hs.soundType.getValue();
+                        float vol = hs.volume.getValue().floatValue();
                         if ("Orb".equals(sound)) {
-                            player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.85f, 1.25f);
+                            player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, vol, 1.25f);
                         } else if ("Pop".equals(sound)) {
-                            player.playSound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.0f, 1.15f);
+                            player.playSound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, vol, 1.15f);
+                        } else if ("Amethyst".equals(sound)) {
+                            player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, vol, 1.2f);
                         } else {
-                            player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.9f, 1.2f);
+                            player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), vol, 1.2f);
                         }
                     }
                 }
@@ -99,6 +109,46 @@ public class MetelClient implements ClientModInitializer {
                 } else {
                     MetelFontRenderer.get();
                     client.setScreen(new ClickGuiScreen());
+                }
+            }
+
+            // Double-click & drag hands in ChatScreen
+            if (client.screen instanceof ChatScreen) {
+                long winHandle = GLFW.glfwGetCurrentContext();
+                if (winHandle != 0L) {
+                    boolean down = GLFW.glfwGetMouseButton(winHandle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+                    double[] xs = new double[1];
+                    double[] ys = new double[1];
+                    GLFW.glfwGetCursorPos(winHandle, xs, ys);
+                    double w = Math.max(1.0, client.getWindow().getScreenWidth());
+                    double h = Math.max(1.0, client.getWindow().getScreenHeight());
+                    double nx = xs[0] / w;
+                    double ny = ys[0] / h;
+
+                    if (down && !chatMouseWasDown) {
+                        HudLayout.handleHandDoubleClick(nx, ny);
+                    } else if (down && HudLayout.getActiveHandEdit() != 0) {
+                        HudLayout.dragActiveHand(nx - prevChatMouseX, ny - prevChatMouseY);
+                    } else if (!down && chatMouseWasDown && HudLayout.getActiveHandEdit() != 0) {
+                        ModuleConfig.saveDefault();
+                    }
+
+                    if (HudLayout.getActiveHandEdit() != 0) {
+                        if (InputConstants.isKeyDown(client.getWindow(), GLFW.GLFW_KEY_EQUAL)) {
+                            HudLayout.scaleActiveHand(0.5);
+                        } else if (InputConstants.isKeyDown(client.getWindow(), GLFW.GLFW_KEY_MINUS)) {
+                            HudLayout.scaleActiveHand(-0.5);
+                        }
+                    }
+
+                    chatMouseWasDown = down;
+                    prevChatMouseX = nx;
+                    prevChatMouseY = ny;
+                }
+            } else {
+                chatMouseWasDown = false;
+                if (!(client.screen instanceof ClickGuiScreen)) {
+                    HudLayout.setActiveHandEdit(0);
                 }
             }
 

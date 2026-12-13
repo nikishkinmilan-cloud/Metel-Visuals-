@@ -13,44 +13,209 @@ public final class VisualModules {
     }
 
     public static void registerAll(ModuleManager manager) {
-        // Visuals (3D & Camera)
-        manager.register(new JumpCircles());
-        manager.register(new Trails());
-        manager.register(new TargetEsp());
-        manager.register(new ChinaHat());
-        manager.register(new Nimb());
-        manager.register(new AngelWings());
-        manager.register(new HitParticles());
-        manager.register(new HitBubbles());
+        // Visuals (World & Camera)
+        manager.register(new WorldCustomizer());
         manager.register(new WorldParticles());
+        manager.register(new Trails());
+        manager.register(new CustomHand());
+        manager.register(new Animations());
+        manager.register(new AspectRatio());
+        manager.register(new BodyGlow());
+        manager.register(new JumpCircles());
+        manager.register(new HitBubbles());
         manager.register(new EntityHitboxes());
         manager.register(new BlockHighlight());
         manager.register(new FullBright());
+        manager.register(new TimeChanger());
         manager.register(new NoHurtCam());
         manager.register(new OpticalZoom());
+        manager.register(new TracerLines());
+        manager.register(new ScopeOverlay());
+
+        // Combat / PvP
+        manager.register(new HitParticles());
+        manager.register(new KillEffect());
+        manager.register(new TargetEsp());
+        manager.register(new HitColor());
+        manager.register(new HitSound());
+        manager.register(new HitCounter());
+        manager.register(new LowHpEffect());
+        manager.register(new HitRange());
 
         // HUD
         manager.register(new WatermarkHud());
         manager.register(new TargetHud());
-        manager.register(new RingCrosshair());
         manager.register(new ArrayListHud());
         manager.register(new CooldownsHud());
         manager.register(new CoordsHud());
-        manager.register(new TotemBarHud());
-        manager.register(new SaturationHud());
+        manager.register(new RingCrosshair());
         manager.register(new KeystrokesHud());
         manager.register(new ArmorPotionsHud());
-
-        // Effects
+        manager.register(new InventoryHud());
+        manager.register(new TotemBarHud());
+        manager.register(new SaturationHud());
         manager.register(new SnowfallEffect());
         manager.register(new DamageNumbers());
         manager.register(new FrostVignette());
         manager.register(new WinterTint());
 
-        // Misc
-        manager.register(new HitSounds());
+        // Utility
+        manager.register(new ShiftTab());
+        manager.register(new HealingHelper());
+        manager.register(new ShulkerPreview());
+        manager.register(new ArmorNotifier());
+        manager.register(new TotemTracker());
+        manager.register(new Predictions());
+        manager.register(new MaceHelper());
+        manager.register(new FtHelper());
         manager.register(new StreamerMode());
         manager.register(new GuiThemeSettings());
+
+        // Cosmetics
+        manager.register(new Nimb());
+        manager.register(new AngelWings());
+        manager.register(new ChinaHat());
+        manager.register(new Backpacks());
+        manager.register(new Pets());
+        manager.register(new Capes());
+    }
+
+    // ==================== VISUALS ====================
+
+    public static final class WorldCustomizer extends Module {
+        public final Setting.ModeSetting skyMode = addSetting(
+                new Setting.ModeSetting("Небо", "Режим кастомного неба", "Aurora", "Nebula", "Aurora", "Galaxy", "Sunset", "Lava", "Выкл")
+        );
+        public final Setting.BooleanSetting fog = addSetting(
+                new Setting.BooleanSetting("Туман", "Атмосферный цветной туман", true)
+        );
+        public final Setting.SliderSetting density = addSetting(
+                new Setting.SliderSetting("Яркость", "Интенсивность неба (%)", 75.0, 20.0, 100.0, 5.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Оттенок неба и тумана", 0xFF8B5CF6)
+        );
+
+        public WorldCustomizer() {
+            super("world_customizer", "World Customizer", "Небо Aurora/Nebula/Galaxy и атмосфера мира", "✦", Category.VISUALS, true);
+        }
+    }
+
+    public static final class WorldParticles extends Module {
+        public final Setting.ModeSetting type = addSetting(
+                new Setting.ModeSetting("Тип", "Форма мировых частиц", "Звёзды", "Звёзды", "Кометы", "Кольца", "Спирали", "Лучи", "Турбулентность")
+        );
+        public final Setting.SliderSetting count = addSetting(
+                new Setting.SliderSetting("Количество", "Частиц вокруг игрока", 55.0, 15.0, 120.0, 5.0)
+        );
+        public final Setting.SliderSetting speed = addSetting(
+                new Setting.SliderSetting("Скорость", "Скорость движения", 1.0, 0.3, 2.5, 0.1)
+        );
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Масштаб частиц", 1.0, 0.4, 2.0, 0.1)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет частиц мира", 0xFFA855F7)
+        );
+
+        public WorldParticles() {
+            super("world_particles", "World Particles", "Звёзды, кометы, спирали и лучи в мире", "❄", Category.VISUALS, true);
+        }
+    }
+
+    public static final class Trails extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Внешний вид шлейфа", "Градиент", "Лента", "Градиент", "Частицы")
+        );
+        public final Setting.SliderSetting length = addSetting(
+                new Setting.SliderSetting("Длина", "Количество точек шлейфа", 32.0, 10.0, 80.0, 2.0)
+        );
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Высота и толщина следа", 0.55, 0.2, 1.5, 0.05)
+        );
+        public final Setting.SliderSetting glow = addSetting(
+                new Setting.SliderSetting("Свечение", "Сила свечения (%)", 75.0, 20.0, 100.0, 5.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет следа за игроком", 0xFF8B5CF6)
+        );
+
+        public Trails() {
+            super("trails", "Trails", "Светящийся шлейф и градиент при движении", "〰", Category.VISUALS, true);
+        }
+    }
+
+    public static final class CustomHand extends Module {
+        public final Setting.BooleanSetting outline = addSetting(
+                new Setting.BooleanSetting("Обводка", "Подсветка при редактировании", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет подсветки рук", 0xFF8B5CF6)
+        );
+        public final Setting.SliderSetting rightScale = addSetting(
+                new Setting.SliderSetting("Размер прав.", "Масштаб правой руки", 1.0, 0.4, 1.8, 0.05)
+        );
+        public final Setting.SliderSetting rightX = addSetting(
+                new Setting.SliderSetting("X прав.", "Смещение правой руки по X", 0.0, -1.0, 1.0, 0.02)
+        );
+        public final Setting.SliderSetting rightY = addSetting(
+                new Setting.SliderSetting("Y прав.", "Смещение правой руки по Y", 0.0, -1.0, 1.0, 0.02)
+        );
+        public final Setting.SliderSetting leftScale = addSetting(
+                new Setting.SliderSetting("Размер лев.", "Масштаб левой руки", 1.0, 0.4, 1.8, 0.05)
+        );
+        public final Setting.SliderSetting leftX = addSetting(
+                new Setting.SliderSetting("X лев.", "Смещение левой руки по X", 0.0, -1.0, 1.0, 0.02)
+        );
+        public final Setting.SliderSetting leftY = addSetting(
+                new Setting.SliderSetting("Y лев.", "Смещение левой руки по Y", 0.0, -1.0, 1.0, 0.02)
+        );
+
+        public CustomHand() {
+            super("custom_hand", "Custom Hand", "Позиция и размер рук (2x клик в чате)", "✋", Category.VISUALS, false);
+        }
+    }
+
+    public static final class Animations extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль удара", "Анимация взмаха", "1.7", "Обычный", "1.7", "Плавный", "Вращение")
+        );
+        public final Setting.SliderSetting speed = addSetting(
+                new Setting.SliderSetting("Скорость", "Скорость анимации", 1.0, 0.4, 2.0, 0.05)
+        );
+        public final Setting.SliderSetting angle = addSetting(
+                new Setting.SliderSetting("Угол", "Амплитуда взмаха", 1.0, 0.5, 1.5, 0.05)
+        );
+
+        public Animations() {
+            super("animations", "Animations", "Плавные анимации удара и предметов", "⚔", Category.VISUALS, true);
+        }
+    }
+
+    public static final class AspectRatio extends Module {
+        public final Setting.SliderSetting ratio = addSetting(
+                new Setting.SliderSetting("Соотношение", "Растяжение экрана", 1.78, 1.0, 2.4, 0.02)
+        );
+
+        public AspectRatio() {
+            super("aspect_ratio", "Aspect Ratio", "Изменение соотношения сторон камеры", "▭", Category.VISUALS, false);
+        }
+    }
+
+    public static final class BodyGlow extends Module {
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет ауры игроков", 0xFF8B5CF6)
+        );
+        public final Setting.SliderSetting intensity = addSetting(
+                new Setting.SliderSetting("Интенсивность", "Яркость свечения (%)", 55.0, 15.0, 100.0, 5.0)
+        );
+        public final Setting.BooleanSetting playersOnly = addSetting(
+                new Setting.BooleanSetting("Только игроки", "Подсвечивать только игроков", true)
+        );
+
+        public BodyGlow() {
+            super("body_glow", "Body Glow", "Мягкое свечение силуэтов персонажей", "✧", Category.VISUALS, false);
+        }
     }
 
     public static final class JumpCircles extends Module {
@@ -60,8 +225,11 @@ public final class VisualModules {
         public final Setting.SliderSetting radius = addSetting(
                 new Setting.SliderSetting("Радиус", "Максимальный размер круга", 1.35, 0.6, 2.5, 0.05)
         );
+        public final Setting.SliderSetting duration = addSetting(
+                new Setting.SliderSetting("Длительность", "Время анимации (с)", 0.9, 0.4, 2.0, 0.1)
+        );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет ледяного кольца", 0xFF38BDF8)
+                new Setting.ColorSetting("Цвет", "Цвет кольца при прыжке", 0xFF8B5CF6)
         );
 
         public JumpCircles() {
@@ -69,110 +237,19 @@ public final class VisualModules {
         }
     }
 
-    public static final class Trails extends Module {
-        public final Setting.SliderSetting length = addSetting(
-                new Setting.SliderSetting("Длина", "Количество точек шлейфа", 28.0, 10.0, 60.0, 2.0)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет ленты за игроком", 0xFF7DD3FC)
-        );
-
-        public Trails() {
-            super("trails", "Trails", "Плавный светящийся шлейф при движении", "〰", Category.VISUALS, true);
-        }
-    }
-
-    public static final class TargetEsp extends Module {
-        public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Призраки", "Призраки", "Кольцо", "Уголки")
-        );
-        public final Setting.SliderSetting speed = addSetting(
-                new Setting.SliderSetting("Скорость", "Скорость анимации", 1.3, 0.4, 3.0, 0.1)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет подсветки цели", 0xFF38BDF8)
-        );
-
-        public TargetEsp() {
-            super("target_esp", "Target ESP", "Призраки, кольцо или маркер вокруг цели", "◈", Category.VISUALS, true);
-        }
-    }
-
-    public static final class ChinaHat extends Module {
-        public final Setting.SliderSetting opacity = addSetting(
-                new Setting.SliderSetting("Прозрачность", "Плотность шляпы (%)", 65.0, 20.0, 100.0, 5.0)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Основной цвет конуса", 0xFF7DD3FC)
-        );
-
-        public ChinaHat() {
-            super("china_hat", "China Hat", "Светящаяся шляпа над головой в 3-м лице", "▲", Category.VISUALS, false);
-        }
-    }
-
-    public static final class Nimb extends Module {
-        public final Setting.SliderSetting radius = addSetting(
-                new Setting.SliderSetting("Радиус", "Размер ангельского нимба", 0.42, 0.25, 0.70, 0.02)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет свечения нимба", 0xFF93C5FD)
-        );
-
-        public Nimb() {
-            super("nimb", "Nimb", "Светящийся нимб над головой персонажа", "○", Category.VISUALS, true);
-        }
-    }
-
-    public static final class AngelWings extends Module {
-        public final Setting.SliderSetting scale = addSetting(
-                new Setting.SliderSetting("Размер", "Размах крыльев", 1.0, 0.6, 1.6, 0.05)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет ледяных крыльев", 0xFFE0F2FE)
-        );
-
-        public AngelWings() {
-            super("angel_wings", "Angel Wings", "Анимированные 3D-крылья за спиной", "✦", Category.VISUALS, true);
-        }
-    }
-
-    public static final class HitParticles extends Module {
-        public final Setting.SliderSetting amount = addSetting(
-                new Setting.SliderSetting("Количество", "Частиц за один удар", 14.0, 5.0, 30.0, 1.0)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет частиц при попадании", 0xFF38BDF8)
-        );
-
-        public HitParticles() {
-            super("hit_particles", "Hit Particles", "3D-частицы при ударе по цели", "✦", Category.VISUALS, true);
-        }
-    }
-
     public static final class HitBubbles extends Module {
         public final Setting.SliderSetting size = addSetting(
                 new Setting.SliderSetting("Размер", "Радиус расширяющейся волны", 1.1, 0.5, 2.0, 0.05)
         );
+        public final Setting.SliderSetting duration = addSetting(
+                new Setting.SliderSetting("Длительность", "Время волны (с)", 0.55, 0.25, 1.5, 0.05)
+        );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет волны при попадании", 0xFF7DD3FC)
+                new Setting.ColorSetting("Цвет", "Цвет волны при попадании", 0xFFA855F7)
         );
 
         public HitBubbles() {
             super("hit_bubbles", "Hit Bubbles", "Расширяющаяся 3D-волна в точке удара", "◯", Category.VISUALS, true);
-        }
-    }
-
-    public static final class WorldParticles extends Module {
-        public final Setting.SliderSetting count = addSetting(
-                new Setting.SliderSetting("Количество", "Частиц вокруг игрока", 45.0, 15.0, 100.0, 5.0)
-        );
-        public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет частиц мира", 0xFFBAE6FD)
-        );
-
-        public WorldParticles() {
-            super("world_particles", "World Particles", "Атмосферные 3D-частицы в мире", "❄", Category.VISUALS, true);
         }
     }
 
@@ -183,11 +260,14 @@ public final class VisualModules {
         public final Setting.BooleanSetting fill = addSetting(
                 new Setting.BooleanSetting("Заполнять", "Полупрозрачная заливка", true)
         );
+        public final Setting.SliderSetting thickness = addSetting(
+                new Setting.SliderSetting("Толщина", "Толщина линий", 2.0, 1.0, 4.0, 0.5)
+        );
         public final Setting.BooleanSetting playersOnly = addSetting(
                 new Setting.BooleanSetting("Только игроки", "Скрывать хитбоксы мобов", false)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет хитбоксов", 0xFF38BDF8)
+                new Setting.ColorSetting("Цвет", "Цвет хитбоксов", 0xFF8B5CF6)
         );
 
         public EntityHitboxes() {
@@ -196,12 +276,18 @@ public final class VisualModules {
     }
 
     public static final class BlockHighlight extends Module {
+        public final Setting.BooleanSetting fill = addSetting(
+                new Setting.BooleanSetting("Заливка", "Полупрозрачная заливка блока", true)
+        );
+        public final Setting.BooleanSetting outline = addSetting(
+                new Setting.BooleanSetting("Обводка", "Угловая рамка блока", true)
+        );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет заливки блока", 0xFF38BDF8)
+                new Setting.ColorSetting("Цвет", "Цвет подсветки блока", 0xFF8B5CF6)
         );
 
         public BlockHighlight() {
-            super("block_highlight", "Block Overlay", "Плавная подсветка наведённого блока", "□", Category.VISUALS, true);
+            super("block_highlight", "Block Overlay", "Подсветка и рамка наведённого блока", "□", Category.VISUALS, true);
         }
     }
 
@@ -232,6 +318,16 @@ public final class VisualModules {
         }
     }
 
+    public static final class TimeChanger extends Module {
+        public final Setting.SliderSetting time = addSetting(
+                new Setting.SliderSetting("Время суток", "Фиксированное время (тики)", 18000.0, 0.0, 24000.0, 500.0)
+        );
+
+        public TimeChanger() {
+            super("time_changer", "Time Changer", "Фиксирует время суток (ночь, закат, день)", "☾", Category.VISUALS, false);
+        }
+    }
+
     public static final class NoHurtCam extends Module {
         public NoHurtCam() {
             super("nohurtcam", "NoHurtCam", "Отключает тряску камеры при получении урона", "✕", Category.VISUALS, true);
@@ -251,7 +347,203 @@ public final class VisualModules {
         }
     }
 
-    // HUD
+    public static final class TracerLines extends Module {
+        public final Setting.BooleanSetting playersOnly = addSetting(
+                new Setting.BooleanSetting("Только игроки", "Линии только к игрокам", true)
+        );
+        public final Setting.SliderSetting distance = addSetting(
+                new Setting.SliderSetting("Дистанция", "Макс. дальность (блоки)", 64.0, 16.0, 128.0, 8.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет линий к целям", 0xFF8B5CF6)
+        );
+
+        public TracerLines() {
+            super("tracer_lines", "Tracer Lines", "Визуальные линии к ближайшим сущностям", "↗", Category.VISUALS, false);
+        }
+    }
+
+    public static final class ScopeOverlay extends Module {
+        public final Setting.SliderSetting opacity = addSetting(
+                new Setting.SliderSetting("Прозрачность", "Плотность виньетки прицела (%)", 55.0, 15.0, 100.0, 5.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет подсветки прицела лука", 0xFF8B5CF6)
+        );
+
+        public ScopeOverlay() {
+            super("scope_overlay", "Scope Overlay", "Кастомная подсветка прицеливания с луком", "⊕", Category.VISUALS, false);
+        }
+    }
+
+    // ==================== COMBAT / PVP ====================
+
+    public static final class HitParticles extends Module {
+        public final Setting.ModeSetting type = addSetting(
+                new Setting.ModeSetting("Тип", "Форма частиц удара", "Звёзды", "Звёзды", "Кубы", "Снежинки", "Искры")
+        );
+        public final Setting.SliderSetting amount = addSetting(
+                new Setting.SliderSetting("Количество", "Частиц за удар", 16.0, 5.0, 40.0, 1.0)
+        );
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Размер частиц", 1.0, 0.4, 2.0, 0.1)
+        );
+        public final Setting.SliderSetting speed = addSetting(
+                new Setting.SliderSetting("Скорость", "Скорость разлёта", 1.1, 0.4, 2.5, 0.1)
+        );
+        public final Setting.SliderSetting spread = addSetting(
+                new Setting.SliderSetting("Разброс", "Ширина разлёта", 1.0, 0.3, 2.5, 0.1)
+        );
+        public final Setting.SliderSetting duration = addSetting(
+                new Setting.SliderSetting("Длительность", "Время жизни (с)", 0.85, 0.3, 2.0, 0.05)
+        );
+        public final Setting.BooleanSetting critOnly = addSetting(
+                new Setting.BooleanSetting("Крит-эффект", "Усиленный эффект на критах", true)
+        );
+        public final Setting.BooleanSetting is3D = addSetting(
+                new Setting.BooleanSetting("3D-частицы", "Объёмный рендер частиц", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет частиц при попадании", 0xFF8B5CF6)
+        );
+
+        public HitParticles() {
+            super("hit_particles", "Hit Particles", "Настраиваемые 3D-частицы при попадании", "✦", Category.COMBAT, true);
+        }
+    }
+
+    public static final class KillEffect extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Эффект", "Анимация устранения цели", "Хашед", "Хашед", "Star Glow", "Взрыв частиц")
+        );
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Масштаб взрыва и осколков", 1.2, 0.5, 2.5, 0.1)
+        );
+        public final Setting.SliderSetting duration = addSetting(
+                new Setting.SliderSetting("Длительность", "Время анимации (с)", 1.3, 0.5, 2.5, 0.1)
+        );
+        public final Setting.BooleanSetting trails = addSetting(
+                new Setting.BooleanSetting("Шлейф", "Светящийся шлейф за осколками", true)
+        );
+        public final Setting.BooleanSetting extraParticles = addSetting(
+                new Setting.BooleanSetting("Частицы", "Дополнительные искры", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет эффекта убийства", 0xFFA855F7)
+        );
+
+        public KillEffect() {
+            super("kill_effect", "Kill Effect", "Хашед (подрыв и разлёт осколков) и Star Glow", "✸", Category.COMBAT, true);
+        }
+    }
+
+    public static final class TargetEsp extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Ленты", "Ленты", "Призраки", "Кольцо", "Уголки")
+        );
+        public final Setting.SliderSetting ribbons = addSetting(
+                new Setting.SliderSetting("Лент", "Количество лент вокруг цели", 3.0, 1.0, 4.0, 1.0)
+        );
+        public final Setting.SliderSetting speed = addSetting(
+                new Setting.SliderSetting("Скорость", "Скорость вращения", 1.3, 0.4, 3.0, 0.1)
+        );
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Масштаб радиуса", 1.0, 0.6, 1.8, 0.05)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет подсветки цели", 0xFF8B5CF6)
+        );
+
+        public TargetEsp() {
+            super("target_esp", "Target ESP", "Вращающиеся ленты, призраки, кольцо и уголки", "◈", Category.COMBAT, true);
+        }
+    }
+
+    public static final class HitColor extends Module {
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет окрашивания цели", 0xFFEC4899)
+        );
+        public final Setting.SliderSetting duration = addSetting(
+                new Setting.SliderSetting("Длительность", "Время окрашивания (мс)", 320.0, 100.0, 800.0, 20.0)
+        );
+        public final Setting.SliderSetting intensity = addSetting(
+                new Setting.SliderSetting("Интенсивность", "Плотность цвета (%)", 60.0, 20.0, 100.0, 5.0)
+        );
+
+        public HitColor() {
+            super("hit_color", "Hit Color", "Цветная вспышка на сущности при ударе", "◉", Category.COMBAT, true);
+        }
+    }
+
+    public static final class HitSound extends Module {
+        public final Setting.ModeSetting soundType = addSetting(
+                new Setting.ModeSetting("Звук", "Звук при ударе", "Bell", "Bell", "Orb", "Pop", "Amethyst")
+        );
+        public final Setting.SliderSetting volume = addSetting(
+                new Setting.SliderSetting("Громкость", "Уровень звука", 0.9, 0.1, 1.5, 0.05)
+        );
+        public final Setting.BooleanSetting critOnly = addSetting(
+                new Setting.BooleanSetting("Только крит", "Проигрывать только при критах", false)
+        );
+
+        public HitSound() {
+            super("hit_sounds", "Hit Sound", "Кастомный звук при попадании по цели", "♪", Category.COMBAT, false);
+        }
+    }
+
+    public static final class HitCounter extends Module {
+        public final Setting.BooleanSetting playersOnly = addSetting(
+                new Setting.BooleanSetting("Только игроки", "Считать серию только по игрокам", false)
+        );
+        public final Setting.BooleanSetting resetOnMiss = addSetting(
+                new Setting.BooleanSetting("Сброс при промахе", "Обнулять серию при промахе", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет счётчика серии", 0xFF8B5CF6)
+        );
+
+        public HitCounter() {
+            super("hit_counter", "Hit Counter", "Счётчик серии комбо-ударов в HUD", "⚡", Category.COMBAT, true);
+        }
+    }
+
+    public static final class LowHpEffect extends Module {
+        public final Setting.SliderSetting threshold = addSetting(
+                new Setting.SliderSetting("Порог HP", "Когда включать эффект", 8.0, 4.0, 14.0, 1.0)
+        );
+        public final Setting.BooleanSetting redEdges = addSetting(
+                new Setting.BooleanSetting("Подсветка краёв", "Красная виньетка по краям", true)
+        );
+        public final Setting.BooleanSetting pulseHeart = addSetting(
+                new Setting.BooleanSetting("Пульс сердца", "Предупреждение и пульсация", true)
+        );
+        public final Setting.BooleanSetting heartbeatSound = addSetting(
+                new Setting.BooleanSetting("Звук сердца", "Биение сердца при низком HP", false)
+        );
+
+        public LowHpEffect() {
+            super("low_hp", "Low HP", "Красная подсветка и пульс при низком здоровье", "♥", Category.COMBAT, true);
+        }
+    }
+
+    public static final class HitRange extends Module {
+        public final Setting.SliderSetting range = addSetting(
+                new Setting.SliderSetting("Радиус", "Дистанция атаки (блоки)", 3.0, 2.5, 4.5, 0.1)
+        );
+        public final Setting.SliderSetting thickness = addSetting(
+                new Setting.SliderSetting("Толщина", "Ширина кольца", 2.0, 1.0, 4.0, 0.5)
+        );
+        public final Setting.BooleanSetting alwaysShow = addSetting(
+                new Setting.BooleanSetting("Всегда", "Показывать даже без цели", false)
+        );
+
+        public HitRange() {
+            super("hit_range", "Hit Range", "Круг дистанции атаки (зелёный/красный)", "◎", Category.COMBAT, false);
+        }
+    }
+
+    // ==================== HUD ====================
+
     public static final class WatermarkHud extends Module {
         public final Setting.BooleanSetting showFps = addSetting(
                 new Setting.BooleanSetting("FPS", "Показывать счётчик FPS", true)
@@ -259,15 +551,51 @@ public final class VisualModules {
         public final Setting.BooleanSetting showTime = addSetting(
                 new Setting.BooleanSetting("Время", "Показывать текущее время", true)
         );
+        public final Setting.BooleanSetting showBg = addSetting(
+                new Setting.BooleanSetting("Фон", "Тёмная подложка", true)
+        );
 
         public WatermarkHud() {
-            super("watermark", "Watermark", "Компактная шапка Metel в углу экрана", "◆", Category.HUD, true);
+            super("watermark", "Watermark", "Стильная шапка Metel с FPS и временем", "◆", Category.HUD, true);
         }
     }
 
     public static final class TargetHud extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Вид карточки цели", "Obsidian", "Obsidian", "Compact")
+        );
+        public final Setting.BooleanSetting showArmor = addSetting(
+                new Setting.BooleanSetting("Броня", "Показывать броню цели", true)
+        );
+
         public TargetHud() {
-            super("target_hud", "Target HUD", "Карточка цели с HP, дистанцией и бронёй", "♥", Category.HUD, true);
+            super("target_hud", "Target HUD", "Панель цели с HP, дистанцией и бронёй", "♥", Category.HUD, true);
+        }
+    }
+
+    public static final class ArrayListHud extends Module {
+        public final Setting.BooleanSetting showBg = addSetting(
+                new Setting.BooleanSetting("Фон", "Подложка списка модулей", true)
+        );
+
+        public ArrayListHud() {
+            super("arraylist", "HotKeys", "Список активных модулей на экране", "☰", Category.HUD, true);
+        }
+    }
+
+    public static final class CooldownsHud extends Module {
+        public CooldownsHud() {
+            super("cooldowns", "Cooldowns HUD", "Таймеры перезарядки пёрлов, щита и яблок", "⏱", Category.HUD, true);
+        }
+    }
+
+    public static final class CoordsHud extends Module {
+        public final Setting.BooleanSetting showDirection = addSetting(
+                new Setting.BooleanSetting("Направление", "Показывать сторону света", true)
+        );
+
+        public CoordsHud() {
+            super("coords", "Coordinates", "Текущие X/Y/Z и направление игрока", "⌖", Category.HUD, true);
         }
     }
 
@@ -281,25 +609,32 @@ public final class VisualModules {
         }
     }
 
-    public static final class ArrayListHud extends Module {
-        public ArrayListHud() {
-            super("arraylist", "HotKeys", "Список активных визуалов справа сверху", "☰", Category.HUD, true);
-        }
-    }
-
-    public static final class CooldownsHud extends Module {
-        public CooldownsHud() {
-            super("cooldowns", "Cooldowns HUD", "Таймеры перезарядки пёрлов, щита и хоруса", "⏱", Category.HUD, true);
-        }
-    }
-
-    public static final class CoordsHud extends Module {
-        public final Setting.BooleanSetting showDirection = addSetting(
-                new Setting.BooleanSetting("Направление", "Показывать сторону света", true)
+    public static final class KeystrokesHud extends Module {
+        public final Setting.BooleanSetting showMouse = addSetting(
+                new Setting.BooleanSetting("Мышь", "Показывать ЛКМ и ПКМ", true)
+        );
+        public final Setting.BooleanSetting showCps = addSetting(
+                new Setting.BooleanSetting("CPS", "Счётчик кликов в секунду", true)
         );
 
-        public CoordsHud() {
-            super("coords", "Координаты", "Текущие X/Y/Z и направление игрока", "⌖", Category.HUD, true);
+        public KeystrokesHud() {
+            super("keystrokes", "Keystrokes", "Клавиши WASD и счётчик CPS", "⌨", Category.HUD, false);
+        }
+    }
+
+    public static final class ArmorPotionsHud extends Module {
+        public ArmorPotionsHud() {
+            super("armor_potions", "Armor & Potions", "Надетая броня и активные эффекты зелий", "❖", Category.HUD, true);
+        }
+    }
+
+    public static final class InventoryHud extends Module {
+        public final Setting.SliderSetting opacity = addSetting(
+                new Setting.SliderSetting("Прозрачность", "Плотность фона (%)", 82.0, 30.0, 100.0, 5.0)
+        );
+
+        public InventoryHud() {
+            super("inventory_hud", "Inventory HUD", "Отображение содержимого инвентаря на экране", "▤", Category.HUD, false);
         }
     }
 
@@ -315,95 +650,224 @@ public final class VisualModules {
         }
     }
 
-    public static final class KeystrokesHud extends Module {
-        public final Setting.BooleanSetting showMouse = addSetting(
-                new Setting.BooleanSetting("Мышь", "Показывать ЛКМ и ПКМ", true)
-        );
-
-        public KeystrokesHud() {
-            super("keystrokes", "Keystrokes", "Компактный индикатор WASD и кликов", "⌨", Category.HUD, false);
-        }
-    }
-
-    public static final class ArmorPotionsHud extends Module {
-        public ArmorPotionsHud() {
-            super("armor_potions", "Armor & Potions", "Слот брони и активные эффекты зелий", "❖", Category.HUD, true);
-        }
-    }
-
-    // Effects
     public static final class SnowfallEffect extends Module {
         public final Setting.SliderSetting density = addSetting(
-                new Setting.SliderSetting("Плотность", "Количество снежинок", 55.0, 15.0, 140.0, 5.0)
+                new Setting.SliderSetting("Плотность", "Количество снежинок", 50.0, 15.0, 140.0, 5.0)
         );
         public final Setting.BooleanSetting inGameHud = addSetting(
-                new Setting.BooleanSetting("В игре", "Снежинки поверх игрового экрана", true)
+                new Setting.BooleanSetting("В игре", "Снежинки поверх игрового экрана", false)
         );
 
         public SnowfallEffect() {
-            super("snowfall", "Снегопад", "Атмосферный снег в меню и на экране", "❄", Category.EFFECTS, true);
+            super("snowfall", "Snowfall", "Атмосферные частицы в меню и на экране", "❄", Category.HUD, true);
         }
     }
 
     public static final class DamageNumbers extends Module {
         public DamageNumbers() {
-            super("damage_numbers", "Числа урона", "Всплывающие цифры урона при ударе", "⚡", Category.EFFECTS, true);
+            super("damage_numbers", "Damage Numbers", "Всплывающие цифры урона при ударе", "⚡", Category.HUD, true);
         }
     }
 
     public static final class FrostVignette extends Module {
         public final Setting.SliderSetting strength = addSetting(
-                new Setting.SliderSetting("Интенсивность", "Плотность инея по краям", 30.0, 10.0, 80.0, 5.0)
+                new Setting.SliderSetting("Интенсивность", "Плотность свечения по краям", 25.0, 10.0, 80.0, 5.0)
         );
 
         public FrostVignette() {
-            super("frost_vignette", "Иней по краям", "Мягкое ледяное свечение по краям экрана", "✧", Category.EFFECTS, false);
+            super("frost_vignette", "Frost Vignette", "Мягкое свечение по краям экрана", "✧", Category.HUD, false);
         }
     }
 
     public static final class WinterTint extends Module {
         public final Setting.SliderSetting coldness = addSetting(
-                new Setting.SliderSetting("Холод", "Сила ледяного оттенка", 18.0, 5.0, 60.0, 5.0)
+                new Setting.SliderSetting("Сила", "Насыщенность фильтра", 15.0, 5.0, 60.0, 5.0)
         );
 
         public WinterTint() {
-            super("winter_tint", "Морозный фильтр", "Холодная цветокоррекция экрана", "❅", Category.EFFECTS, false);
+            super("winter_tint", "Atmosphere Tint", "Атмосферная цветокоррекция экрана", "❅", Category.HUD, false);
         }
     }
 
-    // Misc
-    public static final class HitSounds extends Module {
-        public final Setting.ModeSetting soundType = addSetting(
-                new Setting.ModeSetting("Звук", "Звук при ударе", "Bell", "Bell", "Orb", "Pop")
-        );
-        public final Setting.BooleanSetting critOnly = addSetting(
-                new Setting.BooleanSetting("Только крит", "Проигрывать только при критах", false)
+    // ==================== UTILITY ====================
+
+    public static final class ShiftTab extends Module {
+        public final Setting.BooleanSetting numericPing = addSetting(
+                new Setting.BooleanSetting("Пинг цифрами", "Показывать точный ms в Tab", true)
         );
 
-        public HitSounds() {
-            super("hit_sounds", "Hit Sounds", "Кастомный звук при ударе по цели", "♪", Category.MISC, false);
+        public ShiftTab() {
+            super("shift_tab", "ShiftTab", "Улучшенный список игроков с пингом", "☷", Category.UTILITY, true);
+        }
+    }
+
+    public static final class HealingHelper extends Module {
+        public final Setting.SliderSetting hpThreshold = addSetting(
+                new Setting.SliderSetting("Порог HP", "Напоминание о хиле", 10.0, 4.0, 16.0, 1.0)
+        );
+
+        public HealingHelper() {
+            super("healing_helper", "Healing Helper", "Подсказка при критическом здоровье", "+", Category.UTILITY, false);
+        }
+    }
+
+    public static final class ShulkerPreview extends Module {
+        public ShulkerPreview() {
+            super("shulker_preview", "Shulker Preview", "Предпросмотр содержимого шалкера при наведении", "▣", Category.UTILITY, true);
+        }
+    }
+
+    public static final class ArmorNotifier extends Module {
+        public final Setting.SliderSetting durabilityPct = addSetting(
+                new Setting.SliderSetting("Порог (%)", "Когда предупреждать о поломке", 25.0, 10.0, 50.0, 5.0)
+        );
+
+        public ArmorNotifier() {
+            super("armor_notifier", "Armor Notifier", "Уведомление при низкой прочности брони", "🛡", Category.UTILITY, true);
+        }
+    }
+
+    public static final class TotemTracker extends Module {
+        public TotemTracker() {
+            super("totem_tracker", "Totem Tracker", "Отслеживание использованных тотемов в бою", "✦", Category.UTILITY, true);
+        }
+    }
+
+    public static final class Predictions extends Module {
+        public final Setting.BooleanSetting pearls = addSetting(
+                new Setting.BooleanSetting("Эндер-пёрлы", "Траектория броска пёрла", true)
+        );
+        public final Setting.BooleanSetting arrows = addSetting(
+                new Setting.BooleanSetting("Стрелы", "Траектория полёта стрелы", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет линии траектории", 0xFF8B5CF6)
+        );
+
+        public Predictions() {
+            super("predictions", "Predictions", "Предсказание траектории пёрлов и стрел", "⌒", Category.UTILITY, true);
+        }
+    }
+
+    public static final class MaceHelper extends Module {
+        public final Setting.SliderSetting minHeight = addSetting(
+                new Setting.SliderSetting("Мин. высота", "Высота падения для буста", 4.0, 2.0, 20.0, 1.0)
+        );
+
+        public MaceHelper() {
+            super("mace_helper", "Mace Helper", "Индикатор заряда урона булавы в падении", "⚒", Category.UTILITY, false);
+        }
+    }
+
+    public static final class FtHelper extends Module {
+        public final Setting.BooleanSetting trapTimer = addSetting(
+                new Setting.BooleanSetting("Таймер трапки", "Отсчёт времени трапок", true)
+        );
+        public final Setting.BooleanSetting plastTimer = addSetting(
+                new Setting.BooleanSetting("Таймер пласта", "Отсчёт времени пластов", true)
+        );
+
+        public FtHelper() {
+            super("ft_helper", "FT Helper", "Таймеры трапок, пластов и дезориентации", "◈", Category.UTILITY, false);
         }
     }
 
     public static final class StreamerMode extends Module {
         public StreamerMode() {
-            super("streamer_mode", "Streamer Mode", "Скрывает никнейм и координаты в HUD", "◉", Category.MISC, false);
+            super("streamer_mode", "Streamer Mode", "Скрывает никнейм и координаты в HUD", "◉", Category.UTILITY, false);
         }
     }
 
     public static final class GuiThemeSettings extends Module {
         public final Setting.ColorSetting accentColor = addSetting(
-                new Setting.ColorSetting("Акцент", "Основной цвет интерфейса", 0xFF38BDF8)
+                new Setting.ColorSetting("Акцент", "Основной цвет интерфейса", 0xFF8B5CF6)
         );
         public final Setting.SliderSetting bgOpacity = addSetting(
-                new Setting.SliderSetting("Фон GUI", "Плотность фона меню (%)", 88.0, 55.0, 100.0, 2.0)
+                new Setting.SliderSetting("Фон GUI", "Плотность фона меню (%)", 90.0, 55.0, 100.0, 2.0)
         );
         public final Setting.BooleanSetting animations = addSetting(
                 new Setting.BooleanSetting("Анимации", "Плавные переходы и тумблеры", true)
         );
 
         public GuiThemeSettings() {
-            super("gui_theme", "Оформление GUI", "Настройка палитры и анимаций", "⚙", Category.MISC, true);
+            super("gui_theme", "Theme & GUI", "Настройка палитры и плавности меню", "⚙", Category.UTILITY, true);
+        }
+    }
+
+    // ==================== COSMETICS ====================
+
+    public static final class Nimb extends Module {
+        public final Setting.SliderSetting radius = addSetting(
+                new Setting.SliderSetting("Радиус", "Размер ангельского нимба", 0.42, 0.25, 0.70, 0.02)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет свечения нимба", 0xFFA855F7)
+        );
+
+        public Nimb() {
+            super("nimb", "Nimbus", "Светящийся нимб над головой в 3-м лице", "○", Category.COSMETICS, true);
+        }
+    }
+
+    public static final class AngelWings extends Module {
+        public final Setting.SliderSetting scale = addSetting(
+                new Setting.SliderSetting("Размер", "Размах крыльев", 1.0, 0.6, 1.6, 0.05)
+        );
+        public final Setting.SliderSetting flapSpeed = addSetting(
+                new Setting.SliderSetting("Взмахи", "Скорость взмахов", 1.0, 0.4, 2.5, 0.1)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет крыльев", 0xFFE0F2FE)
+        );
+
+        public AngelWings() {
+            super("angel_wings", "Angel Wings", "Анимированные 3D-крылья за спиной", "✦", Category.COSMETICS, true);
+        }
+    }
+
+    public static final class ChinaHat extends Module {
+        public final Setting.SliderSetting opacity = addSetting(
+                new Setting.SliderSetting("Прозрачность", "Плотность шляпы (%)", 65.0, 20.0, 100.0, 5.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Основной цвет конуса", 0xFF8B5CF6)
+        );
+
+        public ChinaHat() {
+            super("china_hat", "China Hat", "Светящаяся шляпа над головой в 3-м лице", "▲", Category.COSMETICS, false);
+        }
+    }
+
+    public static final class Backpacks extends Module {
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет 3D-кристалла за спиной", 0xFF8B5CF6)
+        );
+
+        public Backpacks() {
+            super("backpacks", "Backpacks", "Стильный 3D-кристалл/рюкзак за спиной", "◆", Category.COSMETICS, false);
+        }
+    }
+
+    public static final class Pets extends Module {
+        public final Setting.SliderSetting speed = addSetting(
+                new Setting.SliderSetting("Скорость", "Скорость вращения питомца", 1.2, 0.5, 2.5, 0.1)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет 3D-спутника", 0xFF38BDF8)
+        );
+
+        public Pets() {
+            super("pets", "Pets", "Летающий 3D-спутник рядом с персонажем", "✧", Category.COSMETICS, false);
+        }
+    }
+
+    public static final class Capes extends Module {
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет энергетического плаща", 0xFF8B5CF6)
+        );
+
+        public Capes() {
+            super("capes", "Capes", "Светящийся кастомный 3D-плащ за спиной", "▬", Category.COSMETICS, false);
         }
     }
 }

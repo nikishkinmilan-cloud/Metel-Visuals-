@@ -1,11 +1,12 @@
 package com.metel.visuals.module;
 
 public enum Category {
-    VISUALS("Visuals", "Визуалы", "◈"),
-    HUD("HUD", "Интерфейс", "◆"),
-    EFFECTS("Effects", "Эффекты", "❄"),
-    MISC("Misc", "Разное", "⚙"),
-    PROFILES("Profiles", "Профили", "★");
+    VISUALS("Visuals", "Visuals", "◈"),
+    COMBAT("Combat", "Combat", "⚔"),
+    HUD("HUD", "HUD", "◆"),
+    UTILITY("Utility", "Utility", "⚙"),
+    COSMETICS("Cosmetics", "Cosmetics", "✦"),
+    PROFILES("Profiles", "Profiles", "★");
 
     private final String id;
     private final String displayName;

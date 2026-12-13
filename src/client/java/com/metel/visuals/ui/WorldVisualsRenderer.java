@@ -25,8 +25,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 3D World Visuals renderer (Jump Circles, Trails, Target ESP, China Hat, Nimb, Angel Wings,
- * Hit Particles, Hit Bubbles, World Particles, Entity Hitboxes, and Block Highlight).
+ * 3D World Visuals & Combat renderer.
  */
 public final class WorldVisualsRenderer {
     private static final List<JumpCircle> CIRCLES = new ArrayList<>();
@@ -34,19 +33,30 @@ public final class WorldVisualsRenderer {
     private static final List<HitParticle> HIT_PARTICLES = new ArrayList<>();
     private static final List<HitBubble> HIT_BUBBLES = new ArrayList<>();
     private static final List<WorldParticle> WORLD_PARTICLES = new ArrayList<>();
+    private static final List<KillBurst> KILL_BURSTS = new ArrayList<>();
     private static final Random RNG = new Random();
 
     private static boolean wasOnGround = true;
     private static LivingEntity lastTarget = null;
     private static long lastTargetTime = 0L;
+    private static long hitColorEndTime = 0L;
+    private static boolean killTriggeredForTarget = false;
 
     private WorldVisualsRenderer() {
     }
 
     public static void onPlayerAttack(Entity target) {
         if (target instanceof LivingEntity living) {
+            if (lastTarget != living) {
+                killTriggeredForTarget = false;
+            }
             lastTarget = living;
             lastTargetTime = System.currentTimeMillis();
+
+            VisualModules.HitColor hc = ModuleManager.get().getModule(VisualModules.HitColor.class);
+            if (hc != null && hc.isEnabled()) {
+                hitColorEndTime = lastTargetTime + hc.duration.getValue().longValue();
+            }
 
             double cx = target.getX();
             double cy = target.getY() + target.getBbHeight() * 0.55;
@@ -55,10 +65,12 @@ public final class WorldVisualsRenderer {
             VisualModules.HitParticles hp = ModuleManager.get().getModule(VisualModules.HitParticles.class);
             if (hp != null && hp.isEnabled()) {
                 int count = hp.amount.getValue().intValue();
+                double spd = hp.speed.getValue() * 0.14;
+                double spr = hp.spread.getValue();
                 for (int i = 0; i < count; i++) {
-                    double vx = (RNG.nextDouble() - 0.5) * 0.16;
-                    double vy = RNG.nextDouble() * 0.12 + 0.02;
-                    double vz = (RNG.nextDouble() - 0.5) * 0.16;
+                    double vx = (RNG.nextDouble() - 0.5) * spd * spr * 1.4;
+                    double vy = (RNG.nextDouble() * 0.8 + 0.15) * spd;
+                    double vz = (RNG.nextDouble() - 0.5) * spd * spr * 1.4;
                     HIT_PARTICLES.add(new HitParticle(cx, cy, cz, vx, vy, vz, System.currentTimeMillis()));
                 }
             }
@@ -81,11 +93,23 @@ public final class WorldVisualsRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
+        long now = System.currentTimeMillis();
+
+        // Check if attacked target died -> trigger Kill Effect (Хашед / Star Glow / Burst)
+        if (lastTarget != null && !killTriggeredForTarget && (!lastTarget.isAlive() || lastTarget.getHealth() <= 0f)) {
+            killTriggeredForTarget = true;
+            VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
+            if (ke != null && ke.isEnabled()) {
+                spawnKillBurst(mc.player.position().add(0, 1.2, 0),
+                        lastTarget.position().add(0, lastTarget.getBbHeight() * 0.5, 0), ke);
+            }
+        }
+
         boolean onGround = mc.player.onGround();
         if (wasOnGround && !onGround && mc.player.getDeltaMovement().y > 0.08) {
             VisualModules.JumpCircles jc = ModuleManager.get().getModule(VisualModules.JumpCircles.class);
             if (jc != null && jc.isEnabled()) {
-                CIRCLES.add(new JumpCircle(mc.player.getX(), mc.player.getY() + 0.02, mc.player.getZ(), System.currentTimeMillis()));
+                CIRCLES.add(new JumpCircle(mc.player.getX(), mc.player.getY() + 0.02, mc.player.getZ(), now));
             }
         }
         wasOnGround = onGround;
@@ -94,7 +118,7 @@ public final class WorldVisualsRenderer {
         if (trails != null && trails.isEnabled()) {
             Vec3 pos = mc.player.position();
             if (TRAIL.isEmpty() || TRAIL.get(TRAIL.size() - 1).pos.distanceToSqr(pos) > 0.015) {
-                TRAIL.add(new TrailPoint(pos.add(0, 0.25, 0), System.currentTimeMillis()));
+                TRAIL.add(new TrailPoint(pos.add(0, 0.22, 0), now));
             }
             int maxLen = trails.length.getValue().intValue();
             while (TRAIL.size() > maxLen) {
@@ -104,40 +128,66 @@ public final class WorldVisualsRenderer {
             TRAIL.clear();
         }
 
+        // Update Hit Particles
+        VisualModules.HitParticles hp = ModuleManager.get().getModule(VisualModules.HitParticles.class);
+        long hpLife = hp != null ? (long) (hp.duration.getValue() * 1000.0) : 850L;
         Iterator<HitParticle> it = HIT_PARTICLES.iterator();
-        long now = System.currentTimeMillis();
         while (it.hasNext()) {
             HitParticle p = it.next();
-            if (now - p.spawnTime > 750L) {
+            if (now - p.spawnTime > hpLife) {
                 it.remove();
                 continue;
             }
             p.x += p.vx;
             p.y += p.vy;
             p.z += p.vz;
-            p.vy -= 0.006;
+            p.vy -= 0.0055;
         }
 
-        // Ambient 3D World Particles
+        // Update Kill Bursts (Хашед shards physics)
+        Iterator<KillBurst> kit = KILL_BURSTS.iterator();
+        while (kit.hasNext()) {
+            KillBurst kb = kit.next();
+            if (now - kb.spawnTime > kb.durationMs) {
+                kit.remove();
+                continue;
+            }
+            if (now - kb.spawnTime >= kb.detonateDelayMs) {
+                for (KillShard s : kb.shards) {
+                    s.prevX = s.x;
+                    s.prevY = s.y;
+                    s.prevZ = s.z;
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.z += s.vz;
+                    s.vy -= 0.014;
+                    s.vx *= 0.96;
+                    s.vz *= 0.96;
+                }
+            }
+        }
+
+        // Ambient World Particles
         VisualModules.WorldParticles wp = ModuleManager.get().getModule(VisualModules.WorldParticles.class);
         if (wp != null && wp.isEnabled()) {
             int targetCount = wp.count.getValue().intValue();
+            double spdMul = wp.speed.getValue();
             while (WORLD_PARTICLES.size() < targetCount) {
-                WORLD_PARTICLES.add(spawnWorldParticle(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+                WORLD_PARTICLES.add(spawnWorldParticle(mc.player.getX(), mc.player.getY(), mc.player.getZ(), spdMul));
             }
             while (WORLD_PARTICLES.size() > targetCount) {
                 WORLD_PARTICLES.remove(WORLD_PARTICLES.size() - 1);
             }
             for (int i = 0; i < WORLD_PARTICLES.size(); i++) {
                 WorldParticle p = WORLD_PARTICLES.get(i);
-                p.x += p.vx + Math.sin(now * 0.0015 + p.phase) * 0.004;
-                p.y += p.vy;
-                p.z += p.vz + Math.cos(now * 0.0015 + p.phase) * 0.004;
+                p.x += (p.vx + Math.sin(now * 0.0018 + p.phase) * 0.005) * spdMul;
+                p.y += p.vy * spdMul;
+                p.z += (p.vz + Math.cos(now * 0.0018 + p.phase) * 0.005) * spdMul;
                 double dx = p.x - mc.player.getX();
                 double dy = p.y - mc.player.getY();
                 double dz = p.z - mc.player.getZ();
-                if (dx * dx + dz * dz > 144.0 || dy < -2.0 || dy > 7.5 || now - p.spawnTime > 7000L) {
-                    WORLD_PARTICLES.set(i, spawnWorldParticle(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+                if (dx * dx + dz * dz > 144.0 || dy < -2.0 || dy > 8.0 || now - p.spawnTime > 7000L) {
+                    WORLD_PARTICLES.set(i, spawnWorldParticle(mc.player.getX(), mc.player.getY(), mc.player.getZ(), spdMul));
                 }
             }
         } else if (!WORLD_PARTICLES.isEmpty()) {
@@ -145,16 +195,35 @@ public final class WorldVisualsRenderer {
         }
     }
 
-    private static WorldParticle spawnWorldParticle(double px, double py, double pz) {
+    private static void spawnKillBurst(Vec3 from, Vec3 targetPos, VisualModules.KillEffect ke) {
+        String mode = ke.style.getValue();
+        long delay = "Хашед".equals(mode) ? 280L : 0L;
+        long dur = (long) (ke.duration.getValue() * 1000.0) + delay;
+        float sc = ke.size.getValue().floatValue();
+        int shardCount = "Хашед".equals(mode) ? 38 : 26;
+        List<KillShard> shards = new ArrayList<>(shardCount);
+        for (int i = 0; i < shardCount; i++) {
+            double theta = RNG.nextDouble() * Math.PI * 2.0;
+            double phi = (RNG.nextDouble() - 0.35) * Math.PI;
+            double speed = (0.14 + RNG.nextDouble() * 0.24) * sc;
+            double vx = Math.cos(theta) * Math.cos(phi) * speed;
+            double vy = (Math.sin(phi) + 0.45) * speed;
+            double vz = Math.sin(theta) * Math.cos(phi) * speed;
+            shards.add(new KillShard(targetPos.x, targetPos.y, targetPos.z, vx, vy, vz));
+        }
+        KILL_BURSTS.add(new KillBurst(from, targetPos, mode, ke.color.getValue(), sc, delay, dur, ke.trails.getValue(), System.currentTimeMillis(), shards));
+    }
+
+    private static WorldParticle spawnWorldParticle(double px, double py, double pz, double spdMul) {
         double angle = RNG.nextDouble() * Math.PI * 2.0;
-        double dist = 1.2 + RNG.nextDouble() * 8.5;
+        double dist = 1.2 + RNG.nextDouble() * 9.0;
         return new WorldParticle(
                 px + Math.cos(angle) * dist,
-                py + 0.5 + RNG.nextDouble() * 5.0,
+                py + 0.5 + RNG.nextDouble() * 5.5,
                 pz + Math.sin(angle) * dist,
-                (RNG.nextDouble() - 0.5) * 0.012,
-                -0.012 - RNG.nextDouble() * 0.015,
-                (RNG.nextDouble() - 0.5) * 0.012,
+                (RNG.nextDouble() - 0.5) * 0.014,
+                -0.012 - RNG.nextDouble() * 0.016,
+                (RNG.nextDouble() - 0.5) * 0.014,
                 RNG.nextDouble() * Math.PI * 2.0,
                 System.currentTimeMillis()
         );
@@ -176,12 +245,19 @@ public final class WorldVisualsRenderer {
 
         VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
 
+        renderWorldCustomizer(mat, quads, camPos);
         renderJumpCircles(mat, quads);
         renderTrails(mat, quads);
         renderTargetEsp(mat, quads);
+        renderHitColor(mat, quads);
+        renderHitRange(mat, quads, mc);
+        renderKillBursts(mat, quads);
         renderChinaHat(mat, quads, mc);
         renderNimb(mat, quads, mc);
         renderAngelWings(mat, quads, mc);
+        renderCosmetics(mat, quads, mc);
+        renderBodyGlow(mat, quads, mc);
+        renderTracerLines(mat, quads, mc);
         renderWorldParticles(mat, quads);
         renderHitParticles(mat, quads);
         renderHitBubbles(mat, quads);
@@ -191,12 +267,134 @@ public final class WorldVisualsRenderer {
         poseStack.popPose();
     }
 
+    private static void renderWorldCustomizer(Matrix4f mat, VertexConsumer vc, Vec3 camPos) {
+        VisualModules.WorldCustomizer wc = ModuleManager.get().getModule(VisualModules.WorldCustomizer.class);
+        if (wc == null || !wc.isEnabled()) return;
+        String sky = wc.skyMode.getValue();
+        if ("Выкл".equals(sky)) return;
+
+        int col1 = wc.color.getValue();
+        int col2 = switch (sky) {
+            case "Aurora" -> 0xFF22D3EE;
+            case "Nebula" -> 0xFFEC4899;
+            case "Galaxy" -> 0xFF6366F1;
+            case "Sunset" -> 0xFFF59E0B;
+            case "Lava" -> 0xFFEF4444;
+            default -> 0xFF8B5CF6;
+        };
+        int r1 = (col1 >> 16) & 0xFF, g1 = (col1 >> 8) & 0xFF, b1 = col1 & 0xFF;
+        int r2 = (col2 >> 16) & 0xFF, g2 = (col2 >> 8) & 0xFF, b2 = col2 & 0xFF;
+        int alpha = Math.round(wc.density.getValue().floatValue() * 0.9f);
+
+        double t = System.currentTimeMillis() * 0.0006;
+        float cy = (float) camPos.y + 46f;
+        int segs = 28;
+        for (int band = 0; band < 2; band++) {
+            float rad = 52f + band * 18f;
+            for (int i = 0; i < segs; i++) {
+                double a1 = (Math.PI * 2.0 * i) / segs + t * (band == 0 ? 0.3 : -0.2);
+                double a2 = (Math.PI * 2.0 * (i + 1)) / segs + t * (band == 0 ? 0.3 : -0.2);
+                float wave1 = (float) Math.sin(a1 * 3.0 + t * 2.0) * 6f;
+                float wave2 = (float) Math.sin(a2 * 3.0 + t * 2.0) * 6f;
+
+                float x1 = (float) camPos.x + (float) Math.cos(a1) * rad;
+                float z1 = (float) camPos.z + (float) Math.sin(a1) * rad;
+                float x2 = (float) camPos.x + (float) Math.cos(a2) * rad;
+                float z2 = (float) camPos.z + (float) Math.sin(a2) * rad;
+
+                vc.addVertex(mat, x1, cy + wave1, z1).setColor(r1, g1, b1, alpha);
+                vc.addVertex(mat, x1, cy + wave1 + 10f, z1).setColor(r2, g2, b2, alpha / 3);
+                vc.addVertex(mat, x2, cy + wave2 + 10f, z2).setColor(r2, g2, b2, alpha / 3);
+                vc.addVertex(mat, x2, cy + wave2, z2).setColor(r1, g1, b1, alpha);
+            }
+        }
+    }
+
+    private static void renderKillBursts(Matrix4f mat, VertexConsumer vc) {
+        if (KILL_BURSTS.isEmpty()) return;
+        long now = System.currentTimeMillis();
+
+        for (KillBurst kb : KILL_BURSTS) {
+            long elapsed = now - kb.spawnTime;
+            int col = kb.color;
+            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+
+            if (elapsed < kb.detonateDelayMs) {
+                // Phase 1 of "Хашед": glowing projectile flying into target
+                float p = (float) elapsed / Math.max(1f, kb.detonateDelayMs);
+                float px = (float) (kb.from.x + (kb.target.x - kb.from.x) * p);
+                float py = (float) (kb.from.y + (kb.target.y - kb.from.y) * p + Math.sin(p * Math.PI) * 1.4);
+                float pz = (float) (kb.from.z + (kb.target.z - kb.from.z) * p);
+                float s = 0.14f * kb.scale;
+                drawCube(mat, vc, px - s, py - s, pz - s, px + s, py + s, pz + s, 255, 255, 255, 240);
+                drawCube(mat, vc, px - s * 1.7f, py - s * 1.7f, pz - s * 1.7f, px + s * 1.7f, py + s * 1.7f, pz + s * 1.7f, r, g, b, 150);
+            } else {
+                // Phase 2: detonation shockwave ring + flying shards
+                float postFrac = (float) (elapsed - kb.detonateDelayMs) / Math.max(1f, kb.durationMs - kb.detonateDelayMs);
+                float ringR = (0.3f + postFrac * 2.8f) * kb.scale;
+                int ringA = Math.max(0, Math.round(220 * (1f - postFrac)));
+                drawRing(mat, vc, (float) kb.target.x, (float) kb.target.y, (float) kb.target.z,
+                        ringR, ringR + 0.12f * kb.scale, 32, r, g, b, ringA);
+
+                int shardA = Math.max(0, Math.round(240 * (1f - postFrac * postFrac)));
+                float sSize = 0.085f * kb.scale * (1f - postFrac * 0.45f);
+                for (KillShard s : kb.shards) {
+                    drawCube(mat, vc, (float) s.x - sSize, (float) s.y - sSize, (float) s.z - sSize,
+                            (float) s.x + sSize, (float) s.y + sSize, (float) s.z + sSize, r, g, b, shardA);
+                    if (kb.trails) {
+                        float ts = sSize * 0.55f;
+                        drawCube(mat, vc, (float) s.prevX - ts, (float) s.prevY - ts, (float) s.prevZ - ts,
+                                (float) s.prevX + ts, (float) s.prevY + ts, (float) s.prevZ + ts, 240, 249, 255, shardA / 2);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void renderHitColor(Matrix4f mat, VertexConsumer vc) {
+        VisualModules.HitColor hc = ModuleManager.get().getModule(VisualModules.HitColor.class);
+        if (hc == null || !hc.isEnabled() || lastTarget == null || !lastTarget.isAlive()) return;
+        long now = System.currentTimeMillis();
+        if (now >= hitColorEndTime) return;
+
+        float rem = (float) (hitColorEndTime - now) / Math.max(1f, hc.duration.getValue().floatValue());
+        int alpha = Math.round(hc.intensity.getValue().floatValue() * 1.4f * rem);
+        int col = hc.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        AABB box = lastTarget.getBoundingBox().inflate(0.04);
+        drawCube(mat, vc, (float) box.minX, (float) box.minY, (float) box.minZ,
+                (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, alpha);
+    }
+
+    private static void renderHitRange(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.HitRange hr = ModuleManager.get().getModule(VisualModules.HitRange.class);
+        if (hr == null || !hr.isEnabled()) return;
+
+        float range = hr.range.getValue().floatValue();
+        boolean hasTargetInRange = false;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e != mc.player && e instanceof LivingEntity le && le.isAlive() && mc.player.distanceTo(le) <= range) {
+                hasTargetInRange = true;
+                break;
+            }
+        }
+        if (!hasTargetInRange && !hr.alwaysShow.getValue()) return;
+
+        int r = hasTargetInRange ? 34 : 239;
+        int g = hasTargetInRange ? 197 : 68;
+        int b = hasTargetInRange ? 94 : 68;
+        float thick = hr.thickness.getValue().floatValue() * 0.035f;
+        drawRing(mat, vc, (float) mc.player.getX(), (float) mc.player.getY() + 0.03f, (float) mc.player.getZ(),
+                range, range + thick, 48, r, g, b, 175);
+    }
+
     private static void renderJumpCircles(Matrix4f mat, VertexConsumer vc) {
         VisualModules.JumpCircles jc = ModuleManager.get().getModule(VisualModules.JumpCircles.class);
         if (jc == null || !jc.isEnabled()) return;
 
         long now = System.currentTimeMillis();
         float maxR = jc.radius.getValue().floatValue();
+        float durMs = jc.duration.getValue().floatValue() * 1000f;
         boolean doubled = "Двойное".equals(jc.style.getValue());
         int col = jc.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
@@ -204,7 +402,7 @@ public final class WorldVisualsRenderer {
         Iterator<JumpCircle> it = CIRCLES.iterator();
         while (it.hasNext()) {
             JumpCircle c = it.next();
-            float age = (now - c.time) / 900f;
+            float age = (now - c.time) / durMs;
             if (age >= 1f) {
                 it.remove();
                 continue;
@@ -226,15 +424,16 @@ public final class WorldVisualsRenderer {
 
         int col = trails.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        float height = 0.45f;
+        float height = trails.size.getValue().floatValue();
+        int maxA = Math.round(trails.glow.getValue().floatValue() * 2.1f);
 
         for (int i = 0; i < TRAIL.size() - 1; i++) {
             float t1 = (float) i / TRAIL.size();
             float t2 = (float) (i + 1) / TRAIL.size();
             Vec3 p1 = TRAIL.get(i).pos;
             Vec3 p2 = TRAIL.get(i + 1).pos;
-            int a1 = Math.round(160 * t1);
-            int a2 = Math.round(160 * t2);
+            int a1 = Math.round(maxA * t1);
+            int a2 = Math.round(maxA * t2);
 
             vc.addVertex(mat, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a1);
             vc.addVertex(mat, (float) p1.x, (float) p1.y + height * t1, (float) p1.z).setColor(224, 242, 254, a1);
@@ -251,14 +450,39 @@ public final class WorldVisualsRenderer {
         double t = System.currentTimeMillis() * 0.003 * esp.speed.getValue();
         int col = esp.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        float rad = target.getBbWidth() * 0.85f;
+        float rad = target.getBbWidth() * 0.85f * esp.size.getValue().floatValue();
         double tx = target.getX();
         double ty = target.getY();
         double tz = target.getZ();
         float h = target.getBbHeight();
 
         String mode = esp.style.getValue();
-        if ("Призраки".equals(mode)) {
+        if ("Ленты".equals(mode)) {
+            int count = Math.max(1, Math.min(4, esp.ribbons.getValue().intValue()));
+            int segs = 26;
+            for (int rb = 0; rb < count; rb++) {
+                double phase = (Math.PI * 2.0 * rb) / count;
+                for (int i = 0; i < segs; i++) {
+                    double frac1 = (double) i / segs;
+                    double frac2 = (double) (i + 1) / segs;
+                    double a1 = t * 1.6 + phase + frac1 * Math.PI * 1.4;
+                    double a2 = t * 1.6 + phase + frac2 * Math.PI * 1.4;
+                    float y1 = (float) (ty + h * (0.15 + 0.72 * (Math.sin(t + phase + frac1 * 2.0) * 0.5 + 0.5)));
+                    float y2 = (float) (ty + h * (0.15 + 0.72 * (Math.sin(t + phase + frac2 * 2.0) * 0.5 + 0.5)));
+
+                    float x1 = (float) (tx + Math.cos(a1) * rad);
+                    float z1 = (float) (tz + Math.sin(a1) * rad);
+                    float x2 = (float) (tx + Math.cos(a2) * rad);
+                    float z2 = (float) (tz + Math.sin(a2) * rad);
+
+                    int a = Math.round(210 * (float) Math.sin(frac1 * Math.PI));
+                    vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a);
+                    vc.addVertex(mat, x1, y1 + 0.11f, z1).setColor(240, 249, 255, a);
+                    vc.addVertex(mat, x2, y2 + 0.11f, z2).setColor(240, 249, 255, a);
+                    vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, a);
+                }
+            }
+        } else if ("Призраки".equals(mode)) {
             int ghosts = 3;
             int trailSteps = 12;
             for (int gIdx = 0; gIdx < ghosts; gIdx++) {
@@ -273,18 +497,14 @@ public final class WorldVisualsRenderer {
                     float frac = 1f - (float) step / (trailSteps + 1);
                     float size = 0.025f + 0.065f * frac;
                     int alpha = Math.round(230 * frac * frac);
-                    int cr = Math.round(r + (240 - r) * (step == 0 ? 0.5f : 0.15f));
-                    int cg = Math.round(g + (249 - g) * (step == 0 ? 0.5f : 0.15f));
-                    int cb = Math.round(b + (255 - b) * (step == 0 ? 0.5f : 0.15f));
                     drawCube(mat, vc, (float) gx - size, (float) gy - size, (float) gz - size,
-                            (float) gx + size, (float) gy + size, (float) gz + size, cr, cg, cb, alpha);
+                            (float) gx + size, (float) gy + size, (float) gz + size, r, g, b, alpha);
                 }
             }
         } else if ("Уголки".equals(mode)) {
             AABB box = target.getBoundingBox().inflate(0.12);
             drawCornerBrackets(mat, vc, box, 0.028f, 0.30f, r, g, b, 225);
         } else {
-            // Кольцо
             float y1 = (float) ((Math.sin(t) * 0.5 + 0.5) * h);
             float y2 = (float) ((Math.cos(t) * 0.5 + 0.5) * h);
             drawRing(mat, vc, (float) tx, (float) ty + y1, (float) tz, rad, rad + 0.075f, 32, r, g, b, 220);
@@ -346,11 +566,12 @@ public final class WorldVisualsRenderer {
         int col = wings.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float sc = wings.scale.getValue().floatValue();
+        double flapSpd = wings.flapSpeed.getValue();
 
         double yawRad = Math.toRadians(-mc.player.getYRot());
         double cosY = Math.cos(yawRad);
         double sinY = Math.sin(yawRad);
-        double flap = Math.sin(System.currentTimeMillis() * 0.0045) * 0.24;
+        double flap = Math.sin(System.currentTimeMillis() * 0.0045 * flapSpd) * 0.24;
 
         double baseX = mc.player.getX() - sinY * 0.16;
         double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.64;
@@ -365,28 +586,21 @@ public final class WorldVisualsRenderer {
 
                 double lx1 = side * 0.10 * sc;
                 double ly1 = (0.14 - f * 0.09) * sc;
-                double lz1 = 0.0;
-
                 double lx2 = side * span;
                 double ly2 = lift;
-                double lz2 = sweepBack;
-
                 double lx3 = side * (span * 0.88);
                 double ly3 = lift - 0.22 * sc;
-                double lz3 = sweepBack - 0.04 * sc;
-
                 double lx4 = side * 0.10 * sc;
                 double ly4 = ly1 - 0.14 * sc;
-                double lz4 = 0.0;
 
-                float wx1 = (float) (baseX + lx1 * cosY - lz1 * sinY);
-                float wz1 = (float) (baseZ + lx1 * sinY + lz1 * cosY);
-                float wx2 = (float) (baseX + lx2 * cosY - lz2 * sinY);
-                float wz2 = (float) (baseZ + lx2 * sinY + lz2 * cosY);
-                float wx3 = (float) (baseX + lx3 * cosY - lz3 * sinY);
-                float wz3 = (float) (baseZ + lx3 * sinY + lz3 * cosY);
-                float wx4 = (float) (baseX + lx4 * cosY - lz4 * sinY);
-                float wz4 = (float) (baseZ + lx4 * sinY + lz4 * cosY);
+                float wx1 = (float) (baseX + lx1 * cosY);
+                float wz1 = (float) (baseZ + lx1 * sinY);
+                float wx2 = (float) (baseX + lx2 * cosY - sweepBack * sinY);
+                float wz2 = (float) (baseZ + lx2 * sinY + sweepBack * cosY);
+                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.04 * sc) * sinY);
+                float wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.04 * sc) * cosY);
+                float wx4 = (float) (baseX + lx4 * cosY);
+                float wz4 = (float) (baseZ + lx4 * sinY);
 
                 int a1 = Math.round(185 - f * 22);
                 int a2 = Math.round(115 - f * 18);
@@ -398,21 +612,121 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    private static void renderCosmetics(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        if (mc.options.getCameraType().isFirstPerson()) return;
+        double yawRad = Math.toRadians(-mc.player.getYRot());
+        double cosY = Math.cos(yawRad);
+        double sinY = Math.sin(yawRad);
+
+        // Backpacks (3D glowing crystal pack)
+        VisualModules.Backpacks bp = ModuleManager.get().getModule(VisualModules.Backpacks.class);
+        if (bp != null && bp.isEnabled()) {
+            int col = bp.color.getValue();
+            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+            float bx = (float) (mc.player.getX() - sinY * 0.25);
+            float by = (float) (mc.player.getY() + mc.player.getBbHeight() * 0.56);
+            float bz = (float) (mc.player.getZ() + cosY * 0.25);
+            drawCube(mat, vc, bx - 0.14f, by - 0.22f, bz - 0.14f, bx + 0.14f, by + 0.22f, bz + 0.14f, r, g, b, 175);
+        }
+
+        // Pets (orbiting glowing companion)
+        VisualModules.Pets pets = ModuleManager.get().getModule(VisualModules.Pets.class);
+        if (pets != null && pets.isEnabled()) {
+            int col = pets.color.getValue();
+            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+            double t = System.currentTimeMillis() * 0.0022 * pets.speed.getValue();
+            float px = (float) (mc.player.getX() + Math.cos(t) * 1.15);
+            float py = (float) (mc.player.getY() + 1.35 + Math.sin(t * 2.0) * 0.18);
+            float pz = (float) (mc.player.getZ() + Math.sin(t) * 1.15);
+            drawCube(mat, vc, px - 0.11f, py - 0.11f, pz - 0.11f, px + 0.11f, py + 0.11f, pz + 0.11f, r, g, b, 215);
+        }
+
+        // Capes (energy cape behind player)
+        VisualModules.Capes capes = ModuleManager.get().getModule(VisualModules.Capes.class);
+        if (capes != null && capes.isEnabled()) {
+            int col = capes.color.getValue();
+            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+            double sway = Math.sin(System.currentTimeMillis() * 0.004) * 0.08 + 0.25;
+            float topX = (float) (mc.player.getX() - sinY * 0.18);
+            float topZ = (float) (mc.player.getZ() + cosY * 0.18);
+            float botX = (float) (mc.player.getX() - sinY * (0.35 + sway));
+            float botZ = (float) (mc.player.getZ() + cosY * (0.35 + sway));
+            float topY = (float) (mc.player.getY() + mc.player.getBbHeight() * 0.78);
+            float botY = (float) (mc.player.getY() + 0.25);
+
+            float hw = 0.25f;
+            vc.addVertex(mat, topX - (float) cosY * hw, topY, topZ - (float) sinY * hw).setColor(240, 249, 255, 190);
+            vc.addVertex(mat, topX + (float) cosY * hw, topY, topZ + (float) sinY * hw).setColor(240, 249, 255, 190);
+            vc.addVertex(mat, botX + (float) cosY * hw, botY, botZ + (float) sinY * hw).setColor(r, g, b, 130);
+            vc.addVertex(mat, botX - (float) cosY * hw, botY, botZ - (float) sinY * hw).setColor(r, g, b, 130);
+        }
+    }
+
+    private static void renderBodyGlow(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.BodyGlow bg = ModuleManager.get().getModule(VisualModules.BodyGlow.class);
+        if (bg == null || !bg.isEnabled()) return;
+
+        int col = bg.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        int alpha = Math.round(bg.intensity.getValue().floatValue() * 0.85f);
+
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == mc.player || !(e instanceof LivingEntity)) continue;
+            if (bg.playersOnly.getValue() && !(e instanceof Player)) continue;
+            if (e.distanceToSqr(mc.player) > 2500.0) continue;
+
+            AABB box = e.getBoundingBox().inflate(0.08);
+            drawCube(mat, vc, (float) box.minX, (float) box.minY, (float) box.minZ,
+                    (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, alpha);
+        }
+    }
+
+    private static void renderTracerLines(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.TracerLines tl = ModuleManager.get().getModule(VisualModules.TracerLines.class);
+        if (tl == null || !tl.isEnabled()) return;
+
+        int col = tl.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        double maxDistSq = tl.distance.getValue() * tl.distance.getValue();
+        Vec3 start = mc.player.getEyePosition().add(mc.player.getLookAngle().scale(0.6));
+
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == mc.player || !(e instanceof LivingEntity)) continue;
+            if (tl.playersOnly.getValue() && !(e instanceof Player)) continue;
+            if (e.distanceToSqr(mc.player) > maxDistSq) continue;
+
+            float x1 = (float) start.x, y1 = (float) start.y, z1 = (float) start.z;
+            float x2 = (float) e.getX(), y2 = (float) (e.getY() + e.getBbHeight() * 0.5), z2 = (float) e.getZ();
+            vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, 175);
+            vc.addVertex(mat, x1, y1 + 0.015f, z1).setColor(r, g, b, 175);
+            vc.addVertex(mat, x2, y2 + 0.015f, z2).setColor(r, g, b, 90);
+            vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, 90);
+        }
+    }
+
     private static void renderWorldParticles(Matrix4f mat, VertexConsumer vc) {
         VisualModules.WorldParticles wp = ModuleManager.get().getModule(VisualModules.WorldParticles.class);
         if (wp == null || !wp.isEnabled() || WORLD_PARTICLES.isEmpty()) return;
 
         int col = wp.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        float sc = wp.size.getValue().floatValue();
+        String type = wp.type.getValue();
         long now = System.currentTimeMillis();
 
         for (WorldParticle p : WORLD_PARTICLES) {
             float life = (now - p.spawnTime) / 7000f;
             float fade = life < 0.15f ? (life / 0.15f) : (life > 0.85f ? (1f - life) / 0.15f : 1f);
-            int alpha = Math.max(10, Math.round(175 * fade));
-            float s = 0.036f;
+            int alpha = Math.max(10, Math.round(185 * fade));
+            float s = 0.04f * sc;
             float x = (float) p.x, y = (float) p.y, z = (float) p.z;
-            drawCube(mat, vc, x - s, y - s, z - s, x + s, y + s, z + s, r, g, b, alpha);
+            if ("Кольца".equals(type)) {
+                drawRing(mat, vc, x, y, z, s * 1.4f, s * 2.1f, 10, r, g, b, alpha);
+            } else if ("Лучи".equals(type) || "Кометы".equals(type)) {
+                drawCube(mat, vc, x - s * 0.6f, y - s * 2.2f, z - s * 0.6f, x + s * 0.6f, y + s * 2.2f, z + s * 0.6f, r, g, b, alpha);
+            } else {
+                drawCube(mat, vc, x - s, y - s, z - s, x + s, y + s, z + s, r, g, b, alpha);
+            }
         }
     }
 
@@ -422,12 +736,14 @@ public final class WorldVisualsRenderer {
 
         int col = hp.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        float sc = hp.size.getValue().floatValue();
+        float durMs = hp.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
 
         for (HitParticle p : HIT_PARTICLES) {
-            float age = (now - p.spawnTime) / 750f;
-            int a = Math.round(230 * (1f - age));
-            float s = 0.055f * (1f - age * 0.4f);
+            float age = (now - p.spawnTime) / durMs;
+            int a = Math.max(0, Math.round(235 * (1f - age)));
+            float s = 0.055f * sc * (1f - age * 0.4f);
             float x = (float) p.x, y = (float) p.y, z = (float) p.z;
             drawCube(mat, vc, x - s, y - s, z - s, x + s, y + s, z + s, r, g, b, a);
         }
@@ -440,12 +756,13 @@ public final class WorldVisualsRenderer {
         int col = hb.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float maxS = hb.size.getValue().floatValue();
+        float durMs = hb.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
 
         Iterator<HitBubble> it = HIT_BUBBLES.iterator();
         while (it.hasNext()) {
             HitBubble bubble = it.next();
-            float age = (now - bubble.time) / 550f;
+            float age = (now - bubble.time) / durMs;
             if (age >= 1f) {
                 it.remove();
                 continue;
@@ -465,6 +782,7 @@ public final class WorldVisualsRenderer {
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         boolean cornersMode = "Уголки".equals(eh.style.getValue());
         boolean doFill = eh.fill.getValue();
+        float thick = eh.thickness.getValue().floatValue() * 0.01f;
 
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e == mc.player || !(e instanceof LivingEntity)) continue;
@@ -477,9 +795,9 @@ public final class WorldVisualsRenderer {
                         (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, 34);
             }
             if (cornersMode) {
-                drawCornerBrackets(mat, vc, box, 0.02f, 0.24f, r, g, b, 215);
+                drawCornerBrackets(mat, vc, box, thick, 0.24f, r, g, b, 215);
             } else {
-                drawWireBox(mat, vc, box, 0.018f, r, g, b, 195);
+                drawWireBox(mat, vc, box, thick, r, g, b, 195);
             }
         }
     }
@@ -493,8 +811,15 @@ public final class WorldVisualsRenderer {
         int col = bh.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float e = 0.004f;
-        drawCube(mat, vc, pos.getX() - e, pos.getY() - e, pos.getZ() - e,
-                pos.getX() + 1 + e, pos.getY() + 1 + e, pos.getZ() + 1 + e, r, g, b, 55);
+        AABB box = new AABB(pos.getX() - e, pos.getY() - e, pos.getZ() - e,
+                pos.getX() + 1 + e, pos.getY() + 1 + e, pos.getZ() + 1 + e);
+        if (bh.fill.getValue()) {
+            drawCube(mat, vc, (float) box.minX, (float) box.minY, (float) box.minZ,
+                    (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, 45);
+        }
+        if (bh.outline.getValue()) {
+            drawCornerBrackets(mat, vc, box, 0.015f, 0.25f, r, g, b, 210);
+        }
     }
 
     private static void drawCornerBrackets(Matrix4f mat, VertexConsumer vc, AABB box, float t, float lenFrac,
@@ -528,17 +853,14 @@ public final class WorldVisualsRenderer {
     private static void drawWireBox(Matrix4f mat, VertexConsumer vc, AABB box, float t, int r, int g, int b, int a) {
         float x1 = (float) box.minX, y1 = (float) box.minY, z1 = (float) box.minZ;
         float x2 = (float) box.maxX, y2 = (float) box.maxY, z2 = (float) box.maxZ;
-        // 4 vertical edges
         drawCube(mat, vc, x1 - t, y1, z1 - t, x1 + t, y2, z1 + t, r, g, b, a);
         drawCube(mat, vc, x2 - t, y1, z1 - t, x2 + t, y2, z1 + t, r, g, b, a);
         drawCube(mat, vc, x1 - t, y1, z2 - t, x1 + t, y2, z2 + t, r, g, b, a);
         drawCube(mat, vc, x2 - t, y1, z2 - t, x2 + t, y2, z2 + t, r, g, b, a);
-        // Bottom 4 edges
         drawCube(mat, vc, x1, y1 - t, z1 - t, x2, y1 + t, z1 + t, r, g, b, a);
         drawCube(mat, vc, x1, y1 - t, z2 - t, x2, y1 + t, z2 + t, r, g, b, a);
         drawCube(mat, vc, x1 - t, y1 - t, z1, x1 + t, y1 + t, z2, r, g, b, a);
         drawCube(mat, vc, x2 - t, y1 - t, z1, x2 + t, y1 + t, z2, r, g, b, a);
-        // Top 4 edges
         drawCube(mat, vc, x1, y2 - t, z1 - t, x2, y2 + t, z1 + t, r, g, b, a);
         drawCube(mat, vc, x1, y2 - t, z2 - t, x2, y2 + t, z2 + t, r, g, b, a);
         drawCube(mat, vc, x1 - t, y2 - t, z1, x1 + t, y2 + t, z2, r, g, b, a);
@@ -631,5 +953,26 @@ public final class WorldVisualsRenderer {
             this.phase = phase;
             this.spawnTime = spawnTime;
         }
+    }
+
+    private static final class KillShard {
+        double x, y, z, prevX, prevY, prevZ, vx, vy, vz;
+
+        KillShard(double x, double y, double z, double vx, double vy, double vz) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.prevX = x;
+            this.prevY = y;
+            this.prevZ = z;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+        }
+    }
+
+    private record KillBurst(Vec3 from, Vec3 target, String mode, int color, float scale,
+                             long detonateDelayMs, long durationMs, boolean trails, long spawnTime,
+                             List<KillShard> shards) {
     }
 }
