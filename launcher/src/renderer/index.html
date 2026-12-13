@@ -24,10 +24,10 @@
     <main id="loginView" class="view active">
       <div class="glass-card login-card">
         <h1>Вход по лицензии</h1>
-        <p class="subtitle">Введите ваш ключ доступа Metel Visuals для активации клиента</p>
+        <p class="subtitle">Введите ключ доступа или используйте демо-вход (METEL-DEMO-2026)</p>
 
         <label class="field-label" for="licenseKeyInput">Лицензионный ключ</label>
-        <input id="licenseKeyInput" type="text" placeholder="METEL-XXXX-XXXX-XXXX" autocomplete="off" />
+        <input id="licenseKeyInput" type="text" placeholder="METEL-DEMO-2026" autocomplete="off" />
 
         <label class="field-label" for="apiUrlInput">URL сервера проверки (API)</label>
         <input id="apiUrlInput" type="url" placeholder="https://your-domain.com/api/auth/verify" />
@@ -35,6 +35,7 @@
         <div id="loginError" class="status-msg error hidden"></div>
 
         <button id="loginBtn" class="primary-btn">Активировать и войти</button>
+        <button id="demoLoginBtn" class="secondary-btn" style="margin-top: 4px; width: 100%; padding: 10px;">Демо-вход (без сервера)</button>
       </div>
     </main>
 

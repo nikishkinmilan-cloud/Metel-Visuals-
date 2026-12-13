@@ -4,6 +4,7 @@ const licenseKeyInput = document.getElementById('licenseKeyInput');
 const apiUrlInput = document.getElementById('apiUrlInput');
 const loginError = document.getElementById('loginError');
 const loginBtn = document.getElementById('loginBtn');
+const demoLoginBtn = document.getElementById('demoLoginBtn');
 const logoutBtn = document.getElementById('logoutBtn');
 const userName = document.getElementById('userName');
 const userLicense = document.getElementById('userLicense');
@@ -55,7 +56,8 @@ loginBtn.addEventListener('click', async () => {
 
   const res = await window.metelApi.verifyLicense({
     key: licenseKeyInput.value,
-    apiUrl: apiUrlInput.value
+    apiUrl: apiUrlInput.value,
+    demoMode: false
   });
 
   loginBtn.disabled = false;
@@ -67,6 +69,18 @@ loginBtn.addEventListener('click', async () => {
     return;
   }
   showDashboard(res.session);
+});
+
+demoLoginBtn.addEventListener('click', async () => {
+  loginError.classList.add('hidden');
+  const res = await window.metelApi.verifyLicense({
+    key: licenseKeyInput.value || 'METEL-DEMO-2026',
+    apiUrl: apiUrlInput.value,
+    demoMode: true
+  });
+  if (res.ok) {
+    showDashboard(res.session);
+  }
 });
 
 logoutBtn.addEventListener('click', async () => {

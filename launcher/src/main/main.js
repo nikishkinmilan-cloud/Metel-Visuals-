@@ -8,6 +8,8 @@ const { autoUpdater } = require('electron-updater');
 
 let mainWindow;
 
+const DEMO_KEYS = new Set(['METEL-DEMO-2026', 'METEL-2026', 'METEL-DEV']);
+
 function getConfig() {
   const cfgPath = path.join(__dirname, '..', '..', 'config.json');
   try {
@@ -113,16 +115,30 @@ ipcMain.handle('get-app-info', () => {
   };
 });
 
-ipcMain.handle('verify-license', async (_event, { key, apiUrl }) => {
+ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
   const cfg = getConfig();
   const endpoint = (apiUrl || process.env.METEL_API_URL || cfg.authApiUrl || '').trim();
-  if (!key || !key.trim()) {
-    return { ok: false, error: 'Введите лицензионный ключ.' };
+  const normalizedKey = (key || '').trim();
+  const isPlaceholderApi = !endpoint || endpoint.includes('metel-visuals.example');
+
+  if (demoMode || (isPlaceholderApi && DEMO_KEYS.has(normalizedKey.toUpperCase()))) {
+    const session = {
+      key: normalizedKey || 'METEL-DEMO-2026',
+      user: 'Metel User (Demo)',
+      expiresAt: 'Demo Mode',
+      verifiedAt: new Date().toISOString()
+    };
+    fs.writeFileSync(getSessionFile(), JSON.stringify(session, null, 2), 'utf-8');
+    return { ok: true, session };
   }
-  if (!endpoint || endpoint.includes('metel-visuals.example')) {
+
+  if (!normalizedKey) {
+    return { ok: false, error: 'Введите лицензионный ключ или нажмите «Демо-вход».' };
+  }
+  if (isPlaceholderApi) {
     return {
       ok: false,
-      error: 'Укажите рабочий URL вашего API-сервера в настройках или config.json.'
+      error: 'Укажите рабочий URL вашего API-сервера или используйте ключ METEL-DEMO-2026 / «Демо-вход».'
     };
   }
 
@@ -131,7 +147,7 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl }) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        key: key.trim(),
+        key: normalizedKey,
         hwid: getHwid(),
         clientVersion: app.getVersion()
       })
@@ -141,7 +157,7 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl }) => {
       return { ok: false, error: data.message || `Ключ отклонён (HTTP ${res.status})` };
     }
     const session = {
-      key: key.trim(),
+      key: normalizedKey,
       user: data.user || 'Metel User',
       expiresAt: data.expiresAt || 'Lifetime',
       verifiedAt: new Date().toISOString()
@@ -205,13 +221,11 @@ ipcMain.handle('launch-client', async (_event, { mcDir }) => {
   const runtimeMod = path.join(runtimeDir, 'metel-visuals-active.jar');
   fs.copyFileSync(embeddedMod, runtimeMod);
 
-  // Sync into instance mods directory only as hidden managed runtime file or launch via Fabric/MC launcher
   const modsDir = path.join(targetDir, 'mods');
   fs.mkdirSync(modsDir, { recursive: true });
   const deployedJar = path.join(modsDir, '.metel-visuals-runtime.jar');
   fs.copyFileSync(embeddedMod, deployedJar);
 
-  // Attempt to launch official/Prism/TLauncher if present on Linux, otherwise report ready
   const candidates = ['minecraft-launcher', 'prismlauncher', 'modrinth-app'];
   for (const bin of candidates) {
     try {
