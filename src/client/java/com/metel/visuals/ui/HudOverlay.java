@@ -125,7 +125,7 @@ public final class HudOverlay {
                     }
                 }
                 if (lowHp.pulseHeart.getValue()) {
-                    String warn = String.format(Locale.ROOT, "♥ LOW HP: %.1f", hp);
+                    String warn = String.format(Locale.ROOT, "⚡ LOW HP: %.1f", hp);
                     font.drawCenteredString(g, warn, sw * 0.5f, sh * 0.5f - 36f, 10f,
                             Render2D.withAlpha(0xEF4444, Math.round(170 + pulse * 85)));
                 }
@@ -149,7 +149,7 @@ public final class HudOverlay {
         // Watermark HUD
         VisualModules.WatermarkHud wm = mm.getModule(VisualModules.WatermarkHud.class);
         if (wm != null && wm.isEnabled()) {
-            StringBuilder info = new StringBuilder("✦ METEL");
+            StringBuilder info = new StringBuilder("❄ METEL");
             if (wm.showFps.getValue()) info.append("  •  ").append(mc.getFps()).append(" FPS");
             if (wm.showTime.getValue()) info.append("  •  ").append(LocalTime.now().format(TIME_FMT));
             String text = info.toString();
@@ -347,11 +347,14 @@ public final class HudOverlay {
             Render2D.fillRoundedRect(g, ix, iy, iw, ih, 7f, Render2D.withAlpha(0x0D0D14, bgA));
             Render2D.drawRoundedOutline(g, ix, iy, iw, ih, 7f, 1f, Render2D.withAlpha(accent, 95));
             for (int slot = 9; slot < 36; slot++) {
+                int col = (slot - 9) % 9;
+                int row = (slot - 9) / 9;
+                int sx = Math.round(ix + 4f + col * 17f);
+                int sy = Math.round(iy + 4f + row * 17f);
+                g.fill(sx, sy, sx + 15, sy + 15, 0x351E293B);
                 ItemStack st = mc.player.getInventory().getItem(slot);
                 if (!st.isEmpty()) {
-                    int col = (slot - 9) % 9;
-                    int row = (slot - 9) / 9;
-                    g.renderItem(st, Math.round(ix + 4f + col * 17f), Math.round(iy + 4f + row * 17f));
+                    g.renderItem(st, sx, sy);
                 }
             }
         }
@@ -443,7 +446,7 @@ public final class HudOverlay {
         if (mace != null && mace.isEnabled() && mc.player.getMainHandItem().is(Items.MACE)) {
             double fall = mc.player.fallDistance;
             boolean ready = fall >= mace.minHeight.getValue();
-            String msg = String.format(Locale.ROOT, "⚒ Булава: %.1fm", fall);
+            String msg = String.format(Locale.ROOT, "★ Булава: %.1fm", fall);
             float w = font.getWidth(msg, 8.5f) + 12f;
             Render2D.fillRoundedRect(g, sw * 0.5f - w * 0.5f, sh * 0.5f + 16f, w, 15f, 4f, 0xCC0D0D14);
             font.drawCenteredString(g, msg, sw * 0.5f, sh * 0.5f + 19.5f, 8.5f, ready ? 0xFF22C55E : 0xFF94A3B8);

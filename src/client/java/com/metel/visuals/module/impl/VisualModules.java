@@ -97,7 +97,7 @@ public final class VisualModules {
         );
 
         public WorldCustomizer() {
-            super("world_customizer", "World Customizer", "Небо Aurora/Nebula/Galaxy и атмосфера мира", "✦", Category.VISUALS, true);
+            super("world_customizer", "World Customizer", "Небо Aurora/Nebula/Galaxy и атмосфера мира", "❄", Category.VISUALS, true);
         }
     }
 
@@ -172,7 +172,7 @@ public final class VisualModules {
         );
 
         public CustomHand() {
-            super("custom_hand", "Custom Hand", "Позиция и размер рук (2x клик в чате)", "✋", Category.VISUALS, false);
+            super("custom_hand", "Custom Hand", "Позиция и размер рук (2x клик в чате)", "◆", Category.VISUALS, false);
         }
     }
 
@@ -188,7 +188,7 @@ public final class VisualModules {
         );
 
         public Animations() {
-            super("animations", "Animations", "Плавные анимации удара и предметов", "⚔", Category.VISUALS, true);
+            super("animations", "Animations", "Плавные анимации удара и предметов", "⚡", Category.VISUALS, true);
         }
     }
 
@@ -214,7 +214,7 @@ public final class VisualModules {
         );
 
         public BodyGlow() {
-            super("body_glow", "Body Glow", "Мягкое свечение силуэтов персонажей", "✧", Category.VISUALS, false);
+            super("body_glow", "Body Glow", "Мягкое свечение силуэтов персонажей", "❄", Category.VISUALS, false);
         }
     }
 
@@ -233,7 +233,7 @@ public final class VisualModules {
         );
 
         public JumpCircles() {
-            super("jump_circles", "Jump Circles", "Светящиеся кольца под ногами при прыжке", "◎", Category.VISUALS, true);
+            super("jump_circles", "Jump Circles", "Светящиеся кольца под ногами при прыжке", "◈", Category.VISUALS, true);
         }
     }
 
@@ -249,7 +249,7 @@ public final class VisualModules {
         );
 
         public HitBubbles() {
-            super("hit_bubbles", "Hit Bubbles", "Расширяющаяся 3D-волна в точке удара", "◯", Category.VISUALS, true);
+            super("hit_bubbles", "Hit Bubbles", "Расширяющаяся 3D-волна в точке удара", "◈", Category.VISUALS, true);
         }
     }
 
@@ -271,7 +271,7 @@ public final class VisualModules {
         );
 
         public EntityHitboxes() {
-            super("entity_hitboxes", "Hitbox Customizer", "Кастомные хитбоксы с уголками и заливкой", "▢", Category.VISUALS, false);
+            super("entity_hitboxes", "Hitbox Customizer", "Кастомные хитбоксы с уголками и заливкой", "◈", Category.VISUALS, false);
         }
     }
 
@@ -287,7 +287,7 @@ public final class VisualModules {
         );
 
         public BlockHighlight() {
-            super("block_highlight", "Block Overlay", "Подсветка и рамка наведённого блока", "□", Category.VISUALS, true);
+            super("block_highlight", "Block Overlay", "Подсветка и рамка наведённого блока", "◈", Category.VISUALS, true);
         }
     }
 
@@ -297,7 +297,7 @@ public final class VisualModules {
         );
 
         public FullBright() {
-            super("fullbright", "FullBright", "Убирает темноту в пещерах и ночью", "☀", Category.VISUALS, true);
+            super("fullbright", "FullBright", "Убирает темноту в пещерах и ночью", "★", Category.VISUALS, true);
         }
 
         @Override
@@ -324,7 +324,7 @@ public final class VisualModules {
         );
 
         public TimeChanger() {
-            super("time_changer", "Time Changer", "Фиксирует время суток (ночь, закат, день)", "☾", Category.VISUALS, false);
+            super("time_changer", "Time Changer", "Фиксирует время суток (ночь, закат, день)", "★", Category.VISUALS, false);
         }
     }
 
@@ -343,7 +343,7 @@ public final class VisualModules {
         );
 
         public OpticalZoom() {
-            super("zoom", "Zoom", "Плавное приближение камеры на клавишу C", "◉", Category.VISUALS, true);
+            super("zoom", "Zoom", "Плавное приближение камеры на клавишу C", "◈", Category.VISUALS, true);
         }
     }
 
@@ -359,7 +359,7 @@ public final class VisualModules {
         );
 
         public TracerLines() {
-            super("tracer_lines", "Tracer Lines", "Визуальные линии к ближайшим сущностям", "↗", Category.VISUALS, false);
+            super("tracer_lines", "Tracer Lines", "Визуальные линии к ближайшим сущностям", "★", Category.VISUALS, false);
         }
     }
 
@@ -372,7 +372,7 @@ public final class VisualModules {
         );
 
         public ScopeOverlay() {
-            super("scope_overlay", "Scope Overlay", "Кастомная подсветка прицеливания с луком", "⊕", Category.VISUALS, false);
+            super("scope_overlay", "Scope Overlay", "Кастомная подсветка прицеливания с луком", "◈", Category.VISUALS, false);
         }
     }
 
@@ -408,7 +408,7 @@ public final class VisualModules {
         );
 
         public HitParticles() {
-            super("hit_particles", "Hit Particles", "Настраиваемые 3D-частицы при попадании", "✦", Category.COMBAT, true);
+            super("hit_particles", "Hit Particles", "Настраиваемые 3D-частицы при попадании", "❄", Category.COMBAT, true);
         }
     }
 
@@ -433,7 +433,7 @@ public final class VisualModules {
         );
 
         public KillEffect() {
-            super("kill_effect", "Kill Effect", "Хашед (подрыв и разлёт осколков) и Star Glow", "✸", Category.COMBAT, true);
+            super("kill_effect", "Kill Effect", "Хашед (подрыв и разлёт осколков) и Star Glow", "❄", Category.COMBAT, true);
         }
     }
 
@@ -471,7 +471,7 @@ public final class VisualModules {
         );
 
         public HitColor() {
-            super("hit_color", "Hit Color", "Цветная вспышка на сущности при ударе", "◉", Category.COMBAT, true);
+            super("hit_color", "Hit Color", "Цветная вспышка на сущности при ударе", "◈", Category.COMBAT, true);
         }
     }
 
@@ -487,7 +487,7 @@ public final class VisualModules {
         );
 
         public HitSound() {
-            super("hit_sounds", "Hit Sound", "Кастомный звук при попадании по цели", "♪", Category.COMBAT, false);
+            super("hit_sounds", "Hit Sound", "Кастомный звук при попадании по цели", "◆", Category.COMBAT, false);
         }
     }
 
@@ -522,7 +522,7 @@ public final class VisualModules {
         );
 
         public LowHpEffect() {
-            super("low_hp", "Low HP", "Красная подсветка и пульс при низком здоровье", "♥", Category.COMBAT, true);
+            super("low_hp", "Low HP", "Красная подсветка и пульс при низком здоровье", "⚡", Category.COMBAT, true);
         }
     }
 
@@ -538,7 +538,7 @@ public final class VisualModules {
         );
 
         public HitRange() {
-            super("hit_range", "Hit Range", "Круг дистанции атаки (зелёный/красный)", "◎", Category.COMBAT, false);
+            super("hit_range", "Hit Range", "Круг дистанции атаки (зелёный/красный)", "◈", Category.COMBAT, false);
         }
     }
 
@@ -569,7 +569,7 @@ public final class VisualModules {
         );
 
         public TargetHud() {
-            super("target_hud", "Target HUD", "Панель цели с HP, дистанцией и бронёй", "♥", Category.HUD, true);
+            super("target_hud", "Target HUD", "Панель цели с HP, дистанцией и бронёй", "⚡", Category.HUD, true);
         }
     }
 
@@ -579,13 +579,13 @@ public final class VisualModules {
         );
 
         public ArrayListHud() {
-            super("arraylist", "HotKeys", "Список активных модулей на экране", "☰", Category.HUD, true);
+            super("arraylist", "HotKeys", "Список активных модулей на экране", "◆", Category.HUD, true);
         }
     }
 
     public static final class CooldownsHud extends Module {
         public CooldownsHud() {
-            super("cooldowns", "Cooldowns HUD", "Таймеры перезарядки пёрлов, щита и яблок", "⏱", Category.HUD, true);
+            super("cooldowns", "Cooldowns HUD", "Таймеры перезарядки пёрлов, щита и яблок", "◆", Category.HUD, true);
         }
     }
 
@@ -595,7 +595,7 @@ public final class VisualModules {
         );
 
         public CoordsHud() {
-            super("coords", "Coordinates", "Текущие X/Y/Z и направление игрока", "⌖", Category.HUD, true);
+            super("coords", "Coordinates", "Текущие X/Y/Z и направление игрока", "◈", Category.HUD, true);
         }
     }
 
@@ -618,13 +618,13 @@ public final class VisualModules {
         );
 
         public KeystrokesHud() {
-            super("keystrokes", "Keystrokes", "Клавиши WASD и счётчик CPS", "⌨", Category.HUD, false);
+            super("keystrokes", "Keystrokes", "Клавиши WASD и счётчик CPS", "◆", Category.HUD, false);
         }
     }
 
     public static final class ArmorPotionsHud extends Module {
         public ArmorPotionsHud() {
-            super("armor_potions", "Armor & Potions", "Надетая броня и активные эффекты зелий", "❖", Category.HUD, true);
+            super("armor_potions", "Armor & Potions", "Надетая броня и активные эффекты зелий", "◆", Category.HUD, true);
         }
     }
 
@@ -634,13 +634,13 @@ public final class VisualModules {
         );
 
         public InventoryHud() {
-            super("inventory_hud", "Inventory HUD", "Отображение содержимого инвентаря на экране", "▤", Category.HUD, false);
+            super("inventory_hud", "Inventory HUD", "Отображение содержимого инвентаря на экране", "◆", Category.HUD, false);
         }
     }
 
     public static final class TotemBarHud extends Module {
         public TotemBarHud() {
-            super("totem_bar", "Totem Bar", "Счётчик тотемов бессмертия в инвентаре", "❖", Category.HUD, true);
+            super("totem_bar", "Totem Bar", "Счётчик тотемов бессмертия в инвентаре", "◆", Category.HUD, true);
         }
     }
 
@@ -675,7 +675,7 @@ public final class VisualModules {
         );
 
         public FrostVignette() {
-            super("frost_vignette", "Frost Vignette", "Мягкое свечение по краям экрана", "✧", Category.HUD, false);
+            super("frost_vignette", "Frost Vignette", "Мягкое свечение по краям экрана", "❄", Category.HUD, false);
         }
     }
 
@@ -685,7 +685,7 @@ public final class VisualModules {
         );
 
         public WinterTint() {
-            super("winter_tint", "Atmosphere Tint", "Атмосферная цветокоррекция экрана", "❅", Category.HUD, false);
+            super("winter_tint", "Atmosphere Tint", "Атмосферная цветокоррекция экрана", "❄", Category.HUD, false);
         }
     }
 
@@ -697,7 +697,7 @@ public final class VisualModules {
         );
 
         public ShiftTab() {
-            super("shift_tab", "ShiftTab", "Улучшенный список игроков с пингом", "☷", Category.UTILITY, true);
+            super("shift_tab", "ShiftTab", "Улучшенный список игроков с пингом", "◆", Category.UTILITY, true);
         }
     }
 
@@ -713,7 +713,7 @@ public final class VisualModules {
 
     public static final class ShulkerPreview extends Module {
         public ShulkerPreview() {
-            super("shulker_preview", "Shulker Preview", "Предпросмотр содержимого шалкера при наведении", "▣", Category.UTILITY, true);
+            super("shulker_preview", "Shulker Preview", "Предпросмотр содержимого шалкера при наведении", "◈", Category.UTILITY, true);
         }
     }
 
@@ -723,13 +723,13 @@ public final class VisualModules {
         );
 
         public ArmorNotifier() {
-            super("armor_notifier", "Armor Notifier", "Уведомление при низкой прочности брони", "🛡", Category.UTILITY, true);
+            super("armor_notifier", "Armor Notifier", "Уведомление при низкой прочности брони", "◆", Category.UTILITY, true);
         }
     }
 
     public static final class TotemTracker extends Module {
         public TotemTracker() {
-            super("totem_tracker", "Totem Tracker", "Отслеживание использованных тотемов в бою", "✦", Category.UTILITY, true);
+            super("totem_tracker", "Totem Tracker", "Отслеживание использованных тотемов в бою", "❄", Category.UTILITY, true);
         }
     }
 
@@ -745,7 +745,7 @@ public final class VisualModules {
         );
 
         public Predictions() {
-            super("predictions", "Predictions", "Предсказание траектории пёрлов и стрел", "⌒", Category.UTILITY, true);
+            super("predictions", "Predictions", "Предсказание траектории пёрлов и стрел", "★", Category.UTILITY, true);
         }
     }
 
@@ -755,7 +755,7 @@ public final class VisualModules {
         );
 
         public MaceHelper() {
-            super("mace_helper", "Mace Helper", "Индикатор заряда урона булавы в падении", "⚒", Category.UTILITY, false);
+            super("mace_helper", "Mace Helper", "Индикатор заряда урона булавы в падении", "★", Category.UTILITY, false);
         }
     }
 
@@ -774,7 +774,7 @@ public final class VisualModules {
 
     public static final class StreamerMode extends Module {
         public StreamerMode() {
-            super("streamer_mode", "Streamer Mode", "Скрывает никнейм и координаты в HUD", "◉", Category.UTILITY, false);
+            super("streamer_mode", "Streamer Mode", "Скрывает никнейм и координаты в HUD", "◈", Category.UTILITY, false);
         }
     }
 
@@ -821,7 +821,7 @@ public final class VisualModules {
         );
 
         public AngelWings() {
-            super("angel_wings", "Angel Wings", "Анимированные 3D-крылья за спиной", "✦", Category.COSMETICS, true);
+            super("angel_wings", "Angel Wings", "Анимированные 3D-крылья за спиной", "❄", Category.COSMETICS, true);
         }
     }
 
@@ -834,7 +834,7 @@ public final class VisualModules {
         );
 
         public ChinaHat() {
-            super("china_hat", "China Hat", "Светящаяся шляпа над головой в 3-м лице", "▲", Category.COSMETICS, false);
+            super("china_hat", "China Hat", "Светящаяся шляпа над головой в 3-м лице", "★", Category.COSMETICS, false);
         }
     }
 
@@ -857,7 +857,7 @@ public final class VisualModules {
         );
 
         public Pets() {
-            super("pets", "Pets", "Летающий 3D-спутник рядом с персонажем", "✧", Category.COSMETICS, false);
+            super("pets", "Pets", "Летающий 3D-спутник рядом с персонажем", "❄", Category.COSMETICS, false);
         }
     }
 
@@ -867,7 +867,7 @@ public final class VisualModules {
         );
 
         public Capes() {
-            super("capes", "Capes", "Светящийся кастомный 3D-плащ за спиной", "▬", Category.COSMETICS, false);
+            super("capes", "Capes", "Светящийся кастомный 3D-плащ за спиной", "◆", Category.COSMETICS, false);
         }
     }
 }

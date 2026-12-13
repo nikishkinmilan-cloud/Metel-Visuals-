@@ -38,6 +38,7 @@ public final class WorldVisualsRenderer {
 
     private static boolean wasOnGround = true;
     private static LivingEntity lastTarget = null;
+    private static Vec3 lastTargetPos = null;
     private static long lastTargetTime = 0L;
     private static long hitColorEndTime = 0L;
     private static boolean killTriggeredForTarget = false;
@@ -51,6 +52,7 @@ public final class WorldVisualsRenderer {
                 killTriggeredForTarget = false;
             }
             lastTarget = living;
+            lastTargetPos = living.position();
             lastTargetTime = System.currentTimeMillis();
 
             VisualModules.HitColor hc = ModuleManager.get().getModule(VisualModules.HitColor.class);
@@ -95,13 +97,21 @@ public final class WorldVisualsRenderer {
 
         long now = System.currentTimeMillis();
 
-        // Check if attacked target died -> trigger Kill Effect (Хашед / Star Glow / Burst)
-        if (lastTarget != null && !killTriggeredForTarget && (!lastTarget.isAlive() || lastTarget.getHealth() <= 0f)) {
-            killTriggeredForTarget = true;
-            VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
-            if (ke != null && ke.isEnabled()) {
-                spawnKillBurst(mc.player.position().add(0, 1.2, 0),
-                        lastTarget.position().add(0, lastTarget.getBbHeight() * 0.5, 0), ke);
+        // Check if attacked target died or disappeared/teleported on server -> trigger Kill Effect
+        if (lastTarget != null && !killTriggeredForTarget && now - lastTargetTime < 5000L) {
+            boolean died = !lastTarget.isAlive() || lastTarget.getHealth() <= 0f || lastTarget.isRemoved();
+            boolean teleportedOnDeath = lastTargetPos != null && lastTarget.position().distanceToSqr(lastTargetPos) > 64.0;
+            if (died || teleportedOnDeath) {
+                killTriggeredForTarget = true;
+                VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
+                if (ke != null && ke.isEnabled()) {
+                    Vec3 burstPos = (teleportedOnDeath && lastTargetPos != null)
+                            ? lastTargetPos.add(0, lastTarget.getBbHeight() * 0.5, 0)
+                            : lastTarget.position().add(0, lastTarget.getBbHeight() * 0.5, 0);
+                    spawnKillBurst(mc.player.position().add(0, 1.2, 0), burstPos, ke);
+                }
+            } else {
+                lastTargetPos = lastTarget.position();
             }
         }
 
@@ -675,9 +685,9 @@ public final class WorldVisualsRenderer {
             if (bg.playersOnly.getValue() && !(e instanceof Player)) continue;
             if (e.distanceToSqr(mc.player) > 2500.0) continue;
 
-            AABB box = e.getBoundingBox().inflate(0.08);
-            drawCube(mat, vc, (float) box.minX, (float) box.minY, (float) box.minZ,
-                    (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, alpha);
+            float rad = e.getBbWidth() * 0.72f;
+            drawRing(mat, vc, (float) e.getX(), (float) e.getY() + 0.04f, (float) e.getZ(),
+                    rad * 0.75f, rad, 24, r, g, b, Math.min(220, alpha * 2));
         }
     }
 
@@ -698,8 +708,8 @@ public final class WorldVisualsRenderer {
             float x1 = (float) start.x, y1 = (float) start.y, z1 = (float) start.z;
             float x2 = (float) e.getX(), y2 = (float) (e.getY() + e.getBbHeight() * 0.5), z2 = (float) e.getZ();
             vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, 175);
-            vc.addVertex(mat, x1, y1 + 0.015f, z1).setColor(r, g, b, 175);
-            vc.addVertex(mat, x2, y2 + 0.015f, z2).setColor(r, g, b, 90);
+            vc.addVertex(mat, x1, y1 + 0.004f, z1).setColor(r, g, b, 175);
+            vc.addVertex(mat, x2, y2 + 0.004f, z2).setColor(r, g, b, 90);
             vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, 90);
         }
     }
