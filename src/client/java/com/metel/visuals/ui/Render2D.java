@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 2D rendering helpers for Metel Visuals: smooth rounded rectangles (no sharp corners),
- * vertical/horizontal gradients, ice-glass borders, and animated winter snowfall particles.
+ * 2D rendering helpers for Metel Visuals: anti-aliased rounded rectangles,
+ * smooth outlines, gradients, circles, and snowfall particles.
  */
 public final class Render2D {
     private static final List<Snowflake> SNOWFLAKES = new ArrayList<>();
@@ -19,8 +19,8 @@ public final class Render2D {
 
     public static void fillRoundedRect(GuiGraphics g, float x, float y, float w, float h, float r, int color) {
         if (w <= 0 || h <= 0) return;
-        int alpha = (color >>> 24) & 0xFF;
-        if (alpha <= 1) return;
+        int baseAlpha = (color >>> 24) & 0xFF;
+        if (baseAlpha <= 1) return;
 
         float radius = Math.min(r, Math.min(w, h) * 0.5f);
         int ix = Math.round(x);
@@ -35,23 +35,38 @@ public final class Render2D {
         }
 
         // Center body
-        g.fill(ix, iy + ir, ix + iw, iy + ih - ir, color);
+        if (ih > ir * 2) {
+            g.fill(ix, iy + ir, ix + iw, iy + ih - ir, color);
+        }
 
-        // Top & bottom rounded horizontal strips
+        // Top & bottom rounded rows with 1px anti-aliased edge
         for (int dy = 0; dy < ir; dy++) {
             float dist = ir - dy - 0.5f;
-            int inset = (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - dist * dist)));
-            int x1 = ix + inset;
-            int x2 = ix + iw - inset;
+            float exactInset = ir - (float) Math.sqrt(Math.max(0f, ir * ir - dist * dist));
+            int solidInset = (int) Math.ceil(exactInset);
+            float aaFrac = Math.max(0f, Math.min(1f, solidInset - exactInset));
+
+            int x1 = ix + solidInset;
+            int x2 = ix + iw - solidInset;
             if (x2 > x1) {
                 g.fill(x1, iy + dy, x2, iy + dy + 1, color);
                 g.fill(x1, iy + ih - dy - 1, x2, iy + ih - dy, color);
+            }
+            if (aaFrac > 0.04f && solidInset > 0) {
+                int aaColor = withAlpha(color, Math.round(baseAlpha * aaFrac));
+                g.fill(x1 - 1, iy + dy, x1, iy + dy + 1, aaColor);
+                g.fill(x2, iy + dy, x2 + 1, iy + dy + 1, aaColor);
+                g.fill(x1 - 1, iy + ih - dy - 1, x1, iy + ih - dy, aaColor);
+                g.fill(x2, iy + ih - dy - 1, x2 + 1, iy + ih - dy, aaColor);
             }
         }
     }
 
     public static void drawRoundedOutline(GuiGraphics g, float x, float y, float w, float h, float r, float thickness, int color) {
         if (w <= 0 || h <= 0) return;
+        int baseAlpha = (color >>> 24) & 0xFF;
+        if (baseAlpha <= 1) return;
+
         float radius = Math.min(r, Math.min(w, h) * 0.5f);
         int ix = Math.round(x);
         int iy = Math.round(y);
@@ -61,14 +76,18 @@ public final class Render2D {
         int t = Math.max(1, Math.round(thickness));
 
         // Left & right vertical edges
-        g.fill(ix, iy + ir, ix + t, iy + ih - ir, color);
-        g.fill(ix + iw - t, iy + ir, ix + iw, iy + ih - ir, color);
+        if (ih > ir * 2) {
+            g.fill(ix, iy + ir, ix + t, iy + ih - ir, color);
+            g.fill(ix + iw - t, iy + ir, ix + iw, iy + ih - ir, color);
+        }
 
         // Top & bottom edges + corners
         for (int dy = 0; dy < ir; dy++) {
             float dist = ir - dy - 0.5f;
-            int inset = (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - dist * dist)));
-            int prevInset = dy == 0 ? ir : (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - (ir - dy + 0.5f) * (ir - dy + 0.5f))));
+            float exactInset = ir - (float) Math.sqrt(Math.max(0f, ir * ir - dist * dist));
+            int inset = (int) Math.floor(exactInset);
+            float prevDist = ir - dy + 0.5f;
+            int prevInset = dy == 0 ? ir : (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - prevDist * prevDist)));
             int span = Math.max(t, prevInset - inset + 1);
 
             if (dy < t) {
@@ -96,17 +115,25 @@ public final class Render2D {
         for (int row = 0; row < ih; row++) {
             float t = ih <= 1 ? 0f : (float) row / (ih - 1);
             int c = lerpColor(topColor, bottomColor, t);
-            int inset = 0;
+            int baseA = (c >>> 24) & 0xFF;
+            float exactInset = 0f;
             if (row < ir) {
                 float dist = ir - row - 0.5f;
-                inset = (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - dist * dist)));
+                exactInset = ir - (float) Math.sqrt(Math.max(0f, ir * ir - dist * dist));
             } else if (row >= ih - ir) {
                 int dy = ih - 1 - row;
                 float dist = ir - dy - 0.5f;
-                inset = (int) Math.floor(ir - Math.sqrt(Math.max(0f, ir * ir - dist * dist)));
+                exactInset = ir - (float) Math.sqrt(Math.max(0f, ir * ir - dist * dist));
             }
-            if (ix + iw - inset > ix + inset) {
-                g.fill(ix + inset, iy + row, ix + iw - inset, iy + row + 1, c);
+            int solidInset = (int) Math.ceil(exactInset);
+            float aaFrac = Math.max(0f, Math.min(1f, solidInset - exactInset));
+            if (ix + iw - solidInset > ix + solidInset) {
+                g.fill(ix + solidInset, iy + row, ix + iw - solidInset, iy + row + 1, c);
+            }
+            if (aaFrac > 0.04f && solidInset > 0) {
+                int aaColor = withAlpha(c, Math.round(baseA * aaFrac));
+                g.fill(ix + solidInset - 1, iy + row, ix + solidInset, iy + row + 1, aaColor);
+                g.fill(ix + iw - solidInset, iy + row, ix + iw - solidInset + 1, iy + row + 1, aaColor);
             }
         }
     }
@@ -127,60 +154,61 @@ public final class Render2D {
     }
 
     public static int withAlpha(int rgbOrArgb, int alpha) {
-        alpha = Math.max(0, Math.min(255, alpha));
-        return (alpha << 24) | (rgbOrArgb & 0x00FFFFFF);
+        int a = Math.max(0, Math.min(255, alpha));
+        return (a << 24) | (rgbOrArgb & 0x00FFFFFF);
     }
 
-    public static float lerp(float a, float b, float t) {
-        return a + (b - a) * Math.max(0f, Math.min(1f, t));
+    public static float lerp(float current, float target, float speed) {
+        return current + (target - current) * Math.max(0f, Math.min(1f, speed));
     }
 
     public static boolean isHovered(double mouseX, double mouseY, float x, float y, float w, float h) {
         return mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
     }
 
-    public static void renderSnowfall(GuiGraphics g, int width, int height, int count, float alphaMul) {
+    public static void renderSnowfall(GuiGraphics g, int width, int height, int count, float alphaMultiplier) {
         while (SNOWFLAKES.size() < count) {
             SNOWFLAKES.add(new Snowflake(
                     RNG.nextFloat() * Math.max(1, width),
                     RNG.nextFloat() * Math.max(1, height),
-                    0.5f + RNG.nextFloat() * 1.4f,
-                    0.35f + RNG.nextFloat() * 0.9f,
-                    (RNG.nextFloat() - 0.5f) * 0.35f,
-                    RNG.nextFloat() * 6.28f
+                    0.5f + RNG.nextFloat() * 1.1f,
+                    (RNG.nextFloat() - 0.5f) * 0.45f,
+                    1.2f + RNG.nextFloat() * 1.6f,
+                    90 + RNG.nextInt(130)
             ));
         }
-        if (SNOWFLAKES.size() > count) {
-            SNOWFLAKES.subList(count, SNOWFLAKES.size()).clear();
+        while (SNOWFLAKES.size() > count) {
+            SNOWFLAKES.remove(SNOWFLAKES.size() - 1);
         }
 
-        long now = System.currentTimeMillis();
         for (Snowflake s : SNOWFLAKES) {
-            s.y += s.speed;
-            s.x += s.drift + (float) Math.sin(now * 0.0015 + s.phase) * 0.25f;
-            if (s.y > height + 4) {
+            s.y += s.speedY;
+            s.x += s.speedX + (float) Math.sin(s.y * 0.015f) * 0.25f;
+            if (s.y > height + 6) {
                 s.y = -4f;
                 s.x = RNG.nextFloat() * Math.max(1, width);
             }
-            if (s.x < -4) s.x = width + 4;
-            if (s.x > width + 4) s.x = -4;
+            if (s.x < -6) s.x = width + 4f;
+            if (s.x > width + 6) s.x = -4f;
 
-            int a = Math.round((95 + s.size * 55) * alphaMul);
-            int color = withAlpha(0xE0F2FE, a);
-            drawCircle(g, s.x, s.y, s.size, color);
+            int a = Math.round(s.alpha * alphaMultiplier);
+            if (a > 4) {
+                drawCircle(g, s.x, s.y, s.size, withAlpha(0xE0F2FE, a));
+            }
         }
     }
 
     private static final class Snowflake {
-        float x, y, size, speed, drift, phase;
+        float x, y, speedY, speedX, size;
+        int alpha;
 
-        Snowflake(float x, float y, float size, float speed, float drift, float phase) {
+        Snowflake(float x, float y, float speedY, float speedX, float size, int alpha) {
             this.x = x;
             this.y = y;
+            this.speedY = speedY;
+            this.speedX = speedX;
             this.size = size;
-            this.speed = speed;
-            this.drift = drift;
-            this.phase = phase;
+            this.alpha = alpha;
         }
     }
 }

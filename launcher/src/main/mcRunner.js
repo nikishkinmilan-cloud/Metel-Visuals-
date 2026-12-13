@@ -73,6 +73,32 @@ function startHandshakeServer(hwid) {
   });
 }
 
+function resolveExecutable(binPath) {
+  return new Promise((resolve) => {
+    if (!binPath) return resolve(null);
+    if (path.isAbsolute(binPath)) {
+      try {
+        const real = fs.realpathSync(binPath);
+        if (fs.statSync(real).isFile()) return resolve(real);
+      } catch {
+        return resolve(null);
+      }
+      return resolve(null);
+    }
+    execFile('which', [binPath], (err, stdout) => {
+      if (err || !stdout) return resolve(null);
+      const found = stdout.trim().split('\n')[0];
+      try {
+        const real = fs.realpathSync(found);
+        if (fs.statSync(real).isFile()) return resolve(real);
+      } catch {
+        return resolve(null);
+      }
+      resolve(null);
+    });
+  });
+}
+
 function checkJavaBinary(binPath) {
   return new Promise((resolve) => {
     if (!binPath) return resolve(null);
@@ -94,13 +120,21 @@ function checkJavaBinary(binPath) {
 async function findJava21(customPath) {
   const candidates = [];
   if (customPath && customPath.trim()) {
-    candidates.push(customPath.trim());
+    const trimmed = customPath.trim();
+    try {
+      if (fs.existsSync(trimmed) && fs.statSync(trimmed).isDirectory()) {
+        candidates.push(path.join(trimmed, 'bin', 'java'));
+      } else {
+        candidates.push(trimmed);
+      }
+    } catch {
+      candidates.push(trimmed);
+    }
   }
   if (process.env.JAVA_HOME) {
     candidates.push(path.join(process.env.JAVA_HOME, 'bin', 'java'));
   }
 
-  // Scan /usr/lib/jvm
   try {
     const jvmDir = '/usr/lib/jvm';
     if (fs.existsSync(jvmDir)) {
@@ -116,9 +150,11 @@ async function findJava21(customPath) {
 
   const seen = new Set();
   for (const cand of candidates) {
-    if (!cand || seen.has(cand)) continue;
-    seen.add(cand);
-    const info = await checkJavaBinary(cand);
+    if (!cand) continue;
+    const resolved = await resolveExecutable(cand);
+    if (!resolved || seen.has(resolved)) continue;
+    seen.add(resolved);
+    const info = await checkJavaBinary(resolved);
     if (info) return info;
   }
   return null;
@@ -205,7 +241,6 @@ async function ensureFabricApi(mcDir, mcVer, emit) {
   const modsDir = path.join(mcDir, 'mods');
   fs.mkdirSync(modsDir, { recursive: true });
 
-  // Clean old unprotected runtime jar if leftover
   const oldRuntime = path.join(modsDir, '.metel-visuals-runtime.jar');
   if (fs.existsSync(oldRuntime)) {
     try { fs.unlinkSync(oldRuntime); } catch { /* ignore */ }
@@ -234,7 +269,13 @@ async function launchMinecraft({ settings, embeddedModPath, onProgress, onExit }
 
   const mcVer = settings.minecraftVersion || '1.21.11';
   const loaderVer = settings.fabricLoaderVersion || '0.18.1';
-  const mcDir = settings.mcDir || path.join(require('os').homedir(), '.minecraft');
+  const rawMcDir = settings.mcDir || path.join(require('os').homedir(), '.minecraft');
+  fs.mkdirSync(rawMcDir, { recursive: true });
+  const mcDir = fs.realpathSync(rawMcDir);
+  if (!fs.statSync(mcDir).isDirectory()) {
+    throw new Error(`Путь игры не является папкой: ${mcDir}`);
+  }
+
   const ramMb = Number(settings.ramMb) || 4096;
   const nickname = (settings.nickname || 'MetelPlayer').trim() || 'MetelPlayer';
 
@@ -421,14 +462,19 @@ async function launchMinecraft({ settings, embeddedModPath, onProgress, onExit }
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
+  let stderrTail = '';
+  child.stderr.on('data', (chunk) => {
+    stderrTail = (stderrTail + chunk.toString()).slice(-800);
+  });
+
   child.on('error', (err) => {
     handshake.close();
-    if (onExit) onExit(-1, err.message);
+    if (onExit) onExit(-1, `${err.message} (${javaInfo.path} @ ${mcDir})`);
   });
 
   child.on('exit', (code) => {
     handshake.close();
-    if (onExit) onExit(code ?? 0, null);
+    if (onExit) onExit(code ?? 0, code && code !== 0 ? stderrTail.trim() : null);
   });
 
   return { pid: child.pid };

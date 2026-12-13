@@ -107,7 +107,12 @@ function setupAutoUpdater() {
     sendUpdateStatus('ready', 'Обновление готово');
   });
   autoUpdater.on('error', (err) => {
-    sendUpdateStatus('error', `Ошибка: ${err.message}`);
+    const msg = String(err?.message || '');
+    if (msg.includes('No published versions') || msg.includes('404')) {
+      sendUpdateStatus('latest', `v${app.getVersion()}`);
+    } else {
+      sendUpdateStatus('error', `Ошибка: ${msg}`);
+    }
   });
 }
 

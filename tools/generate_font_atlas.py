@@ -14,8 +14,8 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 ]
 
-FONT_SIZE = 32
-ATLAS_WIDTH = 1024
+FONT_SIZE = 48
+ATLAS_WIDTH = 2048
 PADDING = 4
 
 

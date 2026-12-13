@@ -3,14 +3,15 @@ package com.metel.visuals.ui;
 import com.metel.visuals.font.MetelFontRenderer;
 import com.metel.visuals.module.Module;
 import com.metel.visuals.module.ModuleManager;
-import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.module.impl.VisualModules;
+import com.metel.visuals.security.MetelSecurity;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +62,8 @@ public final class HudOverlay {
 
         VisualModules.GuiThemeSettings theme = mm.getModule(VisualModules.GuiThemeSettings.class);
         int accent = theme != null ? theme.accentColor.getValue() : 0xFF38BDF8;
+        VisualModules.StreamerMode streamer = mm.getModule(VisualModules.StreamerMode.class);
+        boolean streamerOn = streamer != null && streamer.isEnabled();
 
         // Winter Tint
         VisualModules.WinterTint tint = mm.getModule(VisualModules.WinterTint.class);
@@ -143,7 +146,8 @@ public final class HudOverlay {
             Render2D.fillRoundedGradientVertical(g, tx, ty, tw, thH, 8f, 0xDC0A1324, 0xDC101D34);
             Render2D.drawRoundedOutline(g, tx, ty, tw, thH, 8f, 1f, Render2D.withAlpha(accent, 155));
 
-            String tName = font.trimToWidth(target.getName().getString(), tw - 48f, 9.5f);
+            String rawName = (streamerOn && target instanceof Player) ? "Игрок" : target.getName().getString();
+            String tName = font.trimToWidth(rawName, tw - 48f, 9.5f);
             font.drawStringWithShadow(g, tName, tx + 9f, ty + 7f, 9.5f, 0xFFF0F9FF);
 
             String distStr = String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target));
@@ -183,19 +187,59 @@ public final class HudOverlay {
 
         // Coords HUD
         VisualModules.CoordsHud coords = mm.getModule(VisualModules.CoordsHud.class);
-        if (coords != null && coords.isEnabled()) {
-            String line = String.format("XYZ: %d, %d, %d",
-                    (int) Math.floor(mc.player.getX()),
-                    (int) Math.floor(mc.player.getY()),
-                    (int) Math.floor(mc.player.getZ()));
-            if (coords.showDirection.getValue()) {
-                line += " • " + mc.player.getDirection().name();
+        boolean coordsShown = coords != null && coords.isEnabled();
+        if (coordsShown) {
+            String line;
+            if (streamerOn) {
+                line = "XYZ: Скрыто (Streamer)";
+            } else {
+                line = String.format("XYZ: %d, %d, %d",
+                        (int) Math.floor(mc.player.getX()),
+                        (int) Math.floor(mc.player.getY()),
+                        (int) Math.floor(mc.player.getZ()));
+                if (coords.showDirection.getValue()) {
+                    line += " • " + mc.player.getDirection().name();
+                }
             }
             float w = font.getWidth(line, 8.8f) + 14f;
             float y = sh - 24f;
             Render2D.fillRoundedRect(g, 8f, y, w, 17f, 5f, 0xB80B1324);
             Render2D.drawRoundedOutline(g, 8f, y, w, 17f, 5f, 1f, Render2D.withAlpha(accent, 100));
             font.drawStringWithShadow(g, line, 15f, y + 4f, 8.8f, 0xFFE0F2FE);
+        }
+
+        // Saturation HUD
+        VisualModules.SaturationHud satHud = mm.getModule(VisualModules.SaturationHud.class);
+        if (satHud != null && satHud.isEnabled()) {
+            float sat = mc.player.getFoodData().getSaturationLevel();
+            float ratio = Math.max(0f, Math.min(1f, sat / 20f));
+            String label = String.format(Locale.ROOT, "Насыщ: %.1f", sat);
+            float w = 86f;
+            float sy = coordsShown ? (sh - 46f) : (sh - 24f);
+            Render2D.fillRoundedRect(g, 8f, sy, w, 18f, 5f, 0xB80B1324);
+            Render2D.drawRoundedOutline(g, 8f, sy, w, 18f, 5f, 1f, Render2D.withAlpha(accent, 90));
+            Render2D.fillRoundedRect(g, 12f, sy + 13f, (w - 8f) * ratio, 2.5f, 1f, 0xFFFBBF24);
+            font.drawString(g, label, 13f, sy + 3f, 8f, 0xFFE0F2FE);
+        }
+
+        // Totem Bar HUD
+        VisualModules.TotemBarHud totemHud = mm.getModule(VisualModules.TotemBarHud.class);
+        if (totemHud != null && totemHud.isEnabled()) {
+            int totems = 0;
+            for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+                ItemStack st = mc.player.getInventory().getItem(i);
+                if (st.is(Items.TOTEM_OF_UNDYING)) {
+                    totems += st.getCount();
+                }
+            }
+            if (totems > 0) {
+                float tx = sw * 0.5f - 128f;
+                float ty = sh - 22f;
+                Render2D.fillRoundedRect(g, tx, ty, 32f, 18f, 5f, 0xC00B1324);
+                Render2D.drawRoundedOutline(g, tx, ty, 32f, 18f, 5f, 1f, Render2D.withAlpha(accent, 110));
+                g.renderItem(new ItemStack(Items.TOTEM_OF_UNDYING), Math.round(tx + 1f), Math.round(ty + 1f));
+                font.drawStringWithShadow(g, String.valueOf(totems), tx + 18f, ty + 5f, 8.5f, 0xFFFDE047);
+            }
         }
 
         // Damage Popups
@@ -254,7 +298,7 @@ public final class HudOverlay {
                 }
             }
 
-            float py = sh - 46f;
+            float py = sh - 68f;
             for (MobEffectInstance eff : mc.player.getActiveEffects()) {
                 String label = eff.getEffect().value().getDisplayName().getString() + " " + (eff.getDuration() / 20) + "s";
                 float lw = font.getWidth(label, 8.5f) + 10f;

@@ -3,6 +3,7 @@ package com.metel.visuals;
 import com.metel.visuals.config.ModuleConfig;
 import com.metel.visuals.font.MetelFontRenderer;
 import com.metel.visuals.module.ModuleManager;
+import com.metel.visuals.module.impl.VisualModules;
 import com.metel.visuals.security.MetelSecurity;
 import com.metel.visuals.ui.ClickGuiScreen;
 import com.metel.visuals.ui.HudOverlay;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
@@ -71,6 +73,18 @@ public class MetelClient implements ClientModInitializer {
                     boolean crit = player.fallDistance > 0.0F && !player.onGround() && !player.isInWater();
                     float estDmg = crit ? 9.0f : 6.0f;
                     HudOverlay.addDamagePopup(estDmg, crit);
+
+                    VisualModules.HitSounds hs = ModuleManager.get().getModule(VisualModules.HitSounds.class);
+                    if (hs != null && hs.isEnabled() && (!hs.critOnly.getValue() || crit)) {
+                        String sound = hs.soundType.getValue();
+                        if ("Orb".equals(sound)) {
+                            player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.85f, 1.25f);
+                        } else if ("Pop".equals(sound)) {
+                            player.playSound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.0f, 1.15f);
+                        } else {
+                            player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.9f, 1.2f);
+                        }
+                    }
                 }
             }
             return InteractionResult.PASS;
