@@ -1,0 +1,5 @@
+{
+  "authApiUrl": "https://api.metel-visuals.example/api/auth/verify",
+  "minecraftVersion": "1.21.11",
+  "fabricLoaderVersion": "0.18.1"
+}

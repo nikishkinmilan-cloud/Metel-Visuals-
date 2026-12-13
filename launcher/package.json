@@ -1,0 +1,19 @@
+{
+  "name": "metel-launcher",
+  "version": "1.0.0",
+  "description": "Metel Visuals — Premium Winter Minecraft 1.21.11 Client Launcher",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux deb --publish never"
+  },
+  "author": "Metel Team",
+  "license": "MIT",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

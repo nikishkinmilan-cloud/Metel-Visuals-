@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Metel Visuals Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="window-shell">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="snowflake">❄</span>
+        <span class="title">METEL VISUALS</span>
+        <span class="badge" id="mcVersionBadge">1.21.11</span>
+      </div>
+      <div class="win-controls">
+        <button id="minBtn" class="win-btn" title="Свернуть">—</button>
+        <button id="closeBtn" class="win-btn close" title="Закрыть">✕</button>
+      </div>
+    </header>
+
+    <main id="loginView" class="view active">
+      <div class="glass-card login-card">
+        <h1>Вход по лицензии</h1>
+        <p class="subtitle">Введите ваш ключ доступа Metel Visuals для активации клиента</p>
+
+        <label class="field-label" for="licenseKeyInput">Лицензионный ключ</label>
+        <input id="licenseKeyInput" type="text" placeholder="METEL-XXXX-XXXX-XXXX" autocomplete="off" />
+
+        <label class="field-label" for="apiUrlInput">URL сервера проверки (API)</label>
+        <input id="apiUrlInput" type="url" placeholder="https://your-domain.com/api/auth/verify" />
+
+        <div id="loginError" class="status-msg error hidden"></div>
+
+        <button id="loginBtn" class="primary-btn">Активировать и войти</button>
+      </div>
+    </main>
+
+    <main id="dashboardView" class="view">
+      <div class="dashboard-grid">
+        <section class="glass-card info-panel">
+          <div class="user-row">
+            <div class="avatar">❄</div>
+            <div>
+              <div id="userName" class="user-name">Metel User</div>
+              <div id="userLicense" class="user-sub">Подписка: Lifetime</div>
+            </div>
+            <button id="logoutBtn" class="ghost-btn">Выйти</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Папка Minecraft</div>
+              <div id="mcDirLabel" class="setting-desc">~/.minecraft</div>
+            </div>
+            <button id="browseDirBtn" class="secondary-btn">Выбрать</button>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Встроенный мод</div>
+              <div id="modStatusLabel" class="setting-desc">Проверка...</div>
+            </div>
+            <span class="pill">Fabric 1.21.11</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Автообновление (GitHub)</div>
+              <div id="updateStatusLabel" class="setting-desc">Версия 1.0.0</div>
+            </div>
+            <button id="checkUpdateBtn" class="secondary-btn">Проверить</button>
+          </div>
+        </section>
+
+        <section class="glass-card launch-panel">
+          <div class="hero-frost">
+            <div class="hero-icon">❄</div>
+            <h2>Metel Visuals</h2>
+            <p>Зимний визуал-клиент с кастомным шрифтом, плавным ClickGUI и профилями.</p>
+          </div>
+
+          <div id="launchStatus" class="status-msg hidden"></div>
+
+          <button id="launchBtn" class="primary-btn play-btn">ЗАПУСТИТЬ КЛИЕНТ</button>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
