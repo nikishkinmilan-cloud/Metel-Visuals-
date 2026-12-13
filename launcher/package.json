@@ -2,6 +2,7 @@
   "name": "metel-launcher",
   "version": "1.0.0",
   "description": "Metel Visuals — Premium Winter Minecraft 1.21.11 Client Launcher",
+  "homepage": "https://github.com/nikishkinmilan-cloud/Metel-Visuals-",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
