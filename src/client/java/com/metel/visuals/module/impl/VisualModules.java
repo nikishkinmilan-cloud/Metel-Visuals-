@@ -19,6 +19,8 @@ public final class VisualModules {
         manager.register(new TargetEsp());
         manager.register(new ChinaHat());
         manager.register(new HitParticles());
+        manager.register(new HitBubbles());
+        manager.register(new EntityHitboxes());
         manager.register(new BlockHighlight());
         manager.register(new FullBright());
         manager.register(new NoHurtCam());
@@ -29,6 +31,8 @@ public final class VisualModules {
         manager.register(new TargetHud());
         manager.register(new RingCrosshair());
         manager.register(new ArrayListHud());
+        manager.register(new CooldownsHud());
+        manager.register(new CoordsHud());
         manager.register(new KeystrokesHud());
         manager.register(new ArmorPotionsHud());
 
@@ -43,6 +47,9 @@ public final class VisualModules {
     }
 
     public static final class JumpCircles extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Форма круга при прыжке", "Двойное", "Двойное", "Одинарное")
+        );
         public final Setting.SliderSetting radius = addSetting(
                 new Setting.SliderSetting("Радиус", "Максимальный размер круга", 1.35, 0.6, 2.5, 0.05)
         );
@@ -69,6 +76,9 @@ public final class VisualModules {
     }
 
     public static final class TargetEsp extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Вид подсветки цели", "Двойное", "Двойное", "Одинарное")
+        );
         public final Setting.SliderSetting speed = addSetting(
                 new Setting.SliderSetting("Скорость", "Скорость вращения кольца", 1.2, 0.4, 3.0, 0.1)
         );
@@ -107,9 +117,35 @@ public final class VisualModules {
         }
     }
 
+    public static final class HitBubbles extends Module {
+        public final Setting.SliderSetting size = addSetting(
+                new Setting.SliderSetting("Размер", "Радиус расширяющейся волны", 1.1, 0.5, 2.0, 0.05)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет волны при попадании", 0xFF7DD3FC)
+        );
+
+        public HitBubbles() {
+            super("hit_bubbles", "Hit Bubbles", "Расширяющаяся 3D-сфера в точке удара", "◯", Category.VISUALS, true);
+        }
+    }
+
+    public static final class EntityHitboxes extends Module {
+        public final Setting.BooleanSetting playersOnly = addSetting(
+                new Setting.BooleanSetting("Только игроки", "Скрывать хитбоксы мобов", false)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет ледяных хитбоксов", 0xFF38BDF8)
+        );
+
+        public EntityHitboxes() {
+            super("entity_hitboxes", "Hitboxes", "Полупрозрачные ледяные хитбоксы целей", "▢", Category.VISUALS, false);
+        }
+    }
+
     public static final class BlockHighlight extends Module {
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет рамки и заливки блока", 0xFF38BDF8)
+                new Setting.ColorSetting("Цвет", "Цвет заливки блока", 0xFF38BDF8)
         );
 
         public BlockHighlight() {
@@ -196,6 +232,22 @@ public final class VisualModules {
     public static final class ArrayListHud extends Module {
         public ArrayListHud() {
             super("arraylist", "ArrayList", "Список активных модулей справа сверху", "☰", Category.HUD, true);
+        }
+    }
+
+    public static final class CooldownsHud extends Module {
+        public CooldownsHud() {
+            super("cooldowns", "Cooldowns", "Таймеры перезарядки пёрлов, щита и хоруса", "⏱", Category.HUD, true);
+        }
+    }
+
+    public static final class CoordsHud extends Module {
+        public final Setting.BooleanSetting showDirection = addSetting(
+                new Setting.BooleanSetting("Направление", "Показывать сторону света", true)
+        );
+
+        public CoordsHud() {
+            super("coords", "Координаты", "Текущие X/Y/Z и направление игрока", "⌖", Category.HUD, true);
         }
     }
 

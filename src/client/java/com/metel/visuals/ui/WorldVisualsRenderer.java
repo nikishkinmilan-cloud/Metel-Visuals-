@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -22,13 +24,14 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 3D World Visuals renderer (Jump Circles, Trails, Target ESP, China Hat, Hit Particles, Block Highlight)
- * using Fabric 1.21.11 WorldRenderEvents.AFTER_ENTITIES and RenderTypes.debugQuads().
+ * 3D World Visuals renderer (Jump Circles, Trails, Target ESP, China Hat, Hit Particles,
+ * Hit Bubbles, Entity Hitboxes, and Block Highlight).
  */
 public final class WorldVisualsRenderer {
     private static final List<JumpCircle> CIRCLES = new ArrayList<>();
     private static final List<TrailPoint> TRAIL = new ArrayList<>();
     private static final List<HitParticle> HIT_PARTICLES = new ArrayList<>();
+    private static final List<HitBubble> HIT_BUBBLES = new ArrayList<>();
     private static final Random RNG = new Random();
 
     private static boolean wasOnGround = true;
@@ -43,18 +46,24 @@ public final class WorldVisualsRenderer {
             lastTarget = living;
             lastTargetTime = System.currentTimeMillis();
 
+            double cx = target.getX();
+            double cy = target.getY() + target.getBbHeight() * 0.55;
+            double cz = target.getZ();
+
             VisualModules.HitParticles hp = ModuleManager.get().getModule(VisualModules.HitParticles.class);
             if (hp != null && hp.isEnabled()) {
                 int count = hp.amount.getValue().intValue();
-                double cx = target.getX();
-                double cy = target.getY() + target.getBbHeight() * 0.55;
-                double cz = target.getZ();
                 for (int i = 0; i < count; i++) {
                     double vx = (RNG.nextDouble() - 0.5) * 0.16;
                     double vy = RNG.nextDouble() * 0.12 + 0.02;
                     double vz = (RNG.nextDouble() - 0.5) * 0.16;
                     HIT_PARTICLES.add(new HitParticle(cx, cy, cz, vx, vy, vz, System.currentTimeMillis()));
                 }
+            }
+
+            VisualModules.HitBubbles hb = ModuleManager.get().getModule(VisualModules.HitBubbles.class);
+            if (hb != null && hb.isEnabled()) {
+                HIT_BUBBLES.add(new HitBubble(cx, cy, cz, System.currentTimeMillis()));
             }
         }
     }
@@ -70,7 +79,6 @@ public final class WorldVisualsRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        // Detect jump for Jump Circles
         boolean onGround = mc.player.onGround();
         if (wasOnGround && !onGround && mc.player.getDeltaMovement().y > 0.08) {
             VisualModules.JumpCircles jc = ModuleManager.get().getModule(VisualModules.JumpCircles.class);
@@ -80,7 +88,6 @@ public final class WorldVisualsRenderer {
         }
         wasOnGround = onGround;
 
-        // Record Trail points
         VisualModules.Trails trails = ModuleManager.get().getModule(VisualModules.Trails.class);
         if (trails != null && trails.isEnabled()) {
             Vec3 pos = mc.player.position();
@@ -95,7 +102,6 @@ public final class WorldVisualsRenderer {
             TRAIL.clear();
         }
 
-        // Step hit particles
         Iterator<HitParticle> it = HIT_PARTICLES.iterator();
         long now = System.currentTimeMillis();
         while (it.hasNext()) {
@@ -131,6 +137,8 @@ public final class WorldVisualsRenderer {
         renderTargetEsp(mat, quads);
         renderChinaHat(mat, quads, mc);
         renderHitParticles(mat, quads);
+        renderHitBubbles(mat, quads);
+        renderEntityHitboxes(mat, quads, mc);
         renderBlockHighlight(mat, quads, mc);
 
         poseStack.popPose();
@@ -142,6 +150,7 @@ public final class WorldVisualsRenderer {
 
         long now = System.currentTimeMillis();
         float maxR = jc.radius.getValue().floatValue();
+        boolean doubled = "Двойное".equals(jc.style.getValue());
         int col = jc.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
 
@@ -157,6 +166,10 @@ public final class WorldVisualsRenderer {
             float thickness = 0.09f * (1f - age * 0.6f);
             int alpha = Math.round(210 * (1f - age));
             drawRing(mat, vc, (float) c.x, (float) c.y, (float) c.z, rad, rad + thickness, 32, r, g, b, alpha);
+            if (doubled) {
+                float inner = Math.max(0.08f, rad * 0.68f);
+                drawRing(mat, vc, (float) c.x, (float) c.y + 0.01f, (float) c.z, inner, inner + thickness * 0.7f, 28, 224, 242, 254, Math.round(alpha * 0.7f));
+            }
         }
     }
 
@@ -188,14 +201,20 @@ public final class WorldVisualsRenderer {
         LivingEntity target = getActiveTarget();
         if (esp == null || !esp.isEnabled() || target == null) return;
 
-        double t = (System.currentTimeMillis() * 0.003 * esp.speed.getValue());
-        float yOffset = (float) ((Math.sin(t) * 0.5 + 0.5) * target.getBbHeight());
+        double t = System.currentTimeMillis() * 0.003 * esp.speed.getValue();
+        float y1 = (float) ((Math.sin(t) * 0.5 + 0.5) * target.getBbHeight());
         float rad = target.getBbWidth() * 0.78f;
 
         int col = esp.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        drawRing(mat, vc, (float) target.getX(), (float) target.getY() + yOffset, (float) target.getZ(),
-                rad, rad + 0.07f, 32, r, g, b, 210);
+        drawRing(mat, vc, (float) target.getX(), (float) target.getY() + y1, (float) target.getZ(),
+                rad, rad + 0.07f, 32, r, g, b, 215);
+
+        if ("Двойное".equals(esp.style.getValue())) {
+            float y2 = (float) ((Math.cos(t) * 0.5 + 0.5) * target.getBbHeight());
+            drawRing(mat, vc, (float) target.getX(), (float) target.getY() + y2, (float) target.getZ(),
+                    rad * 0.85f, rad * 0.85f + 0.05f, 28, 224, 242, 254, 175);
+        }
     }
 
     private static void renderChinaHat(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
@@ -245,6 +264,48 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    private static void renderHitBubbles(Matrix4f mat, VertexConsumer vc) {
+        VisualModules.HitBubbles hb = ModuleManager.get().getModule(VisualModules.HitBubbles.class);
+        if (hb == null || !hb.isEnabled() || HIT_BUBBLES.isEmpty()) return;
+
+        int col = hb.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        float maxS = hb.size.getValue().floatValue();
+        long now = System.currentTimeMillis();
+
+        Iterator<HitBubble> it = HIT_BUBBLES.iterator();
+        while (it.hasNext()) {
+            HitBubble bubble = it.next();
+            float age = (now - bubble.time) / 550f;
+            if (age >= 1f) {
+                it.remove();
+                continue;
+            }
+            float rad = 0.15f + age * maxS;
+            int a = Math.round(180 * (1f - age));
+            drawRing(mat, vc, (float) bubble.x, (float) bubble.y, (float) bubble.z,
+                    rad, rad + 0.06f, 24, r, g, b, a);
+        }
+    }
+
+    private static void renderEntityHitboxes(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.EntityHitboxes eh = ModuleManager.get().getModule(VisualModules.EntityHitboxes.class);
+        if (eh == null || !eh.isEnabled()) return;
+
+        int col = eh.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == mc.player || !(e instanceof LivingEntity)) continue;
+            if (eh.playersOnly.getValue() && !(e instanceof Player)) continue;
+            if (e.distanceToSqr(mc.player) > 2500.0) continue;
+
+            AABB box = e.getBoundingBox();
+            drawCube(mat, vc, (float) box.minX, (float) box.minY, (float) box.minZ,
+                    (float) box.maxX, (float) box.maxY, (float) box.maxZ, r, g, b, 42);
+        }
+    }
+
     private static void renderBlockHighlight(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
         VisualModules.BlockHighlight bh = ModuleManager.get().getModule(VisualModules.BlockHighlight.class);
         if (bh == null || !bh.isEnabled()) return;
@@ -275,17 +336,16 @@ public final class WorldVisualsRenderer {
 
     private static void drawCube(Matrix4f mat, VertexConsumer vc, float x1, float y1, float z1,
                                  float x2, float y2, float z2, int r, int g, int b, int a) {
-        // Bottom
         vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y1, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y1, z2).setColor(r, g, b, a);
         vc.addVertex(mat, x1, y1, z2).setColor(r, g, b, a);
-        // Top
+
         vc.addVertex(mat, x1, y2, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x1, y2, z2).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y2, z1).setColor(r, g, b, a);
-        // Sides
+
         vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x1, y2, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y2, z1).setColor(r, g, b, a);
@@ -311,6 +371,9 @@ public final class WorldVisualsRenderer {
     }
 
     private record TrailPoint(Vec3 pos, long time) {
+    }
+
+    private record HitBubble(double x, double y, double z, long time) {
     }
 
     private static final class HitParticle {

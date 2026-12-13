@@ -11,9 +11,11 @@
   <div class="window-shell">
     <header class="titlebar">
       <div class="brand">
-        <span class="snowflake">❄</span>
-        <span class="title">METEL VISUALS</span>
-        <span class="badge" id="mcVersionBadge">1.21.11</span>
+        <div class="brand-icon">❄</div>
+        <div>
+          <span class="title">METEL VISUALS</span>
+          <span class="badge" id="mcVersionBadge">Fabric 1.21.11</span>
+        </div>
       </div>
       <div class="win-controls">
         <button id="minBtn" class="win-btn" title="Свернуть">—</button>
@@ -21,75 +23,187 @@
       </div>
     </header>
 
+    <!-- Login View -->
     <main id="loginView" class="view active">
       <div class="glass-card login-card">
-        <h1>Вход по лицензии</h1>
-        <p class="subtitle">Введите ключ доступа или используйте демо-вход (METEL-DEMO-2026)</p>
+        <div class="login-emblem">❄</div>
+        <h1>Добро пожаловать</h1>
+        <p class="subtitle">Введите лицензионный ключ или войдите в демо-режим</p>
 
         <label class="field-label" for="licenseKeyInput">Лицензионный ключ</label>
         <input id="licenseKeyInput" type="text" placeholder="METEL-DEMO-2026" autocomplete="off" />
 
-        <label class="field-label" for="apiUrlInput">URL сервера проверки (API)</label>
+        <label class="field-label" for="apiUrlInput">URL API-сервера (опционально)</label>
         <input id="apiUrlInput" type="url" placeholder="https://your-domain.com/api/auth/verify" />
 
         <div id="loginError" class="status-msg error hidden"></div>
 
-        <button id="loginBtn" class="primary-btn">Активировать и войти</button>
-        <button id="demoLoginBtn" class="secondary-btn" style="margin-top: 4px; width: 100%; padding: 10px;">Демо-вход (без сервера)</button>
+        <button id="loginBtn" class="primary-btn">Войти по ключу</button>
+        <button id="demoLoginBtn" class="secondary-btn full-btn">Демо-вход (без сервера)</button>
       </div>
     </main>
 
-    <main id="dashboardView" class="view">
-      <div class="dashboard-grid">
-        <section class="glass-card info-panel">
-          <div class="user-row">
-            <div class="avatar">❄</div>
-            <div>
-              <div id="userName" class="user-name">Metel User</div>
-              <div id="userLicense" class="user-sub">Подписка: Lifetime</div>
+    <!-- App Shell (Sidebar + Pages) -->
+    <main id="dashboardView" class="view app-layout">
+      <aside class="sidebar">
+        <div class="user-card">
+          <div class="avatar">❄</div>
+          <div class="user-meta">
+            <div id="userName" class="user-name">Metel User</div>
+            <div id="userLicense" class="user-sub">Demo Mode</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="home">
+            <span class="nav-ico">▶</span> Запуск
+          </button>
+          <button class="nav-item" data-tab="mods">
+            <span class="nav-ico">❖</span> Моды 1.21.11
+          </button>
+          <button class="nav-item" data-tab="resourcepacks">
+            <span class="nav-ico">◈</span> Ресурспаки
+          </button>
+          <button class="nav-item" data-tab="settings">
+            <span class="nav-ico">⚙</span> Настройки
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div id="updateStatusLabel" class="update-mini">Версия 1.0.0</div>
+          <div class="footer-btns">
+            <button id="checkUpdateBtn" class="mini-btn">Обновления</button>
+            <button id="logoutBtn" class="mini-btn danger">Выйти</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="content-area">
+        <!-- Home / Launch Tab -->
+        <div id="tab-home" class="tab-page active">
+          <div class="hero-banner">
+            <div class="hero-left">
+              <div class="hero-pill">❄ Зимнее издание • Minecraft 1.21.11</div>
+              <h2>Metel Visuals Client</h2>
+              <p>Премиум 3D-визуалы (Jump Circles, Trails, Target ESP, China Hat, Hit Particles), зимний ClickGUI и кастомный шрифт с кириллицей.</p>
+              <div class="hero-tags">
+                <span id="modStatusBadge" class="tag">Встроенный мод: готов</span>
+                <span id="ramQuickBadge" class="tag">RAM: 4096 MB</span>
+              </div>
             </div>
-            <button id="logoutBtn" class="ghost-btn">Выйти</button>
+            <div class="hero-right">
+              <div class="frost-orb">❄</div>
+            </div>
           </div>
 
-          <div class="divider"></div>
-
-          <div class="setting-row">
-            <div>
-              <div class="setting-title">Папка Minecraft</div>
-              <div id="mcDirLabel" class="setting-desc">~/.minecraft</div>
+          <div class="quick-grid">
+            <div class="glass-card stat-card">
+              <div class="stat-title">Игровой профиль</div>
+              <div id="homeNickname" class="stat-value">MetelPlayer</div>
+              <div class="stat-sub">Fabric Loader 0.18.1</div>
             </div>
-            <button id="browseDirBtn" class="secondary-btn">Выбрать</button>
-          </div>
-
-          <div class="setting-row">
-            <div>
-              <div class="setting-title">Встроенный мод</div>
-              <div id="modStatusLabel" class="setting-desc">Проверка...</div>
+            <div class="glass-card stat-card">
+              <div class="stat-title">Директория игры</div>
+              <div id="mcDirLabel" class="stat-value mono">~/.minecraft</div>
+              <button id="browseDirBtn" class="link-btn">Изменить папку →</button>
             </div>
-            <span class="pill">Fabric 1.21.11</span>
-          </div>
-
-          <div class="setting-row">
-            <div>
-              <div class="setting-title">Автообновление (GitHub)</div>
-              <div id="updateStatusLabel" class="setting-desc">Версия 1.0.0</div>
+            <div class="glass-card stat-card">
+              <div class="stat-title">Быстрый доступ</div>
+              <div class="quick-links">
+                <button id="openModsFolderBtn" class="secondary-btn">Папка mods</button>
+                <button id="openPacksFolderBtn" class="secondary-btn">Папка resourcepacks</button>
+              </div>
             </div>
-            <button id="checkUpdateBtn" class="secondary-btn">Проверить</button>
-          </div>
-        </section>
-
-        <section class="glass-card launch-panel">
-          <div class="hero-frost">
-            <div class="hero-icon">❄</div>
-            <h2>Metel Visuals</h2>
-            <p>Зимний визуал-клиент с кастомным шрифтом, плавным ClickGUI и профилями.</p>
           </div>
 
           <div id="launchStatus" class="status-msg hidden"></div>
 
-          <button id="launchBtn" class="primary-btn play-btn">ЗАПУСТИТЬ КЛИЕНТ</button>
-        </section>
-      </div>
+          <div class="launch-bar">
+            <button id="launchBtn" class="primary-btn play-btn">▶  ЗАПУСТИТЬ METEL VISUALS</button>
+          </div>
+        </div>
+
+        <!-- Mods Tab -->
+        <div id="tab-mods" class="tab-page">
+          <div class="catalog-header">
+            <div>
+              <h3>Каталог модов (Modrinth • Fabric 1.21.11)</h3>
+              <p>Устанавливайте Sodium, Iris, Lithium и любые другие моды прямо в папку mods/</p>
+            </div>
+            <div class="search-wrap">
+              <input id="modsSearchInput" type="text" placeholder="Поиск модов (например, sodium)..." />
+              <button id="modsSearchBtn" class="secondary-btn">Найти</button>
+            </div>
+          </div>
+          <div id="modsGrid" class="catalog-grid"></div>
+        </div>
+
+        <!-- Resource Packs Tab -->
+        <div id="tab-resourcepacks" class="tab-page">
+          <div class="catalog-header">
+            <div>
+              <h3>Ресурспаки (Modrinth • 1.21.11)</h3>
+              <p>Скачивание текстур и ресурспаков прямо в папку resourcepacks/</p>
+            </div>
+            <div class="search-wrap">
+              <input id="packsSearchInput" type="text" placeholder="Поиск ресурспаков (например, pvp, winter)..." />
+              <button id="packsSearchBtn" class="secondary-btn">Найти</button>
+            </div>
+          </div>
+          <div id="packsGrid" class="catalog-grid"></div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="tab-page">
+          <div class="settings-list">
+            <div class="glass-card setting-box">
+              <div class="setting-head">
+                <div>
+                  <div class="setting-title">Выделенная память (RAM)</div>
+                  <div class="setting-desc">Рекомендуется 4096–8192 MB для стабильного FPS</div>
+                </div>
+                <span id="ramValueLabel" class="pill">4096 MB</span>
+              </div>
+              <input id="ramSlider" type="range" min="2048" max="16384" step="512" value="4096" />
+            </div>
+
+            <div class="glass-card setting-box">
+              <div class="setting-row-inline">
+                <div>
+                  <div class="setting-title">Никнейм профиля</div>
+                  <div class="setting-desc">Отображается в лаунчере</div>
+                </div>
+                <input id="nicknameInput" type="text" class="compact-input" placeholder="MetelPlayer" />
+              </div>
+            </div>
+
+            <div class="glass-card setting-box">
+              <div class="setting-row-inline">
+                <div>
+                  <div class="setting-title">JVM-аргументы</div>
+                  <div class="setting-desc">Флаги запуска Java 21</div>
+                </div>
+                <input id="jvmArgsInput" type="text" class="compact-input wide" />
+              </div>
+            </div>
+
+            <div class="glass-card setting-box">
+              <div class="setting-row-inline">
+                <div>
+                  <div class="setting-title">URL сервера лицензий</div>
+                  <div class="setting-desc">Эндпоинт для проверки ключей</div>
+                </div>
+                <input id="settingsApiUrlInput" type="url" class="compact-input wide" />
+              </div>
+            </div>
+
+            <div class="settings-actions">
+              <button id="saveSettingsBtn" class="primary-btn">Сохранить настройки</button>
+              <span id="settingsSavedMsg" class="saved-hint hidden">✓ Настройки сохранены</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 

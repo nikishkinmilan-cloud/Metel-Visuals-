@@ -1,26 +1,54 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 
 let mainWindow;
 
 const DEMO_KEYS = new Set(['METEL-DEMO-2026', 'METEL-2026', 'METEL-DEV']);
 
-function getConfig() {
-  const cfgPath = path.join(__dirname, '..', '..', 'config.json');
+function getConfigPath() {
+  return path.join(app.getPath('userData'), 'launcher-settings.json');
+}
+
+function getDefaultSettings() {
+  const bundledCfgPath = path.join(__dirname, '..', '..', 'config.json');
+  let bundled = {};
   try {
-    return JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
+    bundled = JSON.parse(fs.readFileSync(bundledCfgPath, 'utf-8'));
   } catch {
-    return {
-      authApiUrl: process.env.METEL_API_URL || 'https://api.metel-visuals.example/api/auth/verify',
-      minecraftVersion: '1.21.11',
-      fabricLoaderVersion: '0.18.1'
-    };
+    bundled = {};
   }
+  return {
+    authApiUrl: process.env.METEL_API_URL || bundled.authApiUrl || 'https://api.metel-visuals.example/api/auth/verify',
+    minecraftVersion: bundled.minecraftVersion || '1.21.11',
+    fabricLoaderVersion: bundled.fabricLoaderVersion || '0.18.1',
+    mcDir: path.join(os.homedir(), '.minecraft'),
+    ramMb: 4096,
+    jvmArgs: '-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions',
+    nickname: 'MetelPlayer'
+  };
+}
+
+function loadSettings() {
+  const defaults = getDefaultSettings();
+  try {
+    const saved = JSON.parse(fs.readFileSync(getConfigPath(), 'utf-8'));
+    return { ...defaults, ...saved };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveSettings(patch) {
+  const current = loadSettings();
+  const next = { ...current, ...patch };
+  fs.mkdirSync(path.dirname(getConfigPath()), { recursive: true });
+  fs.writeFileSync(getConfigPath(), JSON.stringify(next, null, 2), 'utf-8');
+  return next;
 }
 
 function getHwid() {
@@ -41,8 +69,8 @@ function getSessionFile() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 920,
-    height: 580,
+    width: 1040,
+    height: 660,
     resizable: false,
     frame: false,
     transparent: true,
@@ -74,7 +102,7 @@ function setupAutoUpdater() {
     sendUpdateStatus('downloading', `Загрузка обновления: ${Math.round(prog.percent)}%`, null, prog.percent);
   });
   autoUpdater.on('update-downloaded', () => {
-    sendUpdateStatus('ready', 'Обновление готово. Перезапустите лаунчер.');
+    sendUpdateStatus('ready', 'Обновление готово. Нажмите «Установить».');
   });
   autoUpdater.on('error', (err) => {
     sendUpdateStatus('error', `Ошибка обновления: ${err.message}`);
@@ -87,6 +115,42 @@ function sendUpdateStatus(state, message, version = null, progress = 0) {
   }
 }
 
+function commandExists(bin) {
+  return new Promise((resolve) => {
+    execFile('which', [bin], (err, stdout) => {
+      if (err || !stdout || !stdout.trim()) {
+        resolve(null);
+      } else {
+        resolve(stdout.trim().split('\n')[0]);
+      }
+    });
+  });
+}
+
+function safeSpawnDetached(binPath) {
+  return new Promise((resolve) => {
+    try {
+      const child = spawn(binPath, [], { detached: true, stdio: 'ignore' });
+      let settled = false;
+      child.once('error', () => {
+        if (!settled) {
+          settled = true;
+          resolve(false);
+        }
+      });
+      setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.unref();
+          resolve(true);
+        }
+      }, 250);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 app.whenReady().then(createWindow);
 
 app.on('window-all-closed', () => {
@@ -97,7 +161,7 @@ ipcMain.on('win-minimize', () => mainWindow?.minimize());
 ipcMain.on('win-close', () => mainWindow?.close());
 
 ipcMain.handle('get-app-info', () => {
-  const cfg = getConfig();
+  const settings = loadSettings();
   const modPath = getEmbeddedModPath();
   let savedSession = null;
   try {
@@ -107,24 +171,26 @@ ipcMain.handle('get-app-info', () => {
   }
   return {
     version: app.getVersion(),
-    minecraftVersion: cfg.minecraftVersion,
-    authApiUrl: process.env.METEL_API_URL || cfg.authApiUrl,
+    settings,
     embeddedModExists: fs.existsSync(modPath),
-    defaultMcDir: path.join(os.homedir(), '.minecraft'),
     session: savedSession
   };
 });
 
+ipcMain.handle('save-settings', (_event, patch) => {
+  return saveSettings(patch);
+});
+
 ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
-  const cfg = getConfig();
-  const endpoint = (apiUrl || process.env.METEL_API_URL || cfg.authApiUrl || '').trim();
+  const settings = loadSettings();
+  const endpoint = (apiUrl || settings.authApiUrl || '').trim();
   const normalizedKey = (key || '').trim();
   const isPlaceholderApi = !endpoint || endpoint.includes('metel-visuals.example');
 
   if (demoMode || (isPlaceholderApi && DEMO_KEYS.has(normalizedKey.toUpperCase()))) {
     const session = {
       key: normalizedKey || 'METEL-DEMO-2026',
-      user: 'Metel User (Demo)',
+      user: settings.nickname || 'Metel User',
       expiresAt: 'Demo Mode',
       verifiedAt: new Date().toISOString()
     };
@@ -138,7 +204,7 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
   if (isPlaceholderApi) {
     return {
       ok: false,
-      error: 'Укажите рабочий URL вашего API-сервера или используйте ключ METEL-DEMO-2026 / «Демо-вход».'
+      error: 'Укажите рабочий URL вашего API-сервера или используйте «Демо-вход».'
     };
   }
 
@@ -158,7 +224,7 @@ ipcMain.handle('verify-license', async (_event, { key, apiUrl, demoMode }) => {
     }
     const session = {
       key: normalizedKey,
-      user: data.user || 'Metel User',
+      user: data.user || settings.nickname || 'Metel User',
       expiresAt: data.expiresAt || 'Lifetime',
       verifiedAt: new Date().toISOString()
     };
@@ -184,7 +250,17 @@ ipcMain.handle('select-mc-dir', async () => {
     title: 'Выберите папку .minecraft'
   });
   if (res.canceled || res.filePaths.length === 0) return null;
-  return res.filePaths[0];
+  const chosen = res.filePaths[0];
+  saveSettings({ mcDir: chosen });
+  return chosen;
+});
+
+ipcMain.handle('open-folder', async (_event, subfolder) => {
+  const settings = loadSettings();
+  const target = subfolder ? path.join(settings.mcDir, subfolder) : settings.mcDir;
+  fs.mkdirSync(target, { recursive: true });
+  await shell.openPath(target);
+  return { ok: true };
 });
 
 ipcMain.handle('check-updates', async () => {
@@ -210,38 +286,150 @@ ipcMain.handle('install-update', () => {
 });
 
 ipcMain.handle('launch-client', async (_event, { mcDir }) => {
+  const settings = loadSettings();
+  const targetDir = mcDir || settings.mcDir || path.join(os.homedir(), '.minecraft');
   const embeddedMod = getEmbeddedModPath();
+
   if (!fs.existsSync(embeddedMod)) {
     return { ok: false, error: 'Встроенный модуль Metel Visuals не найден в ресурсах лаунчера.' };
   }
-
-  const targetDir = mcDir || path.join(os.homedir(), '.minecraft');
-  const runtimeDir = path.join(app.getPath('userData'), 'runtime-mods');
-  fs.mkdirSync(runtimeDir, { recursive: true });
-  const runtimeMod = path.join(runtimeDir, 'metel-visuals-active.jar');
-  fs.copyFileSync(embeddedMod, runtimeMod);
 
   const modsDir = path.join(targetDir, 'mods');
   fs.mkdirSync(modsDir, { recursive: true });
   const deployedJar = path.join(modsDir, '.metel-visuals-runtime.jar');
   fs.copyFileSync(embeddedMod, deployedJar);
 
-  const candidates = ['minecraft-launcher', 'prismlauncher', 'modrinth-app'];
+  // Safely check installed Linux Minecraft launchers without throwing ENOENT
+  const candidates = [
+    'prismlauncher',
+    'modrinth-app',
+    'minecraft-launcher',
+    'legacy-launcher',
+    'tlauncher',
+    'hmcl'
+  ];
   for (const bin of candidates) {
-    try {
-      const child = spawn(bin, [], { detached: true, stdio: 'ignore' });
-      child.unref();
-      return {
-        ok: true,
-        message: `Metel Visuals подготовлен и запущен (${bin}). Зайдите в профиль Fabric 1.21.11.`
-      };
-    } catch {
-      // try next launcher binary
+    const resolved = await commandExists(bin);
+    if (resolved) {
+      const launched = await safeSpawnDetached(resolved);
+      if (launched) {
+        return {
+          ok: true,
+          message: `Мод Metel Visuals синхронизирован и запущен лаунчер (${bin}). Выберите профиль Fabric 1.21.11.`
+        };
+      }
     }
   }
 
   return {
     ok: true,
-    message: 'Мод синхронизирован из встроенных ресурсов лаунчера. Запустите ваш профиль Fabric 1.21.11.'
+    message: `Встроенный мод установлен в ${modsDir}. Запустите ваш Minecraft-лаунчер с профилем Fabric 1.21.11.`
   };
+});
+
+// Modrinth Catalog: Mods & Resource Packs for 1.21.11
+ipcMain.handle('search-modrinth', async (_event, { query, projectType }) => {
+  const settings = loadSettings();
+  const mcVer = settings.minecraftVersion || '1.21.11';
+  const facets = projectType === 'resourcepack'
+    ? `[["versions:${mcVer}"],["project_type:resourcepack"]]`
+    : `[["versions:${mcVer}"],["categories:fabric"],["project_type:mod"]]`;
+
+  const url = `https://api.modrinth.com/v2/search?query=${encodeURIComponent(query || '')}&facets=${encodeURIComponent(facets)}&limit=18&index=downloads`;
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'MetelVisualsLauncher/1.0.0 (github.com/nikishkinmilan-cloud/Metel-Visuals-)' }
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Modrinth API HTTP ${res.status}`, hits: [] };
+    }
+    const data = await res.json();
+    const targetFolder = projectType === 'resourcepack'
+      ? path.join(settings.mcDir, 'resourcepacks')
+      : path.join(settings.mcDir, 'mods');
+
+    let existingFiles = [];
+    try {
+      existingFiles = fs.readdirSync(targetFolder);
+    } catch {
+      existingFiles = [];
+    }
+
+    const hits = (data.hits || []).map((item) => {
+      const slugLower = (item.slug || '').toLowerCase();
+      const installedFile = existingFiles.find((f) => f.toLowerCase().includes(slugLower));
+      return {
+        id: item.project_id,
+        slug: item.slug,
+        title: item.title,
+        description: item.description,
+        iconUrl: item.icon_url,
+        downloads: item.downloads,
+        author: item.author,
+        installedFile: installedFile || null
+      };
+    });
+    return { ok: true, hits };
+  } catch (err) {
+    return { ok: false, error: err.message, hits: [] };
+  }
+});
+
+ipcMain.handle('install-modrinth-item', async (_event, { projectId, projectType, slug }) => {
+  const settings = loadSettings();
+  const mcVer = settings.minecraftVersion || '1.21.11';
+  const loadersParam = projectType === 'resourcepack' ? '' : `&loaders=${encodeURIComponent('["fabric"]')}`;
+  const url = `https://api.modrinth.com/v2/project/${projectId}/version?game_versions=${encodeURIComponent(`["${mcVer}"]`)}${loadersParam}`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'MetelVisualsLauncher/1.0.0' }
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Не удалось получить файлы версии (HTTP ${res.status})` };
+    }
+    const versions = await res.json();
+    if (!Array.isArray(versions) || versions.length === 0) {
+      return { ok: false, error: `Нет совместимой версии для ${mcVer}` };
+    }
+
+    const primaryFile = versions[0].files?.find((f) => f.primary) || versions[0].files?.[0];
+    if (!primaryFile || !primaryFile.url) {
+      return { ok: false, error: 'Файл для скачивания не найден' };
+    }
+
+    const folder = projectType === 'resourcepack'
+      ? path.join(settings.mcDir, 'resourcepacks')
+      : path.join(settings.mcDir, 'mods');
+    fs.mkdirSync(folder, { recursive: true });
+
+    const fileRes = await fetch(primaryFile.url, {
+      headers: { 'User-Agent': 'MetelVisualsLauncher/1.0.0' }
+    });
+    if (!fileRes.ok) {
+      return { ok: false, error: `Ошибка скачивания файла (HTTP ${fileRes.status})` };
+    }
+    const buf = Buffer.from(await fileRes.arrayBuffer());
+    const destName = primaryFile.filename || `${slug}-${mcVer}.${projectType === 'resourcepack' ? 'zip' : 'jar'}`;
+    fs.writeFileSync(path.join(folder, destName), buf);
+    return { ok: true, filename: destName };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('remove-installed-item', async (_event, { projectType, filename }) => {
+  const settings = loadSettings();
+  const folder = projectType === 'resourcepack'
+    ? path.join(settings.mcDir, 'resourcepacks')
+    : path.join(settings.mcDir, 'mods');
+  try {
+    const target = path.join(folder, filename);
+    if (fs.existsSync(target)) {
+      fs.unlinkSync(target);
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
 });

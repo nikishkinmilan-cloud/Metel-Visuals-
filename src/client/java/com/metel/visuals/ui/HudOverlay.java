@@ -10,7 +10,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -23,6 +26,14 @@ import java.util.Locale;
 public final class HudOverlay {
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final List<DamagePopup> DAMAGE_POPUPS = new ArrayList<>();
+    private static final Item[] TRACKED_COOLDOWN_ITEMS = {
+            Items.ENDER_PEARL,
+            Items.CHORUS_FRUIT,
+            Items.SHIELD,
+            Items.WIND_CHARGE,
+            Items.ENCHANTED_GOLDEN_APPLE,
+            Items.GOLDEN_APPLE
+    };
     private static float animatedHp = 20f;
 
     private HudOverlay() {
@@ -137,7 +148,6 @@ public final class HudOverlay {
             float distW = font.getWidth(distStr, 8.5f);
             font.drawString(g, distStr, tx + tw - 9f - distW, ty + 8f, 8.5f, 0xFF94A3B8);
 
-            // HP Bar
             float barX = tx + 9f;
             float barY = ty + 23f;
             float barW = tw - 18f;
@@ -146,6 +156,44 @@ public final class HudOverlay {
 
             String hpStr = String.format(Locale.ROOT, "%.1f HP", hp);
             font.drawString(g, hpStr, tx + 9f, ty + 31.5f, 8f, 0xFFBAE6FD);
+        }
+
+        // Cooldowns HUD
+        VisualModules.CooldownsHud cdHud = mm.getModule(VisualModules.CooldownsHud.class);
+        if (cdHud != null && cdHud.isEnabled()) {
+            ItemCooldowns cooldowns = mc.player.getCooldowns();
+            float cy = sh * 0.5f - 28f;
+            for (Item item : TRACKED_COOLDOWN_ITEMS) {
+                ItemStack stack = new ItemStack(item);
+                float pct = cooldowns.getCooldownPercent(stack, 0f);
+                if (pct > 0.01f) {
+                    String label = stack.getHoverName().getString();
+                    String pctStr = Math.round(pct * 100f) + "%";
+                    float w = 104f;
+                    Render2D.fillRoundedRect(g, 8f, cy, w, 18f, 5f, 0xC00B1324);
+                    Render2D.fillRoundedRect(g, 8f, cy + 15f, w * pct, 3f, 1.5f, accent);
+                    font.drawString(g, font.trimToWidth(label, 68f, 8f), 13f, cy + 4f, 8f, 0xFFE0F2FE);
+                    font.drawString(g, pctStr, 8f + w - font.getWidth(pctStr, 8f) - 5f, cy + 4f, 8f, accent);
+                    cy += 22f;
+                }
+            }
+        }
+
+        // Coords HUD
+        VisualModules.CoordsHud coords = mm.getModule(VisualModules.CoordsHud.class);
+        if (coords != null && coords.isEnabled()) {
+            String line = String.format("XYZ: %d, %d, %d",
+                    (int) Math.floor(mc.player.getX()),
+                    (int) Math.floor(mc.player.getY()),
+                    (int) Math.floor(mc.player.getZ()));
+            if (coords.showDirection.getValue()) {
+                line += " • " + mc.player.getDirection().name();
+            }
+            float w = font.getWidth(line, 8.8f) + 14f;
+            float y = sh - 24f;
+            Render2D.fillRoundedRect(g, 8f, y, w, 17f, 5f, 0xB80B1324);
+            Render2D.drawRoundedOutline(g, 8f, y, w, 17f, 5f, 1f, Render2D.withAlpha(accent, 100));
+            font.drawStringWithShadow(g, line, 15f, y + 4f, 8.8f, 0xFFE0F2FE);
         }
 
         // Damage Popups
@@ -204,7 +252,7 @@ public final class HudOverlay {
                 }
             }
 
-            float py = sh - 22f;
+            float py = sh - 46f;
             for (MobEffectInstance eff : mc.player.getActiveEffects()) {
                 String label = eff.getEffect().value().getDisplayName().getString() + " " + (eff.getDuration() / 20) + "s";
                 float lw = font.getWidth(label, 8.5f) + 10f;
