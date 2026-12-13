@@ -268,7 +268,19 @@ async function launchMinecraft({ settings, embeddedModPath, onProgress, onExit }
   };
 
   const mcVer = settings.minecraftVersion || '1.21.11';
-  const loaderVer = settings.fabricLoaderVersion || '0.18.1';
+  let loaderVer = settings.fabricLoaderVersion || '0.19.2';
+  try {
+    const lRes = await fetch(`https://meta.fabricmc.net/v2/versions/loader/${mcVer}`);
+    if (lRes.ok) {
+      const loaders = await lRes.json();
+      const best = loaders.find((x) => x.loader && x.loader.stable) || loaders[0];
+      if (best?.loader?.version) {
+        loaderVer = best.loader.version;
+      }
+    }
+  } catch {
+    if (loaderVer === '0.18.1') loaderVer = '0.19.2';
+  }
   const rawMcDir = settings.mcDir || path.join(require('os').homedir(), '.minecraft');
   fs.mkdirSync(rawMcDir, { recursive: true });
   const mcDir = fs.realpathSync(rawMcDir);

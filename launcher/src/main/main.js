@@ -26,7 +26,7 @@ function getDefaultSettings() {
   return {
     authApiUrl: process.env.METEL_API_URL || bundled.authApiUrl || 'https://api.metel-visuals.example/api/auth/verify',
     minecraftVersion: bundled.minecraftVersion || '1.21.11',
-    fabricLoaderVersion: bundled.fabricLoaderVersion || '0.18.1',
+    fabricLoaderVersion: bundled.fabricLoaderVersion || '0.19.2',
     mcDir: path.join(os.homedir(), '.minecraft'),
     ramMb: 4096,
     jvmArgs: '-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions',
@@ -39,7 +39,11 @@ function loadSettings() {
   const defaults = getDefaultSettings();
   try {
     const saved = JSON.parse(fs.readFileSync(getConfigPath(), 'utf-8'));
-    return { ...defaults, ...saved };
+    const merged = { ...defaults, ...saved };
+    if (merged.fabricLoaderVersion === '0.18.1') {
+      merged.fabricLoaderVersion = defaults.fabricLoaderVersion;
+    }
+    return merged;
   } catch {
     return defaults;
   }
