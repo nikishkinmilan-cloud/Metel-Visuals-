@@ -36,7 +36,10 @@ public final class HudOverlay {
             Items.SHIELD,
             Items.WIND_CHARGE,
             Items.ENCHANTED_GOLDEN_APPLE,
-            Items.GOLDEN_APPLE
+            Items.GOLDEN_APPLE,
+            Items.ENDER_EYE,
+            Items.SUGAR,
+            Items.SNOWBALL
     };
     private static float animatedHp = 20f;
     private static int hitStreak = 0;
@@ -151,7 +154,16 @@ public final class HudOverlay {
         if (wm != null && wm.isEnabled()) {
             StringBuilder info = new StringBuilder("❄ METEL");
             if (wm.showFps.getValue()) info.append("  •  ").append(mc.getFps()).append(" FPS");
+            if (wm.showPing.getValue() && mc.getConnection() != null && mc.player != null) {
+                var playerInfo = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+                if (playerInfo != null) {
+                    info.append("  •  ").append(playerInfo.getLatency()).append(" ms");
+                }
+            }
             if (wm.showTime.getValue()) info.append("  •  ").append(LocalTime.now().format(TIME_FMT));
+            if (wm.showServer.getValue() && !streamerOn && mc.getCurrentServer() != null) {
+                info.append("  •  ").append(mc.getCurrentServer().ip);
+            }
             String text = info.toString();
             float boxW = font.getWidth(text, 9.5f) + 18f;
             float boxH = 19f;
@@ -189,7 +201,7 @@ public final class HudOverlay {
         VisualModules.TargetHud th = mm.getModule(VisualModules.TargetHud.class);
         LivingEntity target = WorldVisualsRenderer.getActiveTarget();
         if (th != null && th.isEnabled() && (target != null || editingHud)) {
-            float tw = 152f;
+            float tw = 166f;
             float thH = 44f;
             HudLayout.WidgetPos wp = HudLayout.get("target_hud");
             float tx = wp.nx * sw;
@@ -204,22 +216,31 @@ public final class HudOverlay {
             Render2D.fillRoundedRect(g, tx, ty, tw, thH, 8f, 0xD80D0D14);
             Render2D.drawRoundedOutline(g, tx, ty, tw, thH, 8f, 1f, Render2D.withAlpha(accent, editingHud ? 150 : 95));
 
+            // Stylized avatar badge
+            float avX = tx + 7f;
+            float avY = ty + 7f;
+            Render2D.fillRoundedGradientVertical(g, avX, avY, 30f, 30f, 6f, Render2D.withAlpha(accent, 195), Render2D.withAlpha(accent, 90));
+            Render2D.drawRoundedOutline(g, avX, avY, 30f, 30f, 6f, 1f, Render2D.withAlpha(accent, 160));
             String rawName = target == null ? "Target Preview"
                     : ((streamerOn && target instanceof Player) ? "Игрок" : target.getName().getString());
-            font.drawStringWithShadow(g, font.trimToWidth(rawName, tw - 48f, 9.5f), tx + 10f, ty + 7f, 9.5f, 0xFFF8FAFC);
+            String initial = rawName.isEmpty() ? "?" : rawName.substring(0, 1).toUpperCase(Locale.ROOT);
+            font.drawCenteredString(g, initial, avX + 15f, avY + 9f, 12f, 0xFFF8FAFC);
+
+            float textX = tx + 44f;
+            font.drawStringWithShadow(g, font.trimToWidth(rawName, tw - 82f, 9.5f), textX, ty + 7f, 9.5f, 0xFFF8FAFC);
 
             String distStr = target != null ? String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target)) : "3.2m";
             float distW = font.getWidth(distStr, 8.5f);
-            font.drawString(g, distStr, tx + tw - 10f - distW, ty + 8f, 8.5f, 0xFF94A3B8);
+            font.drawString(g, distStr, tx + tw - 9f - distW, ty + 8f, 8.5f, 0xFF94A3B8);
 
-            float barX = tx + 10f;
-            float barY = ty + 24f;
-            float barW = tw - 20f;
-            Render2D.fillRoundedRect(g, barX, barY, barW, 6f, 3f, 0xFF1E1E2E);
-            Render2D.fillRoundedRect(g, barX, barY, Math.max(6f, barW * ratio), 6f, 3f, accent);
+            float barX = textX;
+            float barY = ty + 23f;
+            float barW = tw - 53f;
+            Render2D.fillRoundedRect(g, barX, barY, barW, 5.5f, 2.5f, 0xFF1E1E2E);
+            Render2D.fillRoundedRect(g, barX, barY, Math.max(5.5f, barW * ratio), 5.5f, 2.5f, accent);
 
             String hpStr = String.format(Locale.ROOT, "%.1f HP", hp);
-            font.drawString(g, hpStr, tx + 10f, ty + 32.5f, 8f, 0xFFE2E8F0);
+            font.drawString(g, hpStr, textX, ty + 31.5f, 8f, 0xFFE2E8F0);
         }
 
         // Hit Counter HUD

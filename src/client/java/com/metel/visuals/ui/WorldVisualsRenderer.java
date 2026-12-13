@@ -12,7 +12,15 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ThrowablePotionItem;
+import net.minecraft.world.item.TridentItem;
+import java.util.Optional;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -40,6 +48,8 @@ public final class WorldVisualsRenderer {
     private static LivingEntity lastTarget = null;
     private static Vec3 lastTargetPos = null;
     private static long lastTargetTime = 0L;
+    private static LivingEntity aimTarget = null;
+    private static long aimTargetTime = 0L;
     private static long hitColorEndTime = 0L;
     private static boolean killTriggeredForTarget = false;
 
@@ -85,10 +95,52 @@ public final class WorldVisualsRenderer {
     }
 
     public static LivingEntity getActiveTarget() {
-        if (lastTarget == null || !lastTarget.isAlive() || System.currentTimeMillis() - lastTargetTime > 4500L) {
-            return null;
+        long now = System.currentTimeMillis();
+        if (aimTarget != null && aimTarget.isAlive() && now - aimTargetTime <= 1500L) {
+            return aimTarget;
         }
-        return lastTarget;
+        if (lastTarget != null && lastTarget.isAlive() && now - lastTargetTime <= 3500L) {
+            return lastTarget;
+        }
+        return null;
+    }
+
+    public static LivingEntity getTargetEspTarget(boolean onlyOnAim) {
+        long now = System.currentTimeMillis();
+        if (aimTarget != null && aimTarget.isAlive() && now - aimTargetTime <= 350L) {
+            return aimTarget;
+        }
+        if (!onlyOnAim && lastTarget != null && lastTarget.isAlive() && now - lastTargetTime <= 3500L) {
+            return lastTarget;
+        }
+        return null;
+    }
+
+    private static LivingEntity getAimedLivingEntity(Minecraft mc, double maxDist) {
+        if (mc.crosshairPickEntity instanceof LivingEntity direct && direct.isAlive() && direct != mc.player) {
+            return direct;
+        }
+        if (mc.player == null || mc.level == null) return null;
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 look = mc.player.getLookAngle();
+        Vec3 end = eye.add(look.scale(maxDist));
+        LivingEntity best = null;
+        double bestDistSq = maxDist * maxDist;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == mc.player || !(e instanceof LivingEntity living) || !living.isAlive()) continue;
+            double dSq = living.distanceToSqr(mc.player);
+            if (dSq > bestDistSq + 9.0) continue;
+            AABB box = living.getBoundingBox().inflate(0.28);
+            Optional<Vec3> hit = box.clip(eye, end);
+            if (hit.isPresent()) {
+                double hd = eye.distanceToSqr(hit.get());
+                if (hd < bestDistSq) {
+                    bestDistSq = hd;
+                    best = living;
+                }
+            }
+        }
+        return best;
     }
 
     public static void onClientTick() {
@@ -96,6 +148,12 @@ public final class WorldVisualsRenderer {
         if (mc.player == null) return;
 
         long now = System.currentTimeMillis();
+
+        LivingEntity aimed = getAimedLivingEntity(mc, 8.0);
+        if (aimed != null) {
+            aimTarget = aimed;
+            aimTargetTime = now;
+        }
 
         // Check if attacked target died or disappeared/teleported on server -> trigger Kill Effect
         if (lastTarget != null && !killTriggeredForTarget && now - lastTargetTime < 5000L) {
@@ -273,6 +331,9 @@ public final class WorldVisualsRenderer {
         renderHitBubbles(mat, quads);
         renderEntityHitboxes(mat, quads, mc);
         renderBlockHighlight(mat, quads, mc);
+        renderPredictions(mat, quads, mc);
+        renderFtHelper(mat, quads, mc);
+        renderTntTimer(mat, quads, mc);
 
         poseStack.popPose();
     }
@@ -318,6 +379,43 @@ public final class WorldVisualsRenderer {
                 vc.addVertex(mat, x2, cy + wave2, z2).setColor(r1, g1, b1, alpha);
             }
         }
+
+        if (wc.meteors.getValue()) {
+            // Twinkling stars
+            for (int s = 0; s < 24; s++) {
+                double sa = s * 2.39996 + t * 0.05;
+                double sRad = 38.0 + (s % 5) * 7.5;
+                float sx = (float) (camPos.x + Math.cos(sa) * sRad);
+                float sy = (float) (camPos.y + 24.0 + (s % 7) * 4.5);
+                float sz = (float) (camPos.z + Math.sin(sa) * sRad);
+                float twinkle = 0.5f + 0.5f * (float) Math.sin(t * 4.0 + s * 1.7);
+                int saAlpha = Math.round(180 * twinkle);
+                float szS = 0.16f + 0.12f * twinkle;
+                drawCube(mat, vc, sx - szS, sy - szS, sz - szS, sx + szS, sy + szS, sz + szS, 240, 249, 255, saAlpha);
+            }
+            // Shooting meteors across the sky
+            for (int m = 0; m < 4; m++) {
+                double cycle = ((System.currentTimeMillis() + m * 1750L) % 5200L) / 5200.0;
+                if (cycle > 0.45) continue;
+                double p = cycle / 0.45;
+                double baseAng = m * 1.57 + 0.4;
+                double startX = camPos.x + Math.cos(baseAng) * 44.0;
+                double startZ = camPos.z + Math.sin(baseAng) * 44.0;
+                double dirX = -Math.sin(baseAng) * 28.0;
+                double dirZ = Math.cos(baseAng) * 28.0;
+                float mx1 = (float) (startX + dirX * p);
+                float my1 = (float) (camPos.y + 42.0 - p * 18.0);
+                float mz1 = (float) (startZ + dirZ * p);
+                float mx2 = (float) (startX + dirX * Math.max(0.0, p - 0.14));
+                float my2 = (float) (camPos.y + 42.0 - Math.max(0.0, p - 0.14) * 18.0);
+                float mz2 = (float) (startZ + dirZ * Math.max(0.0, p - 0.14));
+                int mAlpha = Math.round(230 * (float) Math.sin(p * Math.PI));
+                vc.addVertex(mat, mx1, my1, mz1).setColor(255, 255, 255, mAlpha);
+                vc.addVertex(mat, mx1, my1 + 0.28f, mz1).setColor(r2, g2, b2, mAlpha);
+                vc.addVertex(mat, mx2, my2 + 0.08f, mz2).setColor(r1, g1, b1, 0);
+                vc.addVertex(mat, mx2, my2, mz2).setColor(r1, g1, b1, 0);
+            }
+        }
     }
 
     private static void renderKillBursts(Matrix4f mat, VertexConsumer vc) {
@@ -341,10 +439,18 @@ public final class WorldVisualsRenderer {
             } else {
                 // Phase 2: detonation shockwave ring + flying shards
                 float postFrac = (float) (elapsed - kb.detonateDelayMs) / Math.max(1f, kb.durationMs - kb.detonateDelayMs);
-                float ringR = (0.3f + postFrac * 2.8f) * kb.scale;
-                int ringA = Math.max(0, Math.round(220 * (1f - postFrac)));
-                drawRing(mat, vc, (float) kb.target.x, (float) kb.target.y, (float) kb.target.z,
-                        ringR, ringR + 0.12f * kb.scale, 32, r, g, b, ringA);
+                float ringR = (0.3f + postFrac * 3.1f) * kb.scale;
+                int ringA = Math.max(0, Math.round(230 * (1f - postFrac)));
+                drawRing(mat, vc, (float) kb.target.x, (float) kb.target.y - 0.7f, (float) kb.target.z,
+                        ringR, ringR + 0.14f * kb.scale, 32, r, g, b, ringA);
+                // Rising glowing light pillar
+                if (postFrac < 0.65f) {
+                    float pilA = Math.round(145 * (1f - postFrac / 0.65f));
+                    float pw = (0.28f * (1f - postFrac)) * kb.scale;
+                    float ph = (4.5f + postFrac * 6.0f) * kb.scale;
+                    drawCube(mat, vc, (float) kb.target.x - pw, (float) kb.target.y - 0.8f, (float) kb.target.z - pw,
+                            (float) kb.target.x + pw, (float) kb.target.y + ph, (float) kb.target.z + pw, r, g, b, (int) pilA);
+                }
 
                 int shardA = Math.max(0, Math.round(240 * (1f - postFrac * postFrac)));
                 float sSize = 0.085f * kb.scale * (1f - postFrac * 0.45f);
@@ -436,6 +542,9 @@ public final class WorldVisualsRenderer {
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float height = trails.size.getValue().floatValue();
         int maxA = Math.round(trails.glow.getValue().floatValue() * 2.1f);
+        String mode = trails.style.getValue();
+        boolean drawRibbon = !"Частицы".equals(mode);
+        boolean drawParticles = !"Лента".equals(mode);
 
         for (int i = 0; i < TRAIL.size() - 1; i++) {
             float t1 = (float) i / TRAIL.size();
@@ -445,17 +554,26 @@ public final class WorldVisualsRenderer {
             int a1 = Math.round(maxA * t1);
             int a2 = Math.round(maxA * t2);
 
-            vc.addVertex(mat, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a1);
-            vc.addVertex(mat, (float) p1.x, (float) p1.y + height * t1, (float) p1.z).setColor(224, 242, 254, a1);
-            vc.addVertex(mat, (float) p2.x, (float) p2.y + height * t2, (float) p2.z).setColor(224, 242, 254, a2);
-            vc.addVertex(mat, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a2);
+            if (drawRibbon) {
+                vc.addVertex(mat, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a1);
+                vc.addVertex(mat, (float) p1.x, (float) p1.y + height * t1, (float) p1.z).setColor(224, 242, 254, a1);
+                vc.addVertex(mat, (float) p2.x, (float) p2.y + height * t2, (float) p2.z).setColor(224, 242, 254, a2);
+                vc.addVertex(mat, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a2);
+            }
+            if (drawParticles && i % 2 == 0) {
+                float ps = 0.032f * (0.4f + t1 * 0.8f);
+                float offY = (float) Math.sin(i * 1.3 + System.currentTimeMillis() * 0.005) * 0.14f + height * 0.35f;
+                drawCube(mat, vc, (float) p1.x - ps, (float) p1.y + offY - ps, (float) p1.z - ps,
+                        (float) p1.x + ps, (float) p1.y + offY + ps, (float) p1.z + ps, 240, 249, 255, Math.min(255, a1));
+            }
         }
     }
 
     private static void renderTargetEsp(Matrix4f mat, VertexConsumer vc) {
         VisualModules.TargetEsp esp = ModuleManager.get().getModule(VisualModules.TargetEsp.class);
-        LivingEntity target = getActiveTarget();
-        if (esp == null || !esp.isEnabled() || target == null) return;
+        if (esp == null || !esp.isEnabled()) return;
+        LivingEntity target = getTargetEspTarget(esp.onlyOnAim.getValue());
+        if (target == null) return;
 
         double t = System.currentTimeMillis() * 0.003 * esp.speed.getValue();
         int col = esp.color.getValue();
@@ -467,7 +585,37 @@ public final class WorldVisualsRenderer {
         float h = target.getBbHeight();
 
         String mode = esp.style.getValue();
-        if ("Ленты".equals(mode)) {
+        if ("Спираль".equals(mode)) {
+            int strands = 2;
+            int segs = 38;
+            for (int st = 0; st < strands; st++) {
+                double phase = st * Math.PI;
+                for (int i = 0; i < segs; i++) {
+                    double f1 = (double) i / segs;
+                    double f2 = (double) (i + 1) / segs;
+                    double a1 = t * 2.1 + phase + f1 * Math.PI * 4.0;
+                    double a2 = t * 2.1 + phase + f2 * Math.PI * 4.0;
+                    double r1 = rad * (1.05 - f1 * 0.45);
+                    double r2 = rad * (1.05 - f2 * 0.45);
+                    float y1 = (float) (ty + 0.08 + f1 * (h + 0.12));
+                    float y2 = (float) (ty + 0.08 + f2 * (h + 0.12));
+                    float x1 = (float) (tx + Math.cos(a1) * r1);
+                    float z1 = (float) (tz + Math.sin(a1) * r1);
+                    float x2 = (float) (tx + Math.cos(a2) * r2);
+                    float z2 = (float) (tz + Math.sin(a2) * r2);
+                    int alpha = Math.round(230 * (float) Math.sin(f1 * Math.PI));
+                    vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, alpha);
+                    vc.addVertex(mat, x1, y1 + 0.065f, z1).setColor(240, 249, 255, alpha);
+                    vc.addVertex(mat, x2, y2 + 0.065f, z2).setColor(240, 249, 255, alpha);
+                    vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, alpha);
+                }
+            }
+            // Glowing star core above head
+            float starY = (float) (ty + h + 0.24 + Math.sin(t * 2.0) * 0.04);
+            float ss = 0.075f;
+            drawCube(mat, vc, (float) tx - ss, starY - ss, (float) tz - ss, (float) tx + ss, starY + ss, (float) tz + ss, 255, 255, 255, 240);
+            drawCube(mat, vc, (float) tx - ss * 1.8f, starY - ss * 1.8f, (float) tz - ss * 1.8f, (float) tx + ss * 1.8f, starY + ss * 1.8f, (float) tz + ss * 1.8f, r, g, b, 110);
+        } else if ("Ленты".equals(mode)) {
             int count = Math.max(1, Math.min(4, esp.ribbons.getValue().intValue()));
             int segs = 26;
             for (int rb = 0; rb < count; rb++) {
@@ -577,6 +725,7 @@ public final class WorldVisualsRenderer {
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float sc = wings.scale.getValue().floatValue();
         double flapSpd = wings.flapSpeed.getValue();
+        String style = wings.style.getValue();
 
         double yawRad = Math.toRadians(-mc.player.getYRot());
         double cosY = Math.cos(yawRad);
@@ -584,36 +733,40 @@ public final class WorldVisualsRenderer {
         double flap = Math.sin(System.currentTimeMillis() * 0.0045 * flapSpd) * 0.24;
 
         double baseX = mc.player.getX() - sinY * 0.16;
-        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.64;
+        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.66;
         double baseZ = mc.player.getZ() + cosY * 0.16;
 
+        int feathers = "Паук".equals(style) ? 5 : 8;
         for (int side = -1; side <= 1; side += 2) {
-            for (int f = 0; f < 4; f++) {
-                float frac = f / 3f;
-                double span = (0.35 + f * 0.22) * sc;
-                double lift = (0.38 - f * 0.18 + flap * (0.4 + frac * 0.6)) * sc;
-                double sweepBack = -(0.22 + f * 0.10 + Math.abs(flap) * 0.15) * sc;
+            for (int f = 0; f < feathers; f++) {
+                float frac = f / (float) Math.max(1, feathers - 1);
+                double spanMul = "Дракон".equals(style) ? (0.45 + Math.sin(frac * 2.2) * 0.65)
+                        : ("Паук".equals(style) ? (0.55 + frac * 0.45) : (0.38 + (1.0 - frac * 0.45) * 0.68));
+                double span = spanMul * sc;
+                double lift = ("Паук".equals(style) ? (0.48 - frac * 0.65) : (0.46 - frac * 0.72 + flap * (0.35 + (1.0 - frac) * 0.65))) * sc;
+                double sweepBack = -(0.20 + frac * 0.22 + Math.abs(flap) * 0.18) * sc;
+                double thickness = ("Сияние".equals(style) ? 0.16 : 0.11) * sc;
 
-                double lx1 = side * 0.10 * sc;
-                double ly1 = (0.14 - f * 0.09) * sc;
+                double lx1 = side * 0.08 * sc;
+                double ly1 = (0.16 - frac * 0.26) * sc;
                 double lx2 = side * span;
                 double ly2 = lift;
-                double lx3 = side * (span * 0.88);
-                double ly3 = lift - 0.22 * sc;
-                double lx4 = side * 0.10 * sc;
-                double ly4 = ly1 - 0.14 * sc;
+                double lx3 = side * (span * 0.90);
+                double ly3 = lift - thickness;
+                double lx4 = side * 0.08 * sc;
+                double ly4 = ly1 - thickness * 0.75;
 
                 float wx1 = (float) (baseX + lx1 * cosY);
                 float wz1 = (float) (baseZ + lx1 * sinY);
                 float wx2 = (float) (baseX + lx2 * cosY - sweepBack * sinY);
                 float wz2 = (float) (baseZ + lx2 * sinY + sweepBack * cosY);
-                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.04 * sc) * sinY);
-                float wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.04 * sc) * cosY);
+                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.05 * sc) * sinY);
+                float wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.05 * sc) * cosY);
                 float wx4 = (float) (baseX + lx4 * cosY);
                 float wz4 = (float) (baseZ + lx4 * sinY);
 
-                int a1 = Math.round(185 - f * 22);
-                int a2 = Math.round(115 - f * 18);
+                int a1 = Math.round(200 - frac * 55);
+                int a2 = Math.round(135 - frac * 45);
                 vc.addVertex(mat, wx1, (float) (baseY + ly1), wz1).setColor(240, 249, 255, a1);
                 vc.addVertex(mat, wx2, (float) (baseY + ly2), wz2).setColor(r, g, b, a2);
                 vc.addVertex(mat, wx3, (float) (baseY + ly3), wz3).setColor(r, g, b, a2);
@@ -829,6 +982,85 @@ public final class WorldVisualsRenderer {
         }
         if (bh.outline.getValue()) {
             drawCornerBrackets(mat, vc, box, 0.015f, 0.25f, r, g, b, 210);
+        }
+    }
+
+    private static void renderPredictions(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.Predictions pred = ModuleManager.get().getModule(VisualModules.Predictions.class);
+        if (pred == null || !pred.isEnabled() || mc.player == null) return;
+
+        ItemStack stack = mc.player.getMainHandItem();
+        boolean isPearl = stack.is(Items.ENDER_PEARL) || stack.is(Items.SNOWBALL) || stack.is(Items.EGG);
+        boolean isPotion = stack.getItem() instanceof ThrowablePotionItem;
+        boolean isBow = stack.getItem() instanceof BowItem && mc.player.isUsingItem();
+        boolean isCrossbow = stack.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(stack);
+        boolean isTrident = stack.getItem() instanceof TridentItem && mc.player.isUsingItem();
+
+        if (!isPearl && !isPotion && !isBow && !isCrossbow && !isTrident) return;
+
+        float speed = isBow ? 3.0f : (isCrossbow ? 3.15f : (isTrident ? 2.5f : (isPotion ? 0.5f : 1.5f)));
+        float gravity = isBow || isCrossbow || isTrident ? 0.05f : 0.03f;
+        Vec3 pos = mc.player.getEyePosition().add(0, -0.1, 0);
+        Vec3 vel = mc.player.getLookAngle().scale(speed);
+        int col = pred.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+
+        Vec3 prev = pos;
+        for (int step = 0; step < 55; step++) {
+            pos = pos.add(vel);
+            vel = vel.scale(0.99).add(0, -gravity, 0);
+
+            if (step % 2 == 0) {
+                float s = 0.035f;
+                drawCube(mat, vc, (float) pos.x - s, (float) pos.y - s, (float) pos.z - s,
+                        (float) pos.x + s, (float) pos.y + s, (float) pos.z + s, r, g, b, 210);
+            }
+            BlockPos bp = BlockPos.containing(pos);
+            if (!mc.level.getBlockState(bp).isAir()) {
+                drawRing(mat, vc, (float) prev.x, (float) bp.getY() + 1.02f, (float) prev.z,
+                        0.28f, 0.36f, 24, r, g, b, 225);
+                break;
+            }
+            prev = pos;
+        }
+    }
+
+    private static void renderFtHelper(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.FtHelper ft = ModuleManager.get().getModule(VisualModules.FtHelper.class);
+        if (ft == null || !ft.isEnabled() || mc.player == null) return;
+
+        ItemStack main = mc.player.getMainHandItem();
+        ItemStack off = mc.player.getOffhandItem();
+        float radius = 0f;
+        int col = ft.color.getValue();
+        if (main.is(Items.ENDER_EYE) || off.is(Items.ENDER_EYE)) {
+            radius = 10.0f;
+        } else if (main.is(Items.SUGAR) || off.is(Items.SUGAR)) {
+            radius = 10.0f;
+            col = 0xFF38BDF8;
+        } else if (main.is(Items.NETHERITE_SCRAP) || main.is(Items.DRIED_KELP)) {
+            radius = 3.5f;
+            col = 0xFFF59E0B;
+        }
+        if (radius <= 0f) return;
+
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        drawRing(mat, vc, (float) mc.player.getX(), (float) mc.player.getY() + 0.05f, (float) mc.player.getZ(),
+                radius, radius + 0.09f, 44, r, g, b, 195);
+    }
+
+    private static void renderTntTimer(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof PrimedTnt tnt)) continue;
+            if (tnt.distanceToSqr(mc.player) > 1600.0) continue;
+            int fuse = tnt.getFuse();
+            float pulse = (float) (Math.sin(System.currentTimeMillis() * 0.02) * 0.5 + 0.5);
+            int r = 239;
+            int g = fuse < 25 ? 68 : 158;
+            int b = 68;
+            drawWireBox(mat, vc, tnt.getBoundingBox().inflate(0.05), 0.025f, r, g, b, Math.round(170 + pulse * 85));
+            drawRing(mat, vc, (float) tnt.getX(), (float) tnt.getY() + 0.03f, (float) tnt.getZ(),
+                    3.8f, 3.88f, 32, r, g, b, 110);
         }
     }
 

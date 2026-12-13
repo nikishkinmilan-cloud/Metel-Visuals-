@@ -92,6 +92,9 @@ public final class VisualModules {
         public final Setting.SliderSetting density = addSetting(
                 new Setting.SliderSetting("Яркость", "Интенсивность неба (%)", 75.0, 20.0, 100.0, 5.0)
         );
+        public final Setting.BooleanSetting meteors = addSetting(
+                new Setting.BooleanSetting("Метеоры", "Падающие звёзды и звездопад в небе", true)
+        );
         public final Setting.ColorSetting color = addSetting(
                 new Setting.ColorSetting("Цвет", "Оттенок неба и тумана", 0xFF8B5CF6)
         );
@@ -125,7 +128,7 @@ public final class VisualModules {
 
     public static final class Trails extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Стиль", "Внешний вид шлейфа", "Градиент", "Лента", "Градиент", "Частицы")
+                new Setting.ModeSetting("Режим", "Лента, частицы или всё вместе", "Лента + Частицы", "Лента + Частицы", "Лента", "Частицы")
         );
         public final Setting.SliderSetting length = addSetting(
                 new Setting.SliderSetting("Длина", "Количество точек шлейфа", 32.0, 10.0, 80.0, 2.0)
@@ -141,7 +144,7 @@ public final class VisualModules {
         );
 
         public Trails() {
-            super("trails", "Trails", "Светящийся шлейф и градиент при движении", "〰", Category.VISUALS, true);
+            super("trails", "Trails", "Светящийся шлейф и градиент при движении", "⚡", Category.VISUALS, true);
         }
     }
 
@@ -198,7 +201,7 @@ public final class VisualModules {
         );
 
         public AspectRatio() {
-            super("aspect_ratio", "Aspect Ratio", "Изменение соотношения сторон камеры", "▭", Category.VISUALS, false);
+            super("aspect_ratio", "Aspect Ratio", "Изменение соотношения сторон камеры", "◈", Category.VISUALS, false);
         }
     }
 
@@ -439,7 +442,10 @@ public final class VisualModules {
 
     public static final class TargetEsp extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Ленты", "Ленты", "Призраки", "Кольцо", "Уголки")
+                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Спираль", "Спираль", "Призраки", "Ленты", "Кольцо", "Уголки")
+        );
+        public final Setting.BooleanSetting onlyOnAim = addSetting(
+                new Setting.BooleanSetting("При наведении", "Показывать только при наведении прицела", true)
         );
         public final Setting.SliderSetting ribbons = addSetting(
                 new Setting.SliderSetting("Лент", "Количество лент вокруг цели", 3.0, 1.0, 4.0, 1.0)
@@ -455,7 +461,7 @@ public final class VisualModules {
         );
 
         public TargetEsp() {
-            super("target_esp", "Target ESP", "Вращающиеся ленты, призраки, кольцо и уголки", "◈", Category.COMBAT, true);
+            super("target_esp", "Target ESP", "Спираль, призраки, ленты, кольцо при наведении", "◈", Category.COMBAT, true);
         }
     }
 
@@ -548,8 +554,14 @@ public final class VisualModules {
         public final Setting.BooleanSetting showFps = addSetting(
                 new Setting.BooleanSetting("FPS", "Показывать счётчик FPS", true)
         );
+        public final Setting.BooleanSetting showPing = addSetting(
+                new Setting.BooleanSetting("Пинг", "Показывать пинг (мс)", true)
+        );
         public final Setting.BooleanSetting showTime = addSetting(
                 new Setting.BooleanSetting("Время", "Показывать текущее время", true)
+        );
+        public final Setting.BooleanSetting showServer = addSetting(
+                new Setting.BooleanSetting("Сервер", "Показывать адрес сервера", true)
         );
         public final Setting.BooleanSetting showBg = addSetting(
                 new Setting.BooleanSetting("Фон", "Тёмная подложка", true)
@@ -605,7 +617,7 @@ public final class VisualModules {
         );
 
         public RingCrosshair() {
-            super("ring_crosshair", "Crosshair", "Динамический прицел с индикатором кулдауна", "○", Category.HUD, true);
+            super("ring_crosshair", "Crosshair", "Динамический прицел с индикатором кулдауна", "★", Category.HUD, true);
         }
     }
 
@@ -805,11 +817,14 @@ public final class VisualModules {
         );
 
         public Nimb() {
-            super("nimb", "Nimbus", "Светящийся нимб над головой в 3-м лице", "○", Category.COSMETICS, true);
+            super("nimb", "Nimbus", "Светящийся нимб над головой в 3-м лице", "★", Category.COSMETICS, true);
         }
     }
 
     public static final class AngelWings extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Форма 3D-крыльев", "Ангел", "Ангел", "Дракон", "Сияние", "Паук")
+        );
         public final Setting.SliderSetting scale = addSetting(
                 new Setting.SliderSetting("Размер", "Размах крыльев", 1.0, 0.6, 1.6, 0.05)
         );
