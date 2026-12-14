@@ -90,16 +90,27 @@ public abstract class Setting<T> {
             int idx = modes.indexOf(getValue());
             setValue(modes.get((idx + 1) % modes.size()));
         }
+
+        public void cycleBackward() {
+            int idx = modes.indexOf(getValue());
+            setValue(modes.get((idx - 1 + modes.size()) % modes.size()));
+        }
     }
 
     public static final class ColorSetting extends Setting<Integer> {
         private static final int[] PALETTE = new int[]{
-                0xFF8B5CF6, // Obsidian Violet
-                0xFFA855F7, // Neon Purple
                 0xFF38BDF8, // Ice Cyan
+                0xFF60A5FA, // Sky Blue
+                0xFF6366F1, // Indigo
+                0xFF8B5CF6, // Violet
                 0xFFEC4899, // Sakura Pink
+                0xFFF43F5E, // Rose
                 0xFF10B981, // Emerald
-                0xFFF59E0B  // Amber Gold
+                0xFF2DD4BF, // Mint
+                0xFFF59E0B, // Amber
+                0xFFFB923C, // Coral
+                0xFFE2E8F0, // Silver
+                0xFFF8FAFC  // Pure White
         };
 
         public ColorSetting(String name, String description, int defaultArgb) {

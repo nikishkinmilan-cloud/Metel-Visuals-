@@ -158,6 +158,17 @@ public final class Render2D {
         }
     }
 
+    public static void drawSoftShadow(GuiGraphics g, float x, float y, float w, float h, float r, int layers, int maxAlpha) {
+        for (int i = layers; i >= 1; i--) {
+            float spread = i * 2.5f;
+            float frac = 1f - (float) i / (layers + 1);
+            int alpha = Math.round(maxAlpha * frac * frac);
+            if (alpha > 1) {
+                fillRoundedRect(g, x - spread, y - spread + 2f, w + spread * 2f, h + spread * 2f, r + spread * 0.6f, withAlpha(0x000000, alpha));
+            }
+        }
+    }
+
     public static void drawCircle(GuiGraphics g, float cx, float cy, float radius, int color) {
         if (radius <= 2.2f) {
             int x = Math.round(cx - radius);
