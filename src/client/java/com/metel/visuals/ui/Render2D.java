@@ -2,8 +2,6 @@ package com.metel.visuals.ui;
 
 import net.minecraft.client.gui.GuiGraphics;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 
 /**
@@ -11,7 +9,14 @@ import java.util.Random;
  * Uses single-quad body fills + corner-only AA rows for 240+ FPS performance.
  */
 public final class Render2D {
-    private static final List<Snowflake> SNOWFLAKES = new ArrayList<>();
+    private static final int MAX_SNOW = 48;
+    private static final float[] SNOW_X = new float[MAX_SNOW];
+    private static final float[] SNOW_Y = new float[MAX_SNOW];
+    private static final float[] SNOW_SY = new float[MAX_SNOW];
+    private static final float[] SNOW_SX = new float[MAX_SNOW];
+    private static final float[] SNOW_SZ = new float[MAX_SNOW];
+    private static final int[] SNOW_A = new int[MAX_SNOW];
+    private static int snowInitCount = 0;
     private static final Random RNG = new Random(20261213L);
 
     private Render2D() {
@@ -189,52 +194,38 @@ public final class Render2D {
     }
 
     public static void renderSnowfall(GuiGraphics g, int width, int height, int count, float alphaMultiplier) {
-        int capped = Math.min(40, count);
-        while (SNOWFLAKES.size() < capped) {
-            SNOWFLAKES.add(new Snowflake(
-                    RNG.nextFloat() * Math.max(1, width),
-                    RNG.nextFloat() * Math.max(1, height),
-                    0.5f + RNG.nextFloat() * 1.1f,
-                    (RNG.nextFloat() - 0.5f) * 0.45f,
-                    1.5f + RNG.nextFloat() * 1.5f,
-                    80 + RNG.nextInt(120)
-            ));
-        }
-        while (SNOWFLAKES.size() > capped) {
-            SNOWFLAKES.remove(SNOWFLAKES.size() - 1);
-        }
-
-        for (Snowflake s : SNOWFLAKES) {
-            s.y += s.speedY;
-            s.x += s.speedX + (float) Math.sin(s.y * 0.015f) * 0.25f;
-            if (s.y > height + 6) {
-                s.y = -4f;
-                s.x = RNG.nextFloat() * Math.max(1, width);
+        int capped = Math.min(MAX_SNOW, Math.max(0, count));
+        if (snowInitCount < capped) {
+            int wMax = Math.max(1, width);
+            int hMax = Math.max(1, height);
+            for (int i = snowInitCount; i < capped; i++) {
+                SNOW_X[i] = RNG.nextFloat() * wMax;
+                SNOW_Y[i] = RNG.nextFloat() * hMax;
+                SNOW_SY[i] = 0.5f + RNG.nextFloat() * 1.1f;
+                SNOW_SX[i] = (RNG.nextFloat() - 0.5f) * 0.45f;
+                SNOW_SZ[i] = 1.5f + RNG.nextFloat() * 1.5f;
+                SNOW_A[i] = 80 + RNG.nextInt(120);
             }
-            if (s.x < -6) s.x = width + 4f;
-            if (s.x > width + 6) s.x = -4f;
+            snowInitCount = capped;
+        }
 
-            int a = Math.round(s.alpha * alphaMultiplier);
+        for (int i = 0; i < capped; i++) {
+            SNOW_Y[i] += SNOW_SY[i];
+            SNOW_X[i] += SNOW_SX[i] + (float) Math.sin(SNOW_Y[i] * 0.015f) * 0.25f;
+            if (SNOW_Y[i] > height + 6) {
+                SNOW_Y[i] = -4f;
+                SNOW_X[i] = RNG.nextFloat() * Math.max(1, width);
+            }
+            if (SNOW_X[i] < -6) SNOW_X[i] = width + 4f;
+            if (SNOW_X[i] > width + 6) SNOW_X[i] = -4f;
+
+            int a = Math.round(SNOW_A[i] * alphaMultiplier);
             if (a > 6) {
-                int sx = Math.round(s.x);
-                int sy = Math.round(s.y);
-                int sz = Math.max(2, Math.round(s.size));
+                int sx = Math.round(SNOW_X[i]);
+                int sy = Math.round(SNOW_Y[i]);
+                int sz = Math.max(2, Math.round(SNOW_SZ[i]));
                 g.fill(sx, sy, sx + sz, sy + sz, withAlpha(0xE0F2FE, a));
             }
-        }
-    }
-
-    private static final class Snowflake {
-        float x, y, speedY, speedX, size;
-        int alpha;
-
-        Snowflake(float x, float y, float speedY, float speedX, float size, int alpha) {
-            this.x = x;
-            this.y = y;
-            this.speedY = speedY;
-            this.speedX = speedX;
-            this.size = size;
-            this.alpha = alpha;
         }
     }
 }

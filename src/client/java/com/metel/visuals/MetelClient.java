@@ -33,6 +33,7 @@ public class MetelClient implements ClientModInitializer {
 
     private static KeyMapping openGuiKey;
     private static KeyMapping zoomKey;
+    private static KeyMapping shahedTestKey;
     private static boolean chatMouseWasDown = false;
     private static double prevChatMouseX = 0.0;
     private static double prevChatMouseY = 0.0;
@@ -58,6 +59,13 @@ public class MetelClient implements ClientModInitializer {
                 "key.metel.zoom",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_C,
+                KeyMapping.Category.MISC
+        ));
+
+        shahedTestKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.metel.shahed_test",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F8,
                 KeyMapping.Category.MISC
         ));
 
@@ -102,6 +110,10 @@ public class MetelClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!MetelSecurity.isVerified() || client.player == null) return;
+
+            while (shahedTestKey.consumeClick()) {
+                WorldVisualsRenderer.triggerShahedDemo();
+            }
 
             while (openGuiKey.consumeClick()) {
                 if (client.screen instanceof ClickGuiScreen) {

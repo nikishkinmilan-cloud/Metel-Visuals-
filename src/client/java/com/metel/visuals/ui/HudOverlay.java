@@ -44,6 +44,8 @@ public final class HudOverlay {
     private static float animatedHp = 20f;
     private static int hitStreak = 0;
     private static long lastHitStreakTime = 0L;
+    private static int prevTotemCount = -1;
+    private static int totemsUsed = 0;
 
     private HudOverlay() {
     }
@@ -459,6 +461,91 @@ public final class HudOverlay {
                 Render2D.fillRoundedRect(g, 8f, py, lw, 15f, 4f, 0xB80D0D14);
                 font.drawString(g, label, 13f, py + 3.5f, 8.5f, 0xFFE2E8F0);
                 py -= 18f;
+            }
+        }
+
+        // Armor Notifier
+        VisualModules.ArmorNotifier armorNotif = mm.getModule(VisualModules.ArmorNotifier.class);
+        if (armorNotif != null && armorNotif.isEnabled()) {
+            int minPct = 101;
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            for (EquipmentSlot slot : slots) {
+                ItemStack st = mc.player.getItemBySlot(slot);
+                if (!st.isEmpty() && st.isDamageableItem() && st.getMaxDamage() > 0) {
+                    int pct = Math.round(100f * (st.getMaxDamage() - st.getDamageValue()) / st.getMaxDamage());
+                    if (pct < minPct) minPct = pct;
+                }
+            }
+            if (minPct <= armorNotif.durabilityPct.getValue().intValue()) {
+                String warn = "⚠ Броня: " + minPct + "%";
+                float ww = font.getWidth(warn, 9f) + 14f;
+                Render2D.fillRoundedRect(g, sw * 0.5f - ww * 0.5f, sh - 66f, ww, 16f, 8f, 0xD0280B12);
+                Render2D.drawRoundedOutline(g, sw * 0.5f - ww * 0.5f, sh - 66f, ww, 16f, 8f, 1f, 0xFFEF4444);
+                font.drawCenteredString(g, warn, sw * 0.5f, sh - 62f, 9f, 0xFFFCA5A5);
+            }
+        }
+
+        // Healing Helper
+        VisualModules.HealingHelper heal = mm.getModule(VisualModules.HealingHelper.class);
+        if (heal != null && heal.isEnabled() && mc.player.getHealth() <= heal.hpThreshold.getValue().floatValue()) {
+            String hMsg = "+ Мало HP (" + String.format(Locale.ROOT, "%.1f", mc.player.getHealth()) + ") — хилься!";
+            float hw = font.getWidth(hMsg, 9f) + 14f;
+            Render2D.fillRoundedRect(g, sw * 0.5f - hw * 0.5f, sh - 85f, hw, 16f, 8f, 0xD00D1B18);
+            Render2D.drawRoundedOutline(g, sw * 0.5f - hw * 0.5f, sh - 85f, hw, 16f, 8f, 1f, 0xFF22C55E);
+            font.drawCenteredString(g, hMsg, sw * 0.5f, sh - 81f, 9f, 0xFF86EFAC);
+        }
+
+        // Totem Tracker
+        VisualModules.TotemTracker totTrack = mm.getModule(VisualModules.TotemTracker.class);
+        if (totTrack != null && totTrack.isEnabled()) {
+            int curTotems = 0;
+            if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) curTotems++;
+            for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+                if (mc.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)) {
+                    curTotems += mc.player.getInventory().getItem(i).getCount();
+                }
+            }
+            if (prevTotemCount >= 0 && curTotems < prevTotemCount) {
+                totemsUsed += (prevTotemCount - curTotems);
+            }
+            prevTotemCount = curTotems;
+            if (totemsUsed > 0 || curTotems > 0) {
+                String tMsg = "❄ Тотемы: " + curTotems + (totemsUsed > 0 ? (" • Потрачено: " + totemsUsed) : "");
+                float tw = font.getWidth(tMsg, 8.5f) + 12f;
+                Render2D.fillRoundedRect(g, 8f, sh - 22f, tw, 15f, 7.5f, 0xCC0D0D14);
+                font.drawString(g, tMsg, 14f, sh - 18.5f, 8.5f, 0xFFE2E8F0);
+            }
+        }
+
+        // ShiftTab Ping & FPS Pill when Tab is held
+        VisualModules.ShiftTab shiftTab = mm.getModule(VisualModules.ShiftTab.class);
+        if (shiftTab != null && shiftTab.isEnabled() && mc.options.keyPlayerList.isDown() && shiftTab.numericPing.getValue()) {
+            int ping = 0;
+            if (mc.getConnection() != null && mc.player != null) {
+                var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+                if (info != null) ping = info.getLatency();
+            }
+            String tabStr = "METEL  •  " + mc.getFps() + " FPS  •  " + ping + " ms";
+            float tw = font.getWidth(tabStr, 9f) + 16f;
+            Render2D.fillRoundedRect(g, sw * 0.5f - tw * 0.5f, 6f, tw, 16f, 8f, 0xDD0B0B12);
+            Render2D.drawRoundedOutline(g, sw * 0.5f - tw * 0.5f, 6f, tw, 16f, 8f, 1f, Render2D.withAlpha(accent, 140));
+            font.drawCenteredString(g, tabStr, sw * 0.5f, 10f, 9f, 0xFFF8FAFC);
+        }
+
+        // Shulker Preview (when holding a shulker box)
+        VisualModules.ShulkerPreview shulk = mm.getModule(VisualModules.ShulkerPreview.class);
+        if (shulk != null && shulk.isEnabled()) {
+            ItemStack main = mc.player.getMainHandItem();
+            if (main.getItem().toString().contains("shulker_box")) {
+                var container = main.get(net.minecraft.core.component.DataComponents.CONTAINER);
+                if (container != null) {
+                    int nonEmpty = 0;
+                    for (ItemStack s : container.nonEmptyItems()) nonEmpty++;
+                    String sMsg = "◈ Шалкер: " + nonEmpty + " предмет(ов)";
+                    float swBox = font.getWidth(sMsg, 8.5f) + 14f;
+                    Render2D.fillRoundedRect(g, sw * 0.5f - swBox * 0.5f, sh * 0.5f + 34f, swBox, 16f, 8f, 0xCC0D0D14);
+                    font.drawCenteredString(g, sMsg, sw * 0.5f, sh * 0.5f + 38f, 8.5f, accent);
+                }
             }
         }
 

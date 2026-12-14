@@ -3,7 +3,8 @@
   "package": "com.metel.visuals.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "ClientLevelDataMixin"
   ],
   "injectors": {
     "defaultRequire": 1

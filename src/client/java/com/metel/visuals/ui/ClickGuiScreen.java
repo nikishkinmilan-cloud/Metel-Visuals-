@@ -42,6 +42,11 @@ public class ClickGuiScreen extends Screen {
 
     private String searchQuery = "";
     private boolean searchFocused = false;
+    private long lastFrameNs = 0L;
+    private float frameDeltaStep = 0.25f;
+    private Category cachedCat = null;
+    private String cachedQuery = null;
+    private List<Module> cachedModules = null;
     private String newProfileName = "WinterPvP";
     private boolean profileInputFocused = false;
 
@@ -142,9 +147,13 @@ public class ClickGuiScreen extends Screen {
         int accent = theme != null ? theme.accentColor.getValue() : 0xFF8B5CF6;
         int bgAlpha = theme != null ? Math.round(theme.bgOpacity.getValue().floatValue() * 2.52f) : 230;
 
-        openAnim = animEnabled ? Render2D.lerp(openAnim, 1f, 0.28f) : 1f;
+        long nowNs = System.nanoTime();
+        float dtSec = lastFrameNs == 0L ? 0.016f : Math.min(0.05f, (nowNs - lastFrameNs) / 1_000_000_000f);
+        lastFrameNs = nowNs;
+        frameDeltaStep = Math.min(1f, 1f - (float) Math.exp(-dtSec * 18f));
+        openAnim = animEnabled ? Render2D.lerp(openAnim, 1f, frameDeltaStep) : 1f;
         float targetPop = (selectedModule != null && activeCategory != Category.PROFILES) ? 1f : 0f;
-        popoverAnim = animEnabled ? Render2D.lerp(popoverAnim, targetPop, 0.30f) : targetPop;
+        popoverAnim = animEnabled ? Render2D.lerp(popoverAnim, targetPop, frameDeltaStep) : targetPop;
 
         g.pose().pushMatrix();
         g.pose().scale(1f / guiScale, 1f / guiScale);
@@ -231,7 +240,13 @@ public class ClickGuiScreen extends Screen {
         if (activeCategory == Category.PROFILES) {
             renderProfilesView(g, font, contentX, bodyY, contentW, pmx, pmy, accent);
         } else {
+            int scX1 = Math.max(0, Math.round(contentX / guiScale));
+            int scY1 = Math.max(0, Math.round(bodyY / guiScale));
+            int scX2 = Math.max(scX1 + 1, Math.round((contentX + contentW + 12f) / guiScale));
+            int scY2 = Math.max(scY1 + 1, Math.round((bodyY + bodyH) / guiScale));
+            g.enableScissor(scX1, scY1, scX2, scY2);
             renderModulesGrid(g, font, contentX, bodyY, contentW, bodyH, pmx, pmy, accent);
+            g.disableScissor();
         }
 
         // Compact Floating Settings Popover
@@ -285,7 +300,7 @@ public class ClickGuiScreen extends Screen {
             }
 
             boolean hovered = Render2D.isHovered(pmx, pmy, cx, cy, cardW, cardH);
-            m.stepAnimations(hovered, 0.25f);
+            m.stepAnimations(hovered, frameDeltaStep);
 
             int baseBg = Render2D.lerpColor(0xFF11111A, 0xFF161522, m.getToggleAnim());
             int cardBg = Render2D.lerpColor(baseBg, 0xFF1B1A2A, m.getHoverAnim() * 0.45f);
@@ -459,13 +474,24 @@ public class ClickGuiScreen extends Screen {
     }
 
     private List<Module> getFilteredModules() {
+        if (cachedModules != null && cachedCat == activeCategory && searchQuery.equals(cachedQuery)) {
+            return cachedModules;
+        }
         String q = searchQuery.trim().toLowerCase(Locale.ROOT);
-        return q.isEmpty()
+        List<Module> all = q.isEmpty()
                 ? ModuleManager.get().getByCategory(activeCategory)
-                : ModuleManager.get().getModules().stream()
-                .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q)
-                        || m.getDescription().toLowerCase(Locale.ROOT).contains(q))
-                .toList();
+                : ModuleManager.get().getAll();
+        if (q.isEmpty()) {
+            cachedModules = all;
+        } else {
+            cachedModules = all.stream()
+                    .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q)
+                            || m.getDescription().toLowerCase(Locale.ROOT).contains(q))
+                    .toList();
+        }
+        cachedCat = activeCategory;
+        cachedQuery = searchQuery;
+        return cachedModules;
     }
 
     @Override

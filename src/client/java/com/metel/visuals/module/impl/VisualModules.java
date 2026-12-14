@@ -309,6 +309,9 @@ public final class VisualModules {
             if (mc.player == null) return;
             if ("Ночное зрение".equals(mode.getValue())) {
                 mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false, false));
+            } else {
+                mc.options.gamma().set(1.0);
+                mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false, false));
             }
         }
 
