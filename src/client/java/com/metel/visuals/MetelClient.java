@@ -129,6 +129,7 @@ public class MetelClient implements ClientModInitializer {
                 long winHandle = GLFW.glfwGetCurrentContext();
                 if (winHandle != 0L) {
                     boolean down = GLFW.glfwGetMouseButton(winHandle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+                    boolean rightDown = GLFW.glfwGetMouseButton(winHandle, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
                     double[] xs = new double[1];
                     double[] ys = new double[1];
                     GLFW.glfwGetCursorPos(winHandle, xs, ys);
@@ -141,6 +142,8 @@ public class MetelClient implements ClientModInitializer {
                         HudLayout.handleHandDoubleClick(nx, ny);
                     } else if (down && HudLayout.getActiveHandEdit() != 0) {
                         HudLayout.dragActiveHand(nx - prevChatMouseX, ny - prevChatMouseY);
+                    } else if (rightDown && HudLayout.getActiveHandEdit() != 0) {
+                        HudLayout.rotateActiveHand(nx - prevChatMouseX, ny - prevChatMouseY);
                     } else if (!down && chatMouseWasDown && HudLayout.getActiveHandEdit() != 0) {
                         ModuleConfig.saveDefault();
                     }
@@ -150,10 +153,13 @@ public class MetelClient implements ClientModInitializer {
                             HudLayout.scaleActiveHand(0.5);
                         } else if (InputConstants.isKeyDown(client.getWindow(), GLFW.GLFW_KEY_MINUS)) {
                             HudLayout.scaleActiveHand(-0.5);
+                        } else if (InputConstants.isKeyDown(client.getWindow(), GLFW.GLFW_KEY_R)) {
+                            HudLayout.resetActiveHand();
+                            ModuleConfig.saveDefault();
                         }
                     }
 
-                    chatMouseWasDown = down;
+                    chatMouseWasDown = down || rightDown;
                     prevChatMouseX = nx;
                     prevChatMouseY = ny;
                 }

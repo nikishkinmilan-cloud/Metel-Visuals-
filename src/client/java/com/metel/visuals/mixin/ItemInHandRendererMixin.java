@@ -34,7 +34,13 @@ public class ItemInHandRendererMixin {
         float ox = (right ? ch.rightX.getValue() : ch.leftX.getValue()).floatValue();
         float oy = (right ? ch.rightY.getValue() : ch.leftY.getValue()).floatValue();
         float sc = (right ? ch.rightScale.getValue() : ch.leftScale.getValue()).floatValue();
+        float rx = (right ? ch.rightRotX.getValue() : ch.leftRotX.getValue()).floatValue();
+        float ry = (right ? ch.rightRotY.getValue() : ch.leftRotY.getValue()).floatValue();
+        float rz = (right ? ch.rightRotZ.getValue() : ch.leftRotZ.getValue()).floatValue();
         poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
+        poseStack.mulPose(Axis.XP.rotationDegrees(rx));
+        poseStack.mulPose(Axis.YP.rotationDegrees(ry));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
         poseStack.scale(sc, sc, sc);
     }
 
@@ -70,7 +76,13 @@ public class ItemInHandRendererMixin {
         float ox = (right ? ch.rightX.getValue() : ch.leftX.getValue()).floatValue();
         float oy = (right ? ch.rightY.getValue() : ch.leftY.getValue()).floatValue();
         float sc = (right ? ch.rightScale.getValue() : ch.leftScale.getValue()).floatValue();
+        float rx = (right ? ch.rightRotX.getValue() : ch.leftRotX.getValue()).floatValue();
+        float ry = (right ? ch.rightRotY.getValue() : ch.leftRotY.getValue()).floatValue();
+        float rz = (right ? ch.rightRotZ.getValue() : ch.leftRotZ.getValue()).floatValue();
         poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
+        poseStack.mulPose(Axis.XP.rotationDegrees(rx));
+        poseStack.mulPose(Axis.YP.rotationDegrees(ry));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
         poseStack.scale(sc, sc, sc);
 
         Minecraft mc = Minecraft.getInstance();

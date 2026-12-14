@@ -25,9 +25,9 @@ import java.util.Locale;
  * and live draggable HUD widgets.
  */
 public class ClickGuiScreen extends Screen {
-    private static final float MAX_WIN_W = 640f;
-    private static final float MAX_WIN_H = 384f;
-    private static final float POPOVER_W = 196f;
+    private static final float MAX_WIN_W = 1040f;
+    private static final float MAX_WIN_H = 660f;
+    private static final float POPOVER_W = 224f;
 
     private Category activeCategory = Category.VISUALS;
     private Module selectedModule = null;
@@ -60,6 +60,7 @@ public class ClickGuiScreen extends Screen {
     private float hudDragOffsetX = 0f;
     private float hudDragOffsetY = 0f;
     private boolean draggingHand = false;
+    private int draggingHandButton = 0;
     private double prevHandDragX = 0.0;
     private double prevHandDragY = 0.0;
 
@@ -98,11 +99,13 @@ public class ClickGuiScreen extends Screen {
     }
 
     private float getWinW() {
-        return Math.min(MAX_WIN_W, Math.max(460f, getPhysW() - 80f));
+        float avail = Math.max(460f, getPhysW() - 48f);
+        return Math.min(avail, Math.min(MAX_WIN_W, Math.max(660f, getPhysW() * 0.64f)));
     }
 
     private float getWinH() {
-        return Math.min(MAX_WIN_H, Math.max(300f, getPhysH() - 80f));
+        float avail = Math.max(300f, getPhysH() - 48f);
+        return Math.min(avail, Math.min(MAX_WIN_H, Math.max(440f, getPhysH() * 0.68f)));
     }
 
     private float getWinX() {
@@ -122,7 +125,7 @@ public class ClickGuiScreen extends Screen {
             else if (s instanceof Setting.ColorSetting) h += Setting.ColorSetting.getPalette().length > 7 ? 56f : 38f;
             else h += 38f;
         }
-        return Math.min(242f, h + 8f);
+        return Math.min(340f, h + 8f);
     }
 
     private float getPopoverX() {
@@ -247,10 +250,10 @@ public class ClickGuiScreen extends Screen {
         if (activeCategory == Category.PROFILES) {
             renderProfilesView(g, font, guiScale, contentX, bodyY, contentW, bodyH, pmx, pmy, accent);
         } else {
-            int scX1 = Math.max(0, Math.round(contentX / guiScale));
-            int scY1 = Math.max(0, Math.round(bodyY / guiScale));
-            int scX2 = Math.max(scX1 + 1, Math.round((contentX + contentW + 12f) / guiScale));
-            int scY2 = Math.max(scY1 + 1, Math.round((bodyY + bodyH) / guiScale));
+            int scX1 = Math.max(0, Math.round(contentX));
+            int scY1 = Math.max(0, Math.round(bodyY));
+            int scX2 = Math.max(scX1 + 1, Math.round(contentX + contentW + 12f));
+            int scY2 = Math.max(scY1 + 1, Math.round(bodyY + bodyH));
             g.enableScissor(scX1, scY1, scX2, scY2);
             renderModulesGrid(g, font, contentX, bodyY, contentW, bodyH, pmx, pmy, accent);
             g.disableScissor();
@@ -285,10 +288,10 @@ public class ClickGuiScreen extends Screen {
     private void renderModulesGrid(GuiGraphics g, MetelFontRenderer font, float x, float y, float w, float h,
                                    float pmx, float pmy, int accent) {
         List<Module> list = getFilteredModules();
-        int cols = w > 420f ? 2 : 1;
-        float gap = 7f;
+        int cols = w > 760f ? 3 : (w > 420f ? 2 : 1);
+        float gap = 9f;
         float cardW = (w - gap * (cols - 1)) / cols;
-        float cardH = 42f;
+        float cardH = 46f;
 
         int totalRows = (int) Math.ceil(list.size() / (double) cols);
         float totalH = totalRows * cardH + Math.max(0, totalRows - 1) * gap;
@@ -382,10 +385,10 @@ public class ClickGuiScreen extends Screen {
         maxProfilesScroll = Math.max(0f, totalH - listH);
         if (profilesScroll > maxProfilesScroll) profilesScroll = maxProfilesScroll;
 
-        int scX1 = Math.max(0, Math.round(x / guiScale));
-        int scY1 = Math.max(0, Math.round(listTop / guiScale));
-        int scX2 = Math.max(scX1 + 1, Math.round((x + w) / guiScale));
-        int scY2 = Math.max(scY1 + 1, Math.round((listTop + listH) / guiScale));
+        int scX1 = Math.max(0, Math.round(x));
+        int scY1 = Math.max(0, Math.round(listTop));
+        int scX2 = Math.max(scX1 + 1, Math.round(x + w));
+        int scY2 = Math.max(scY1 + 1, Math.round(listTop + listH));
         g.enableScissor(scX1, scY1, scX2, scY2);
 
         float py = listTop + 4f - profilesScroll;
@@ -434,10 +437,10 @@ public class ClickGuiScreen extends Screen {
             return;
         }
 
-        int pScX1 = Math.max(0, Math.round((x + 2f) / guiScale));
-        int pScY1 = Math.max(0, Math.round(bodyTop / guiScale));
-        int pScX2 = Math.max(pScX1 + 1, Math.round((x + w - 2f) / guiScale));
-        int pScY2 = Math.max(pScY1 + 1, Math.round(bodyBot / guiScale));
+        int pScX1 = Math.max(0, Math.round(x + 2f));
+        int pScY1 = Math.max(0, Math.round(bodyTop));
+        int pScX2 = Math.max(pScX1 + 1, Math.round(x + w - 2f));
+        int pScY2 = Math.max(pScY1 + 1, Math.round(bodyBot));
         g.enableScissor(pScX1, pScY1, pScX2, pScY2);
 
         float totalH = 0f;
@@ -571,9 +574,16 @@ public class ClickGuiScreen extends Screen {
             }
             double nx = pmx / Math.max(1f, getPhysW());
             double ny = pmy / Math.max(1f, getPhysH());
-            int handSel = HudLayout.handleHandDoubleClick(nx, ny);
+            if (button == 1 && HudLayout.getActiveHandEdit() == 0) {
+                VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+                if (ch != null && ch.isEnabled()) {
+                    HudLayout.setActiveHandEdit(nx >= 0.5 ? 1 : 2);
+                }
+            }
+            int handSel = button == 0 ? HudLayout.handleHandDoubleClick(nx, ny) : HudLayout.getActiveHandEdit();
             if (handSel != 0 || HudLayout.getActiveHandEdit() != 0) {
                 draggingHand = true;
+                draggingHandButton = button;
                 prevHandDragX = nx;
                 prevHandDragY = ny;
                 return true;
@@ -654,10 +664,10 @@ public class ClickGuiScreen extends Screen {
         }
 
         List<Module> list = getFilteredModules();
-        int cols = contentW > 420f ? 2 : 1;
-        float gap = 7f;
+        int cols = contentW > 760f ? 3 : (contentW > 420f ? 2 : 1);
+        float gap = 9f;
         float cardW = (contentW - gap * (cols - 1)) / cols;
-        float cardH = 42f;
+        float cardH = 46f;
 
         for (int i = 0; i < list.size(); i++) {
             Module m = list.get(i);
@@ -771,7 +781,11 @@ public class ClickGuiScreen extends Screen {
         if (draggingHand && HudLayout.getActiveHandEdit() != 0) {
             double nx = (event.x() * scale) / Math.max(1f, getPhysW());
             double ny = (event.y() * scale) / Math.max(1f, getPhysH());
-            HudLayout.dragActiveHand(nx - prevHandDragX, ny - prevHandDragY);
+            if (draggingHandButton == 1) {
+                HudLayout.rotateActiveHand(nx - prevHandDragX, ny - prevHandDragY);
+            } else {
+                HudLayout.dragActiveHand(nx - prevHandDragX, ny - prevHandDragY);
+            }
             prevHandDragX = nx;
             prevHandDragY = ny;
             return true;
@@ -808,10 +822,19 @@ public class ClickGuiScreen extends Screen {
         }
 
         boolean insideWin = Render2D.isHovered(pmx, pmy, getWinX(), getWinY(), getWinW(), getWinH());
-        if (!insideWin && HudLayout.getActiveHandEdit() != 0) {
-            HudLayout.scaleActiveHand(verticalAmount);
-            ModuleConfig.saveDefault();
-            return true;
+        if (!insideWin) {
+            if (HudLayout.getActiveHandEdit() == 0) {
+                VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+                if (ch != null && ch.isEnabled()) {
+                    double nx = pmx / Math.max(1f, getPhysW());
+                    HudLayout.setActiveHandEdit(nx >= 0.5 ? 1 : 2);
+                }
+            }
+            if (HudLayout.getActiveHandEdit() != 0) {
+                HudLayout.scaleActiveHand(verticalAmount);
+                ModuleConfig.saveDefault();
+                return true;
+            }
         }
 
         if (activeCategory == Category.PROFILES) {
@@ -825,6 +848,11 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_R && HudLayout.getActiveHandEdit() != 0) {
+            HudLayout.resetActiveHand();
+            ModuleConfig.saveDefault();
+            return true;
+        }
         if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
             if (HudLayout.getActiveHandEdit() != 0) {
                 HudLayout.setActiveHandEdit(0);

@@ -165,9 +165,27 @@ public final class VisualModules {
         public final Setting.SliderSetting leftY = addSetting(
                 new Setting.SliderSetting("Y лев.", "Смещение левой руки по Y", 0.0, -1.0, 1.0, 0.02)
         );
+        public final Setting.SliderSetting rightRotX = addSetting(
+                new Setting.SliderSetting("Поворот X пр.", "Наклон правой руки по X", 0.0, -180.0, 180.0, 1.0)
+        );
+        public final Setting.SliderSetting rightRotY = addSetting(
+                new Setting.SliderSetting("Поворот Y пр.", "Поворот правой руки по Y", 0.0, -180.0, 180.0, 1.0)
+        );
+        public final Setting.SliderSetting rightRotZ = addSetting(
+                new Setting.SliderSetting("Поворот Z пр.", "Крен правой руки по Z", 0.0, -180.0, 180.0, 1.0)
+        );
+        public final Setting.SliderSetting leftRotX = addSetting(
+                new Setting.SliderSetting("Поворот X лев.", "Наклон левой руки по X", 0.0, -180.0, 180.0, 1.0)
+        );
+        public final Setting.SliderSetting leftRotY = addSetting(
+                new Setting.SliderSetting("Поворот Y лев.", "Поворот левой руки по Y", 0.0, -180.0, 180.0, 1.0)
+        );
+        public final Setting.SliderSetting leftRotZ = addSetting(
+                new Setting.SliderSetting("Поворот Z лев.", "Крен левой руки по Z", 0.0, -180.0, 180.0, 1.0)
+        );
 
         public CustomHand() {
-            super("custom_hand", "Custom Hand", "Позиция и размер рук (2x клик в чате)", "◆", Category.VISUALS, false);
+            super("custom_hand", "Custom Hand", "Позиция, поворот и размер рук (2x клик)", "◆", Category.VISUALS, false);
         }
     }
 

@@ -619,7 +619,7 @@ public final class HudOverlay {
             VisualModules.CustomHand ch = mm.getModule(VisualModules.CustomHand.class);
             boolean isRight = handEdit == 1;
             double sc = ch != null ? (isRight ? ch.rightScale.getValue() : ch.leftScale.getValue()) : 1.0;
-            String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " • %.2fx • Перетащите", sc);
+            String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " • %.2fx • ЛКМ: двигать • ПКМ: вращать • Колесо: размер • R: сброс", sc);
             float lw = font.getWidth(lbl, 8.5f) + 16f;
             float px = sw * 0.5f - lw * 0.5f;
             float py = sh - 52f;

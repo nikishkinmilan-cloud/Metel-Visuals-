@@ -118,4 +118,38 @@ public final class HudLayout {
             ch.leftScale.setValue(ch.leftScale.getValue() + scrollDelta * 0.08);
         }
     }
+
+    public static void rotateActiveHand(double deltaNormX, double deltaNormY) {
+        VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+        if (ch == null || activeHandEdit == 0) return;
+        if (!ch.isEnabled()) ch.setEnabled(true);
+
+        if (activeHandEdit == 1) {
+            ch.rightRotY.setValue(ch.rightRotY.getValue() + deltaNormX * 220.0);
+            ch.rightRotX.setValue(ch.rightRotX.getValue() + deltaNormY * 220.0);
+        } else if (activeHandEdit == 2) {
+            ch.leftRotY.setValue(ch.leftRotY.getValue() + deltaNormX * 220.0);
+            ch.leftRotX.setValue(ch.leftRotX.getValue() + deltaNormY * 220.0);
+        }
+    }
+
+    public static void resetActiveHand() {
+        VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+        if (ch == null || activeHandEdit == 0) return;
+        if (activeHandEdit == 1) {
+            ch.rightX.setValue(0.0);
+            ch.rightY.setValue(0.0);
+            ch.rightScale.setValue(1.0);
+            ch.rightRotX.setValue(0.0);
+            ch.rightRotY.setValue(0.0);
+            ch.rightRotZ.setValue(0.0);
+        } else if (activeHandEdit == 2) {
+            ch.leftX.setValue(0.0);
+            ch.leftY.setValue(0.0);
+            ch.leftScale.setValue(1.0);
+            ch.leftRotX.setValue(0.0);
+            ch.leftRotY.setValue(0.0);
+            ch.leftRotZ.setValue(0.0);
+        }
+    }
 }
