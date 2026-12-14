@@ -1032,7 +1032,7 @@ public final class WorldVisualsRenderer {
         ItemStack main = mc.player.getMainHandItem();
         ItemStack off = mc.player.getOffhandItem();
         float radius = 0f;
-        int col = ft.color.getValue();
+        int col = 0xFFA855F7;
         if (main.is(Items.ENDER_EYE) || off.is(Items.ENDER_EYE)) {
             radius = 10.0f;
         } else if (main.is(Items.SUGAR) || off.is(Items.SUGAR)) {
