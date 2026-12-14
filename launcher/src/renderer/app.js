@@ -344,10 +344,69 @@ if ($('homeNicknameInput')) {
     $('nicknameInput').value = val;
     $('homeNickname').textContent = val;
     $('userName').textContent = val;
-    const next = await window.metel.saveSettings({
+    const next = await window.metelApi.saveSettings({
       ...currentSettings,
       nickname: val,
     });
     currentSettings = next;
   });
 }
+
+// Lightweight winter snow particles on background canvas
+(function initSnow() {
+  const canvas = document.getElementById('snowCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0;
+  const COUNT = 42;
+  const flakes = [];
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.clientWidth || window.innerWidth;
+    h = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function resetFlake(f, randomY = false) {
+    f.x = Math.random() * (w || 960);
+    f.y = randomY ? Math.random() * (h || 620) : -8 - Math.random() * 20;
+    f.r = 1.0 + Math.random() * 1.9;
+    f.vy = 0.35 + Math.random() * 0.65;
+    f.vx = (Math.random() - 0.5) * 0.25;
+    f.phase = Math.random() * Math.PI * 2;
+    f.alpha = 0.18 + Math.random() * 0.42;
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < COUNT; i++) {
+    const f = {};
+    resetFlake(f, true);
+    flakes.push(f);
+  }
+
+  function frame() {
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.phase += 0.015;
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.phase) * 0.22;
+        if (f.y > h + 10 || f.x < -15 || f.x > w + 15) {
+          resetFlake(f, false);
+        }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(214, 240, 255, ${f.alpha})`;
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
