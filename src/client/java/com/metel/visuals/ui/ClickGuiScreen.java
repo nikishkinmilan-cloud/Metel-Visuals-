@@ -23,14 +23,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Smooth, layered 3-pane ClickGUI with interpolated scrolling, gliding sidebar indicator,
- * soft elevation shadow, and built-in settings inspector.
+ * Clean, minimal 3-pane ClickGUI with smooth interpolated scrolling,
+ * borderless elevated module cards, crisp typography, and built-in inspector.
  */
 public class ClickGuiScreen extends Screen {
-    private static final float MAX_WIN_W = 1020f;
-    private static final float MAX_WIN_H = 620f;
-    private static final float SIDEBAR_W = 180f;
-    private static final float INSPECTOR_W = 260f;
+    private static final float MAX_WIN_W = 1120f;
+    private static final float MAX_WIN_H = 640f;
+    private static final float SIDEBAR_W = 158f;
+    private static final float INSPECTOR_W = 264f;
 
     private Category activeCategory = Category.VISUALS;
     private Module selectedModule = null;
@@ -124,13 +124,13 @@ public class ClickGuiScreen extends Screen {
     }
 
     private float getWinW() {
-        float avail = Math.max(560f, getPhysW() - 48f);
-        return Math.min(avail, Math.min(MAX_WIN_W, Math.max(780f, getPhysW() * 0.66f)));
+        float avail = Math.max(600f, getPhysW() - 40f);
+        return Math.min(avail, Math.min(MAX_WIN_W, Math.max(880f, getPhysW() * 0.72f)));
     }
 
     private float getWinH() {
-        float avail = Math.max(380f, getPhysH() - 48f);
-        return Math.min(avail, Math.min(MAX_WIN_H, Math.max(490f, getPhysH() * 0.68f)));
+        float avail = Math.max(400f, getPhysH() - 40f);
+        return Math.min(avail, Math.min(MAX_WIN_H, Math.max(520f, getPhysH() * 0.72f)));
     }
 
     private float getWinX() {
@@ -138,7 +138,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private float getWinY() {
-        return Math.max(20f, (getPhysH() - getWinH()) * 0.5f);
+        return Math.max(18f, (getPhysH() - getWinH()) * 0.5f);
     }
 
     @Override
@@ -177,91 +177,83 @@ public class ClickGuiScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().scale(1f / guiScale, 1f / guiScale);
 
-        // Soft background dim
-        g.fill(0, 0, Math.round(physW), Math.round(physH), Render2D.withAlpha(0x030407, Math.round(105 * openAnim)));
+        g.fill(0, 0, Math.round(physW), Math.round(physH), Render2D.withAlpha(0x030407, Math.round(95 * openAnim)));
 
         renderHudEditHints(g, guiScale, pmx, pmy, accent);
 
         float winW = getWinW();
         float winH = getWinH();
         float wx = getWinX();
-        float wy = getWinY() + (1f - openAnim) * 14f;
+        float wy = getWinY() + (1f - openAnim) * 12f;
 
-        // Soft layered elevation shadow
-        Render2D.drawSoftShadow(g, wx, wy, winW, winH, 12f, 5, Math.round(68 * openAnim));
+        Render2D.drawSoftShadow(g, wx, wy, winW, winH, 10f, 5, Math.round(64 * openAnim));
 
-        // Main window shell
-        Render2D.fillRoundedRect(g, wx, wy, winW, winH, 12f, Render2D.withAlpha(0x0C0E14, bgAlpha));
-        // Subtle top specular highlight
-        Render2D.fillRoundedRect(g, wx + 24f, wy + 1f, winW - 48f, 1f, 0.5f, 0x1AFFFFFF);
-        Render2D.drawRoundedOutline(g, wx, wy, winW, winH, 12f, 1f, 0xFF1E2432);
+        // Main surface
+        Render2D.fillRoundedRect(g, wx, wy, winW, winH, 10f, Render2D.withAlpha(0x0B0D13, bgAlpha));
+        Render2D.drawRoundedOutline(g, wx, wy, winW, winH, 10f, 1f, 0x18FFFFFF);
 
         // Left Sidebar surface
-        Render2D.fillRoundedRect(g, wx, wy, SIDEBAR_W, winH, 12f, Render2D.withAlpha(0x090B10, Math.min(255, bgAlpha + 10)));
-        g.fill(Math.round(wx + SIDEBAR_W - 12f), Math.round(wy), Math.round(wx + SIDEBAR_W), Math.round(wy + winH),
-                Render2D.withAlpha(0x090B10, Math.min(255, bgAlpha + 10)));
-        g.fill(Math.round(wx + SIDEBAR_W - 1f), Math.round(wy + 1f), Math.round(wx + SIDEBAR_W), Math.round(wy + winH - 1f), 0xFF1A1F2C);
+        Render2D.fillRoundedRect(g, wx, wy, SIDEBAR_W, winH, 10f, Render2D.withAlpha(0x080A0F, Math.min(255, bgAlpha + 10)));
+        g.fill(Math.round(wx + SIDEBAR_W - 10f), Math.round(wy), Math.round(wx + SIDEBAR_W), Math.round(wy + winH),
+                Render2D.withAlpha(0x080A0F, Math.min(255, bgAlpha + 10)));
+        g.fill(Math.round(wx + SIDEBAR_W - 1f), Math.round(wy + 1f), Math.round(wx + SIDEBAR_W), Math.round(wy + winH - 1f), 0x12FFFFFF);
 
         MetelFontRenderer font = MetelFontRenderer.get();
         renderSidebar(g, font, wx, wy, winH, pmx, pmy, accent);
 
-        boolean showInspector = activeCategory != Category.PROFILES && winW >= 700f;
+        boolean showInspector = activeCategory != Category.PROFILES && winW >= 680f;
         float inspW = showInspector ? INSPECTOR_W : 0f;
         float mainX = wx + SIDEBAR_W;
         float mainW = winW - SIDEBAR_W - inspW;
 
-        // Top Header inside Main Area
-        float headerH = 52f;
-        g.fill(Math.round(mainX), Math.round(wy + headerH), Math.round(mainX + mainW), Math.round(wy + headerH + 1f), 0xFF1A1F2C);
+        // Top Header
+        float headerH = 50f;
+        g.fill(Math.round(mainX), Math.round(wy + headerH), Math.round(mainX + mainW), Math.round(wy + headerH + 1f), 0x10FFFFFF);
 
-        float slideY = (1f - catTransition) * 6f;
-        String catTitle = (selectedModule instanceof VisualModules.GuiThemeSettings)
-                ? activeCategory.getDisplayName()
-                : activeCategory.getDisplayName();
-        font.drawString(g, catTitle, mainX + 20f, wy + 18f, 15.5f, 0xFFF8FAFC);
+        float slideY = (1f - catTransition) * 5f;
+        String catTitle = activeCategory.getDisplayName();
+        font.drawString(g, catTitle, mainX + 18f, wy + 17f, 15.5f, 0xFFF1F5F9);
 
         int enabledCount = (int) getFilteredModules().stream().filter(Module::isEnabled).count();
         String countText = activeCategory == Category.PROFILES
                 ? ModuleConfig.listProfiles().size() + " проф."
-                : enabledCount + " / " + getFilteredModules().size();
+                : enabledCount + "/" + getFilteredModules().size();
         float titleW = font.getWidth(catTitle, 15.5f);
-        float badgeX = mainX + 28f + titleW;
-        float badgeW = font.getWidth(countText, 10f) + 14f;
-        Render2D.fillRoundedRect(g, badgeX, wy + 16.5f, badgeW, 19f, 9.5f, 0xFF141822);
-        Render2D.drawRoundedOutline(g, badgeX, wy + 16.5f, badgeW, 19f, 9.5f, 1f, 0xFF222938);
-        font.drawCenteredString(g, countText, badgeX + badgeW * 0.5f, wy + 21f, 10f, 0xFF7D899E);
+        font.drawRegular(g, countText, mainX + 26f + titleW, wy + 19f, 11.5f, 0xFF566278);
 
-        // Search box
-        float searchW = Math.min(210f, Math.max(120f, mainW * 0.38f));
+        // Search input
+        float searchW = Math.min(200f, Math.max(120f, mainW * 0.36f));
         float searchX = mainX + mainW - searchW - 16f;
-        float searchY = wy + 12f;
+        float searchY = wy + 11f;
         boolean searchHov = Render2D.isHovered(pmx, pmy, searchX, searchY, searchW, 28f);
-        Render2D.fillRoundedRect(g, searchX, searchY, searchW, 28f, 8f, 0xFF121620);
-        Render2D.drawRoundedOutline(g, searchX, searchY, searchW, 28f, 8f, 1f,
-                searchFocused ? accent : (searchHov ? 0xFF2B3345 : 0xFF1E2432));
+        Render2D.fillRoundedRect(g, searchX, searchY, searchW, 28f, 7f, 0xFF12151E);
+        if (searchFocused || searchHov) {
+            Render2D.drawRoundedOutline(g, searchX, searchY, searchW, 28f, 7f, 1f,
+                    searchFocused ? Render2D.withAlpha(accent, 175) : 0x20FFFFFF);
+        }
         String searchLabel = searchQuery.isEmpty() && !searchFocused
-                ? "Поиск модулей..."
+                ? "Поиск..."
                 : searchQuery + (searchFocused && (System.currentTimeMillis() / 500) % 2 == 0 ? "|" : "");
         float maxTextW = searchQuery.isEmpty() ? (searchW - 20f) : (searchW - 36f);
-        font.drawRegular(g, font.trimRegularToWidth(searchLabel, maxTextW, 11.5f),
-                searchX + 11f, searchY + 8f, 11.5f,
-                searchQuery.isEmpty() && !searchFocused ? 0xFF566278 : 0xFFE2E8F0);
+        font.drawRegular(g, font.trimRegularToWidth(searchLabel, maxTextW, 12f),
+                searchX + 10f, searchY + 8f, 12f,
+                searchQuery.isEmpty() && !searchFocused ? 0xFF525E74 : 0xFFE2E8F0);
         if (!searchQuery.isEmpty()) {
             boolean clearHov = Render2D.isHovered(pmx, pmy, searchX + searchW - 24f, searchY + 4f, 20f, 20f);
-            font.drawCenteredString(g, "✕", searchX + searchW - 14f, searchY + 8.5f, 10f, clearHov ? 0xFFF8FAFC : 0xFF64748B);
+            font.drawCenteredString(g, "✕", searchX + searchW - 14f, searchY + 8.5f, 10.5f, clearHov ? 0xFFF8FAFC : 0xFF64748B);
         }
 
         // Main Content Body
-        float contentX = mainX + 16f;
-        float contentW = mainW - 32f;
-        float bodyY = wy + headerH + 14f + slideY;
-        float bodyH = winH - headerH - 28f;
+        float contentX = mainX + 14f;
+        float contentW = mainW - 28f;
+        float bodyY = wy + headerH + 12f + slideY;
+        float bodyH = winH - headerH - 24f;
 
         if (activeCategory == Category.PROFILES) {
             renderProfilesView(g, font, contentX, bodyY, contentW, bodyH, pmx, pmy, accent);
         } else {
             int scX1 = Math.max(0, Math.round(contentX));
-            int scY1 = Math.max(0, Math.round(wy + headerH + 10f));
+            int scY1 = Math.max(0, Math.round(wy + headerH + 8f));
             int scX2 = Math.max(scX1 + 1, Math.round(contentX + contentW + 12f));
             int scY2 = Math.max(scY1 + 1, Math.round(wy + winH - 12f));
             g.enableScissor(scX1, scY1, scX2, scY2);
@@ -272,10 +264,10 @@ public class ClickGuiScreen extends Screen {
         // Right Inspector Pane
         if (showInspector) {
             float inspX = wx + winW - INSPECTOR_W;
-            Render2D.fillRoundedRect(g, inspX, wy, INSPECTOR_W, winH, 12f, Render2D.withAlpha(0x0E1119, Math.min(255, bgAlpha + 4)));
-            g.fill(Math.round(inspX), Math.round(wy), Math.round(inspX + 12f), Math.round(wy + winH),
-                    Render2D.withAlpha(0x0E1119, Math.min(255, bgAlpha + 4)));
-            g.fill(Math.round(inspX), Math.round(wy + 1f), Math.round(inspX + 1f), Math.round(wy + winH - 1f), 0xFF1A1F2C);
+            Render2D.fillRoundedRect(g, inspX, wy, INSPECTOR_W, winH, 10f, Render2D.withAlpha(0x0D1018, Math.min(255, bgAlpha + 4)));
+            g.fill(Math.round(inspX), Math.round(wy), Math.round(inspX + 10f), Math.round(wy + winH),
+                    Render2D.withAlpha(0x0D1018, Math.min(255, bgAlpha + 4)));
+            g.fill(Math.round(inspX), Math.round(wy + 1f), Math.round(inspX + 1f), Math.round(wy + winH - 1f), 0x12FFFFFF);
             renderInspector(g, font, inspX, wy, INSPECTOR_W, winH, pmx, pmy, accent);
         }
 
@@ -285,22 +277,20 @@ public class ClickGuiScreen extends Screen {
 
     private void renderSidebar(GuiGraphics g, MetelFontRenderer font, float wx, float wy, float winH,
                                float pmx, float pmy, int accent) {
-        // Clean brand header
-        float bx = wx + 18f;
-        float by = wy + 16f;
-        Render2D.fillRoundedRect(g, bx, by, 24f, 24f, 6f, Render2D.withAlpha(accent, 32));
-        Render2D.drawRoundedOutline(g, bx, by, 24f, 24f, 6f, 1f, Render2D.withAlpha(accent, 140));
-        Render2D.drawCircle(g, bx + 12f, by + 12f, 4.2f, accent);
+        float bx = wx + 16f;
+        float by = wy + 15f;
+        Render2D.fillRoundedRect(g, bx, by, 22f, 22f, 6f, Render2D.withAlpha(accent, 34));
+        Render2D.drawCircle(g, bx + 11f, by + 11f, 4f, accent);
 
-        font.drawString(g, "METEL", bx + 32f, by + 2f, 14.5f, 0xFFF8FAFC);
-        font.drawRegular(g, "Visuals 1.21.11", bx + 32f, by + 17f, 9.5f, 0xFF64748B);
+        font.drawString(g, "METEL", bx + 29f, by + 1f, 14f, 0xFFF8FAFC);
+        font.drawRegular(g, "1.21.11", bx + 29f, by + 15f, 10.5f, 0xFF566278);
 
-        g.fill(Math.round(wx + 16f), Math.round(wy + 52f), Math.round(wx + SIDEBAR_W - 16f), Math.round(wy + 53f), 0xFF1A1F2C);
+        g.fill(Math.round(wx + 14f), Math.round(wy + 50f), Math.round(wx + SIDEBAR_W - 14f), Math.round(wy + 51f), 0x10FFFFFF);
 
         Category[] cats = Category.values();
-        float startY = wy + 66f;
-        float stepY = 38f;
-        float themeY = wy + winH - 48f;
+        float startY = wy + 62f;
+        float stepY = 36f;
+        float themeY = wy + winH - 44f;
 
         boolean themeSelected = selectedModule instanceof VisualModules.GuiThemeSettings;
         float targetPillY = themeSelected ? themeY : (startY + activeCategory.ordinal() * stepY);
@@ -310,65 +300,62 @@ public class ClickGuiScreen extends Screen {
             sidebarPillY = Render2D.lerp(sidebarPillY, targetPillY, scrollDeltaStep);
         }
 
-        // Gliding active pill behind sidebar items
-        Render2D.fillRoundedRect(g, wx + 12f, sidebarPillY, SIDEBAR_W - 24f, 32f, 7f, 0xFF151A26);
-        Render2D.drawRoundedOutline(g, wx + 12f, sidebarPillY, SIDEBAR_W - 24f, 32f, 7f, 1f, 0xFF222A3B);
-        Render2D.fillRoundedRect(g, wx + 12f, sidebarPillY + 7f, 3f, 18f, 1.5f, accent);
+        Render2D.fillRoundedRect(g, wx + 10f, sidebarPillY, SIDEBAR_W - 20f, 30f, 7f, 0xFF151A26);
+        Render2D.fillRoundedRect(g, wx + 10f, sidebarPillY + 7f, 2.5f, 16f, 1.25f, accent);
 
         for (int i = 0; i < cats.length; i++) {
             Category cat = cats[i];
             float cy = startY + i * stepY;
             boolean active = !themeSelected && cat == activeCategory;
-            boolean hov = Render2D.isHovered(pmx, pmy, wx + 12f, cy, SIDEBAR_W - 24f, 32f);
+            boolean hov = Render2D.isHovered(pmx, pmy, wx + 10f, cy, SIDEBAR_W - 20f, 30f);
 
             if (!active && hov) {
-                Render2D.fillRoundedRect(g, wx + 12f, cy, SIDEBAR_W - 24f, 32f, 7f, 0x0CFFFFFF);
+                Render2D.fillRoundedRect(g, wx + 10f, cy, SIDEBAR_W - 20f, 30f, 7f, 0x0AFFFFFF);
             }
 
             int iconCol = active ? accent : (hov ? 0xFFCBD5E1 : 0xFF64748B);
-            drawCategoryVectorIcon(g, i, wx + 25f, cy + 10f, iconCol);
+            drawCategoryVectorIcon(g, i, wx + 22f, cy + 9f, iconCol);
 
             int textCol = active ? 0xFFF8FAFC : (hov ? 0xFFE2E8F0 : 0xFF8894A8);
-            font.drawString(g, cat.getDisplayName(), wx + 45f, cy + 9.5f, 12.5f, textCol);
+            font.drawString(g, cat.getDisplayName(), wx + 41f, cy + 8.5f, 12.5f, textCol);
         }
 
-        // Bottom Theme Button
-        g.fill(Math.round(wx + 16f), Math.round(themeY - 10f), Math.round(wx + SIDEBAR_W - 16f), Math.round(themeY - 9f), 0xFF1A1F2C);
-        boolean themeHov = Render2D.isHovered(pmx, pmy, wx + 12f, themeY, SIDEBAR_W - 24f, 32f);
+        g.fill(Math.round(wx + 14f), Math.round(themeY - 9f), Math.round(wx + SIDEBAR_W - 14f), Math.round(themeY - 8f), 0x10FFFFFF);
+        boolean themeHov = Render2D.isHovered(pmx, pmy, wx + 10f, themeY, SIDEBAR_W - 20f, 30f);
         if (!themeSelected && themeHov) {
-            Render2D.fillRoundedRect(g, wx + 12f, themeY, SIDEBAR_W - 24f, 32f, 7f, 0x0CFFFFFF);
+            Render2D.fillRoundedRect(g, wx + 10f, themeY, SIDEBAR_W - 20f, 30f, 7f, 0x0AFFFFFF);
         }
-        Render2D.drawCircle(g, wx + 31f, themeY + 16f, 5f, themeSelected ? accent : (themeHov ? 0xFFCBD5E1 : 0xFF64748B));
-        Render2D.drawCircle(g, wx + 31f, themeY + 16f, 2f, 0xFF090B10);
-        font.drawString(g, "Тема GUI", wx + 45f, themeY + 9.5f, 12.5f, themeSelected ? 0xFFF8FAFC : (themeHov ? 0xFFE2E8F0 : 0xFF8894A8));
+        Render2D.drawCircle(g, wx + 28f, themeY + 15f, 4.5f, themeSelected ? accent : (themeHov ? 0xFFCBD5E1 : 0xFF64748B));
+        Render2D.drawCircle(g, wx + 28f, themeY + 15f, 1.8f, 0xFF080A0F);
+        font.drawString(g, "Тема GUI", wx + 41f, themeY + 8.5f, 12.5f, themeSelected ? 0xFFF8FAFC : (themeHov ? 0xFFE2E8F0 : 0xFF8894A8));
     }
 
     private void drawCategoryVectorIcon(GuiGraphics g, int idx, float x, float y, int col) {
         switch (idx) {
-            case 0 -> { // Visuals: eye ring
+            case 0 -> {
                 Render2D.drawRoundedOutline(g, x, y + 2f, 12f, 8f, 4f, 1.3f, col);
                 Render2D.drawCircle(g, x + 6f, y + 6f, 2f, col);
             }
-            case 1 -> { // Combat: crosshair ring
+            case 1 -> {
                 Render2D.drawRoundedOutline(g, x + 1f, y + 1f, 10f, 10f, 5f, 1.2f, col);
                 Render2D.drawCircle(g, x + 6f, y + 6f, 1.8f, col);
             }
-            case 2 -> { // HUD: clean 2-tile grid
+            case 2 -> {
                 Render2D.fillRoundedRect(g, x + 1f, y + 1f, 4.5f, 4.5f, 1.2f, col);
                 Render2D.fillRoundedRect(g, x + 6.5f, y + 1f, 4.5f, 4.5f, 1.2f, col);
                 Render2D.fillRoundedRect(g, x + 1f, y + 6.5f, 10f, 4.5f, 1.2f, col);
             }
-            case 3 -> { // Utility: two sleek slider bars
+            case 3 -> {
                 Render2D.fillRoundedRect(g, x + 1f, y + 3f, 10f, 1.6f, 0.8f, col);
                 Render2D.drawCircle(g, x + 8.5f, y + 3.8f, 2.1f, col);
                 Render2D.fillRoundedRect(g, x + 1f, y + 8f, 10f, 1.6f, 0.8f, col);
                 Render2D.drawCircle(g, x + 3.5f, y + 8.8f, 2.1f, col);
             }
-            case 4 -> { // Cosmetics: sleek halo/ring
+            case 4 -> {
                 Render2D.drawRoundedOutline(g, x + 0.5f, y + 3.5f, 11f, 5f, 2.5f, 1.4f, col);
                 Render2D.drawCircle(g, x + 6f, y + 2f, 1.4f, col);
             }
-            default -> { // Profiles: bookmark card
+            default -> {
                 Render2D.drawRoundedOutline(g, x + 2f, y + 1f, 8f, 10f, 2f, 1.3f, col);
                 Render2D.fillRoundedRect(g, x + 4f, y + 4f, 4f, 1.5f, 0.7f, col);
             }
@@ -385,10 +372,10 @@ public class ClickGuiScreen extends Screen {
             return;
         }
 
-        int cols = w > 450f ? 2 : 1;
-        float gap = 10f;
+        int cols = w >= 350f ? 2 : 1;
+        float gap = 8f;
         float cardW = (w - gap * (cols - 1)) / cols;
-        float cardH = 54f;
+        float cardH = 48f;
 
         int totalRows = (int) Math.ceil(list.size() / (double) cols);
         float totalH = totalRows * cardH + Math.max(0, totalRows - 1) * gap;
@@ -409,85 +396,81 @@ public class ClickGuiScreen extends Screen {
             boolean selected = selectedModule == m;
             m.stepAnimations(hovered, frameDeltaStep);
 
-            int baseBg = Render2D.lerpColor(0xFF10131C, 0xFF151926, m.getToggleAnim() * 0.7f);
-            int cardBg = Render2D.lerpColor(baseBg, 0xFF191E2D, m.getHoverAnim() * 0.55f);
+            // Borderless elevated cards; subtle outline only on hover/selection
+            int baseBg = Render2D.lerpColor(0xFF10131C, 0xFF141925, m.getToggleAnim() * 0.75f);
+            int cardBg = Render2D.lerpColor(baseBg, 0xFF181E2D, m.getHoverAnim() * 0.55f);
             if (selected) {
-                cardBg = Render2D.lerpColor(cardBg, 0xFF1B2131, 0.6f);
+                cardBg = Render2D.lerpColor(cardBg, 0xFF1A2030, 0.6f);
             }
 
-            int border = selected
-                    ? Render2D.withAlpha(accent, 155)
-                    : Render2D.lerpColor(0xFF1C2130, Render2D.withAlpha(accent, 75), m.getToggleAnim());
-
             Render2D.fillRoundedRect(g, cx, cy, cardW, cardH, 8f, cardBg);
-            Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 8f, 1f, border);
+            if (selected) {
+                Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 8f, 1f, Render2D.withAlpha(accent, 145));
+            } else if (hovered) {
+                Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 8f, 1f, 0x18FFFFFF);
+            }
 
             if (m.getToggleAnim() > 0.05f) {
-                Render2D.fillRoundedRect(g, cx + 3.5f, cy + 12f, 2.5f, cardH - 24f, 1.25f,
-                        Render2D.withAlpha(accent, Math.round(255 * m.getToggleAnim())));
+                Render2D.fillRoundedRect(g, cx + 3f, cy + 12f, 2f, cardH - 24f, 1f,
+                        Render2D.withAlpha(accent, Math.round(230 * m.getToggleAnim())));
             }
 
             int titleCol = Render2D.lerpColor(0xFF94A3B8, 0xFFF8FAFC, Math.max(m.getToggleAnim(), m.getHoverAnim() * 0.65f));
-            font.drawString(g, font.trimToWidth(m.getName(), cardW - 68f, 13f), cx + 13f, cy + 10.5f, 13f, titleCol);
-            font.drawRegular(g, font.trimRegularToWidth(m.getDescription(), cardW - 68f, 10f), cx + 13f, cy + 29.5f, 10f, 0xFF5D6A82);
+            font.drawString(g, font.trimToWidth(m.getName(), cardW - 56f, 12.5f), cx + 11f, cy + 9f, 12.5f, titleCol);
+            font.drawRegular(g, font.trimRegularToWidth(m.getDescription(), cardW - 56f, 11f), cx + 11f, cy + 26f, 11f, 0xFF5A677E);
 
-            // Smooth Switch with subtle halo when active
-            float swW = 32f, swH = 16f;
-            float swX = cx + cardW - swW - 12f;
-            float swY = cy + 19f;
-            if (m.getToggleAnim() > 0.1f) {
-                Render2D.fillRoundedRect(g, swX - 2f, swY - 2f, swW + 4f, swH + 4f, 10f,
-                        Render2D.withAlpha(accent, Math.round(32 * m.getToggleAnim())));
-            }
-            int trackCol = Render2D.lerpColor(0xFF212736, accent, m.getToggleAnim());
-            Render2D.fillRoundedRect(g, swX, swY, swW, swH, 8f, trackCol);
-            float knobR = 5.5f;
-            float knobCX = swX + 2.5f + knobR + m.getToggleAnim() * (swW - swH);
+            // Refined, subtle switch (26x13)
+            float swW = 26f, swH = 13f;
+            float swX = cx + cardW - swW - 10f;
+            float swY = cy + 17.5f;
+            int trackCol = Render2D.lerpColor(0xFF212736, Render2D.withAlpha(accent, 195), m.getToggleAnim());
+            Render2D.fillRoundedRect(g, swX, swY, swW, swH, 6.5f, trackCol);
+            float knobR = 4.4f;
+            float knobCX = swX + 2.1f + knobR + m.getToggleAnim() * (swW - swH);
             int knobCol = Render2D.lerpColor(0xFF8A96AB, 0xFFFFFFFF, m.getToggleAnim());
             Render2D.drawCircle(g, knobCX, swY + swH * 0.5f, knobR, knobCol);
         }
 
         if (maxScroll > 2f) {
-            float barX = x + w + 6f;
-            float barH = Math.max(36f, h * (h / totalH));
+            float barX = x + w + 5f;
+            float barH = Math.max(32f, h * (h / totalH));
             float barY = y + (scrollOffset / maxScroll) * (h - barH);
-            Render2D.fillRoundedRect(g, barX, y, 3f, h, 1.5f, 0xFF171B26);
-            Render2D.fillRoundedRect(g, barX, barY, 3f, barH, 1.5f, Render2D.withAlpha(accent, 195));
+            Render2D.fillRoundedRect(g, barX, y, 2.5f, h, 1.25f, 0xFF171B26);
+            Render2D.fillRoundedRect(g, barX, barY, 2.5f, barH, 1.25f, Render2D.withAlpha(accent, 180));
         }
     }
 
     private void renderInspector(GuiGraphics g, MetelFontRenderer font, float x, float y, float w, float h,
                                  float pmx, float pmy, int accent) {
         if (selectedModule == null) {
-            font.drawCenteredString(g, "Выберите модуль", x + w * 0.5f, y + h * 0.45f, 12f, 0xFF64748B);
+            font.drawCenteredString(g, "Выберите модуль", x + w * 0.5f, y + h * 0.45f, 12.5f, 0xFF64748B);
             return;
         }
         Module mod = selectedModule;
 
-        // Header
-        font.drawString(g, font.trimToWidth(mod.getName(), w - 88f, 14f), x + 16f, y + 17f, 14f, 0xFFF8FAFC);
+        // Clean header with integrated switch
+        font.drawString(g, font.trimToWidth(mod.getName(), w - 70f, 14f), x + 16f, y + 16f, 14f, 0xFFF8FAFC);
 
         if (!(mod instanceof VisualModules.GuiThemeSettings)) {
-            float pillW = 54f, pillH = 21f;
-            float pillX = x + w - pillW - 14f;
-            float pillY = y + 14f;
-            boolean on = mod.isEnabled();
-            boolean pillHov = Render2D.isHovered(pmx, pmy, pillX, pillY, pillW, pillH);
-            int pillBg = on ? accent : (pillHov ? 0xFF242B3B : 0xFF1B202E);
-            Render2D.fillRoundedRect(g, pillX, pillY, pillW, pillH, 10.5f, pillBg);
-            font.drawCenteredString(g, on ? "ВКЛ" : "ВЫКЛ", pillX + pillW * 0.5f, pillY + 6f, 9.5f,
-                    on ? 0xFF090B10 : 0xFF94A3B8);
+            float swW = 30f, swH = 15f;
+            float swX = x + w - swW - 14f;
+            float swY = y + 15f;
+            int trackCol = mod.isEnabled() ? Render2D.withAlpha(accent, 210) : 0xFF212736;
+            Render2D.fillRoundedRect(g, swX, swY, swW, swH, 7.5f, trackCol);
+            float knobR = 5.1f;
+            float knobCX = mod.isEnabled() ? (swX + swW - 2.4f - knobR) : (swX + 2.4f + knobR);
+            Render2D.drawCircle(g, knobCX, swY + swH * 0.5f, knobR, 0xFFFFFFFF);
         }
 
-        font.drawRegular(g, font.trimRegularToWidth(mod.getDescription(), w - 32f, 10f), x + 16f, y + 36f, 10f, 0xFF64748B);
-        g.fill(Math.round(x + 14f), Math.round(y + 52f), Math.round(x + w - 14f), Math.round(y + 53f), 0xFF1A1F2C);
+        font.drawRegular(g, font.trimRegularToWidth(mod.getDescription(), w - 32f, 11f), x + 16f, y + 34f, 11f, 0xFF64748B);
+        g.fill(Math.round(x + 14f), Math.round(y + 50f), Math.round(x + w - 14f), Math.round(y + 51f), 0x10FFFFFF);
 
-        float bodyTop = y + 62f;
+        float bodyTop = y + 60f;
         float bodyBot = y + h - 14f;
         float sy = bodyTop - settingsScroll;
 
         if (mod.getSettings().isEmpty()) {
-            font.drawRegular(g, "У модуля нет параметров", x + 16f, bodyTop + 8f, 11.5f, 0xFF5D6A82);
+            font.drawRegular(g, "У модуля нет параметров", x + 16f, bodyTop + 8f, 12f, 0xFF5D6A82);
             return;
         }
 
@@ -501,7 +484,7 @@ public class ClickGuiScreen extends Screen {
         for (Setting<?> s : mod.getSettings()) {
             float itemH = (s instanceof Setting.BooleanSetting) ? 30f
                     : (s instanceof Setting.SliderSetting) ? 38f
-                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 6) ? 72f : 44f;
+                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 6) ? 68f : 44f;
             totalH += itemH;
 
             if (sy + itemH >= bodyTop - 4f && sy <= bodyBot + 4f) {
@@ -511,20 +494,21 @@ public class ClickGuiScreen extends Screen {
                     anim = Render2D.lerp(anim, bs.getValue() ? 1f : 0f, frameDeltaStep);
                     boolAnims.put(bs, anim);
 
-                    font.drawRegular(g, s.getName(), x + 16f, sy + 5f, 11.5f, rowHov ? 0xFFF8FAFC : 0xFFE2E8F0);
-                    float swW = 28f, swH = 14f;
+                    font.drawRegular(g, s.getName(), x + 16f, sy + 5f, 12f, rowHov ? 0xFFF8FAFC : 0xFFE2E8F0);
+                    float swW = 26f, swH = 13f;
                     float swX = x + w - swW - 14f;
-                    Render2D.fillRoundedRect(g, swX, sy + 4f, swW, swH, 7f, Render2D.lerpColor(0xFF212736, accent, anim));
-                    float knobR = 4.8f;
-                    float knobCX = swX + 2.2f + knobR + anim * (swW - swH);
-                    Render2D.drawCircle(g, knobCX, sy + 4f + swH * 0.5f, knobR, 0xFFFFFFFF);
+                    Render2D.fillRoundedRect(g, swX, sy + 4.5f, swW, swH, 6.5f,
+                            Render2D.lerpColor(0xFF212736, Render2D.withAlpha(accent, 200), anim));
+                    float knobR = 4.4f;
+                    float knobCX = swX + 2.1f + knobR + anim * (swW - swH);
+                    Render2D.drawCircle(g, knobCX, sy + 4.5f + swH * 0.5f, knobR, 0xFFFFFFFF);
                 } else if (s instanceof Setting.SliderSetting ss) {
                     String valStr = ss.getStep() >= 1.0
                             ? String.format(Locale.ROOT, "%.0f", ss.getValue())
                             : String.format(Locale.ROOT, "%.2f", ss.getValue());
-                    font.drawRegular(g, s.getName(), x + 16f, sy, 11.5f, 0xFFE2E8F0);
-                    float valW = font.getWidth(valStr, 11.5f);
-                    font.drawString(g, valStr, x + w - 14f - valW, sy, 11.5f, accent);
+                    font.drawRegular(g, s.getName(), x + 16f, sy, 12f, 0xFFE2E8F0);
+                    float valW = font.getWidth(valStr, 12f);
+                    font.drawString(g, valStr, x + w - 14f - valW, sy, 12f, accent);
 
                     float trackX = x + 16f;
                     float trackY = sy + 18f;
@@ -532,38 +516,37 @@ public class ClickGuiScreen extends Screen {
                     float norm = (float) ((ss.getValue() - ss.getMin()) / (ss.getMax() - ss.getMin()));
                     boolean hov = draggingSlider == ss || Render2D.isHovered(pmx, pmy, trackX - 8f, sy + 8f, trackW + 16f, 22f);
 
-                    Render2D.fillRoundedRect(g, trackX, trackY, trackW, 4.5f, 2.25f, 0xFF212736);
-                    Render2D.fillRoundedRect(g, trackX, trackY, Math.max(4.5f, trackW * norm), 4.5f, 2.25f, accent);
+                    Render2D.fillRoundedRect(g, trackX, trackY, trackW, 3.5f, 1.75f, 0xFF212736);
+                    Render2D.fillRoundedRect(g, trackX, trackY, Math.max(3.5f, trackW * norm), 3.5f, 1.75f, accent);
                     float kx = trackX + trackW * norm;
-                    float ky = trackY + 2.25f;
+                    float ky = trackY + 1.75f;
                     if (hov) {
-                        Render2D.drawCircle(g, kx, ky, 8f, Render2D.withAlpha(accent, 65));
+                        Render2D.drawCircle(g, kx, ky, 7.2f, Render2D.withAlpha(accent, 55));
                     }
-                    Render2D.drawCircle(g, kx, ky, hov ? 5.6f : 4.8f, 0xFFFFFFFF);
+                    Render2D.drawCircle(g, kx, ky, hov ? 5.2f : 4.4f, 0xFFFFFFFF);
                 } else if (s instanceof Setting.ModeSetting ms) {
-                    font.drawRegular(g, s.getName(), x + 16f, sy, 11f, 0xFF94A3B8);
+                    font.drawRegular(g, s.getName(), x + 16f, sy, 11.5f, 0xFF94A3B8);
                     float boxX = x + 16f, boxY = sy + 16f, boxW = w - 32f, boxH = 23f;
                     boolean hov = Render2D.isHovered(pmx, pmy, boxX, boxY, boxW, boxH);
-                    Render2D.fillRoundedRect(g, boxX, boxY, boxW, boxH, 7f, hov ? 0xFF181D2B : 0xFF131722);
-                    Render2D.drawRoundedOutline(g, boxX, boxY, boxW, boxH, 7f, 1f, hov ? 0xFF2C3448 : 0xFF202636);
-                    font.drawString(g, "‹", boxX + 10f, boxY + 6f, 11f, 0xFF64748B);
-                    font.drawCenteredString(g, ms.getValue(), boxX + boxW * 0.5f, boxY + 6f, 11f, 0xFFF1F5F9);
-                    font.drawString(g, "›", boxX + boxW - 15f, boxY + 6f, 11f, 0xFF64748B);
+                    Render2D.fillRoundedRect(g, boxX, boxY, boxW, boxH, 6f, hov ? 0xFF181D2B : 0xFF131722);
+                    font.drawString(g, "‹", boxX + 10f, boxY + 6f, 11.5f, 0xFF64748B);
+                    font.drawCenteredString(g, ms.getValue(), boxX + boxW * 0.5f, boxY + 6f, 11.5f, 0xFFF1F5F9);
+                    font.drawString(g, "›", boxX + boxW - 15f, boxY + 6f, 11.5f, 0xFF64748B);
                 } else if (s instanceof Setting.ColorSetting cs) {
-                    font.drawRegular(g, s.getName(), x + 16f, sy, 11f, 0xFF94A3B8);
+                    font.drawRegular(g, s.getName(), x + 16f, sy, 11.5f, 0xFF94A3B8);
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float swSz = 22f;
-                    float gapX = 11f;
+                    float swSz = 19f;
+                    float gapX = 12f;
                     for (int ci = 0; ci < palette.length; ci++) {
                         int c = palette[ci];
                         int colIdx = ci % 6;
                         int rowIdx = ci / 6;
                         float sx = x + 16f + colIdx * (swSz + gapX);
-                        float cy = sy + 18f + rowIdx * 26f;
+                        float cy = sy + 18f + rowIdx * 24f;
                         if (cs.getValue() == c) {
-                            Render2D.drawRoundedOutline(g, sx - 2.5f, cy - 2.5f, swSz + 5f, swSz + 5f, 7f, 1.5f, 0xFFFFFFFF);
+                            Render2D.drawRoundedOutline(g, sx - 2.5f, cy - 2.5f, swSz + 5f, swSz + 5f, 6.5f, 1.5f, 0xFFFFFFFF);
                         }
-                        Render2D.fillRoundedRect(g, sx, cy, swSz, swSz, 5.5f, c);
+                        Render2D.fillRoundedRect(g, sx, cy, swSz, swSz, 4.5f, c);
                     }
                 }
             }
@@ -578,11 +561,12 @@ public class ClickGuiScreen extends Screen {
     private void renderProfilesView(GuiGraphics g, MetelFontRenderer font, float x, float y, float w, float h,
                                     float pmx, float pmy, int accent) {
         Render2D.fillRoundedRect(g, x, y, w, 52f, 8f, 0xFF10131C);
-        Render2D.drawRoundedOutline(g, x, y, w, 52f, 8f, 1f, 0xFF1E2432);
 
         String inputDisplay = newProfileName + (profileInputFocused && (System.currentTimeMillis() / 500) % 2 == 0 ? "|" : "");
         Render2D.fillRoundedRect(g, x + 10f, y + 10f, w - 144f, 32f, 7f, 0xFF0A0C12);
-        Render2D.drawRoundedOutline(g, x + 10f, y + 10f, w - 144f, 32f, 7f, 1f, profileInputFocused ? accent : 0xFF202636);
+        if (profileInputFocused) {
+            Render2D.drawRoundedOutline(g, x + 10f, y + 10f, w - 144f, 32f, 7f, 1f, accent);
+        }
         font.drawString(g, inputDisplay, x + 18f, y + 20f, 13f, 0xFFE2E8F0);
 
         float saveBtnX = x + w - 124f;
@@ -607,7 +591,6 @@ public class ClickGuiScreen extends Screen {
         float py = listTop + 4f - profilesScroll;
         for (String name : profiles) {
             Render2D.fillRoundedRect(g, x, py, w, 42f, 8f, 0xFF10131C);
-            Render2D.drawRoundedOutline(g, x, py, w, 42f, 8f, 1f, 0xFF1E2432);
             font.drawString(g, name, x + 14f, py + 14f, 13.5f, 0xFFF8FAFC);
 
             float loadX = x + w - 164f;
@@ -705,14 +688,13 @@ public class ClickGuiScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        // Sidebar clicks
         if (pmx <= wx + SIDEBAR_W) {
-            float startY = wy + 66f;
-            float stepY = 38f;
+            float startY = wy + 62f;
+            float stepY = 36f;
             Category[] cats = Category.values();
             for (int i = 0; i < cats.length; i++) {
                 float cy = startY + i * stepY;
-                if (Render2D.isHovered(pmx, pmy, wx + 12f, cy, SIDEBAR_W - 24f, 32f)) {
+                if (Render2D.isHovered(pmx, pmy, wx + 10f, cy, SIDEBAR_W - 20f, 30f)) {
                     if (activeCategory != cats[i] || selectedModule instanceof VisualModules.GuiThemeSettings) {
                         catTransition = 0.25f;
                     }
@@ -726,8 +708,8 @@ public class ClickGuiScreen extends Screen {
                     return true;
                 }
             }
-            float themeY = wy + winH - 48f;
-            if (Render2D.isHovered(pmx, pmy, wx + 12f, themeY, SIDEBAR_W - 24f, 32f)) {
+            float themeY = wy + winH - 44f;
+            if (Render2D.isHovered(pmx, pmy, wx + 10f, themeY, SIDEBAR_W - 20f, 30f)) {
                 VisualModules.GuiThemeSettings themeMod = ModuleManager.get().getModule(VisualModules.GuiThemeSettings.class);
                 if (themeMod != null) {
                     if (activeCategory == Category.PROFILES) {
@@ -742,7 +724,7 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
 
-        boolean showInspector = activeCategory != Category.PROFILES && winW >= 700f;
+        boolean showInspector = activeCategory != Category.PROFILES && winW >= 680f;
         float inspW = showInspector ? INSPECTOR_W : 0f;
         float mainX = wx + SIDEBAR_W;
         float mainW = winW - SIDEBAR_W - inspW;
@@ -752,10 +734,9 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
 
-        // Search box + clear button
-        float searchW = Math.min(210f, Math.max(120f, mainW * 0.38f));
+        float searchW = Math.min(200f, Math.max(120f, mainW * 0.36f));
         float searchX = mainX + mainW - searchW - 16f;
-        float searchY = wy + 12f;
+        float searchY = wy + 11f;
         if (!searchQuery.isEmpty() && Render2D.isHovered(pmx, pmy, searchX + searchW - 24f, searchY + 4f, 20f, 20f)) {
             searchQuery = "";
             scrollOffset = 0f;
@@ -765,10 +746,10 @@ public class ClickGuiScreen extends Screen {
         }
         searchFocused = Render2D.isHovered(pmx, pmy, searchX, searchY, searchW, 28f);
 
-        float contentX = mainX + 16f;
-        float contentW = mainW - 32f;
-        float bodyY = wy + 52f + 14f;
-        float bodyH = winH - 52f - 28f;
+        float contentX = mainX + 14f;
+        float contentW = mainW - 28f;
+        float bodyY = wy + 50f + 12f;
+        float bodyH = winH - 50f - 24f;
 
         if (activeCategory == Category.PROFILES) {
             profileInputFocused = Render2D.isHovered(pmx, pmy, contentX + 10f, bodyY + 10f, contentW - 144f, 32f);
@@ -798,10 +779,10 @@ public class ClickGuiScreen extends Screen {
         }
 
         List<Module> list = getFilteredModules();
-        int cols = contentW > 450f ? 2 : 1;
-        float gap = 10f;
+        int cols = contentW >= 350f ? 2 : 1;
+        float gap = 8f;
         float cardW = (contentW - gap * (cols - 1)) / cols;
-        float cardH = 54f;
+        float cardH = 48f;
 
         for (int i = 0; i < list.size(); i++) {
             Module m = list.get(i);
@@ -812,9 +793,9 @@ public class ClickGuiScreen extends Screen {
             if (cy + cardH < bodyY - 6f || cy > bodyY + bodyH + 6f) continue;
 
             if (Render2D.isHovered(pmx, pmy, cx, cy, cardW, cardH)) {
-                float swW = 32f;
-                float swX = cx + cardW - swW - 12f;
-                boolean clickedSwitch = Render2D.isHovered(pmx, pmy, swX - 4f, cy + 10f, swW + 8f, 34f);
+                float swW = 26f;
+                float swX = cx + cardW - swW - 10f;
+                boolean clickedSwitch = Render2D.isHovered(pmx, pmy, swX - 4f, cy + 8f, swW + 8f, 32f);
                 if (button == 1 || clickedSwitch || m.getSettings().isEmpty()) {
                     m.toggle();
                     ModuleConfig.saveDefault();
@@ -835,24 +816,24 @@ public class ClickGuiScreen extends Screen {
         Module mod = selectedModule;
 
         if (!(mod instanceof VisualModules.GuiThemeSettings)) {
-            float pillW = 54f, pillH = 21f;
-            float pillX = x + w - pillW - 14f;
-            float pillY = y + 14f;
-            if (Render2D.isHovered(pmx, pmy, pillX, pillY, pillW, pillH)) {
+            float swW = 30f, swH = 15f;
+            float swX = x + w - swW - 14f;
+            float swY = y + 15f;
+            if (Render2D.isHovered(pmx, pmy, swX - 4f, swY - 4f, swW + 8f, swH + 8f)) {
                 mod.toggle();
                 ModuleConfig.saveDefault();
                 return;
             }
         }
 
-        float bodyTop = y + 62f;
+        float bodyTop = y + 60f;
         float bodyBot = y + h - 14f;
         float sy = bodyTop - settingsScroll;
 
         for (Setting<?> s : mod.getSettings()) {
             float itemH = (s instanceof Setting.BooleanSetting) ? 30f
                     : (s instanceof Setting.SliderSetting) ? 38f
-                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 6) ? 72f : 44f;
+                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 6) ? 68f : 44f;
             if (sy + itemH >= bodyTop - 4f && sy <= bodyBot + 4f) {
                 if (s instanceof Setting.BooleanSetting bs) {
                     if (Render2D.isHovered(pmx, pmy, x + 12f, sy, w - 24f, 26f)) {
@@ -883,14 +864,14 @@ public class ClickGuiScreen extends Screen {
                     }
                 } else if (s instanceof Setting.ColorSetting cs) {
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float swSz = 22f;
-                    float gapX = 11f;
+                    float swSz = 19f;
+                    float gapX = 12f;
                     for (int ci = 0; ci < palette.length; ci++) {
                         int c = palette[ci];
                         int colIdx = ci % 6;
                         int rowIdx = ci / 6;
                         float sx = x + 16f + colIdx * (swSz + gapX);
-                        float cy = sy + 18f + rowIdx * 26f;
+                        float cy = sy + 18f + rowIdx * 24f;
                         if (Render2D.isHovered(pmx, pmy, sx - 3f, cy - 3f, swSz + 6f, swSz + 6f)) {
                             cs.setValue(c);
                             ModuleConfig.saveDefault();
@@ -981,7 +962,7 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
 
-        boolean showInspector = activeCategory != Category.PROFILES && winW >= 700f;
+        boolean showInspector = activeCategory != Category.PROFILES && winW >= 680f;
         if (showInspector && pmx >= wx + winW - INSPECTOR_W) {
             targetSettingsScroll = Math.max(0f, Math.min(maxSettingsScroll, targetSettingsScroll - (float) verticalAmount * 34f));
             return true;
