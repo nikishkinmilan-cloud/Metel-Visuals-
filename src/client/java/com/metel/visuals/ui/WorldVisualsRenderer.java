@@ -1371,6 +1371,25 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    public static void renderArmOutline3D(PoseStack poseStack, boolean right, int color) {
+        Minecraft mc = Minecraft.getInstance();
+        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+        VertexConsumer vc = bufferSource.getBuffer(RenderTypes.debugQuads());
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+
+        // Tight 4x12x4 pixel arm cuboid outline in ModelPart arm space
+        float minX = right ? -0.195f : -0.070f;
+        float maxX = right ? 0.070f : 0.195f;
+        AABB armBox = new AABB(minX, -0.135, -0.135, maxX, 0.635, 0.135);
+        Matrix4f mat = poseStack.last().pose();
+        drawCube(mat, vc, (float) armBox.minX, (float) armBox.minY, (float) armBox.minZ,
+                (float) armBox.maxX, (float) armBox.maxY, (float) armBox.maxZ, r, g, b, 28);
+        drawWireBox(mat, vc, armBox, 0.006f, r, g, b, 245);
+        bufferSource.endBatch(RenderTypes.debugQuads());
+    }
+
     public static void renderHandHighlight3D(PoseStack poseStack, boolean right, int color) {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
@@ -1379,13 +1398,13 @@ public final class WorldVisualsRenderer {
         int g = (color >> 8) & 0xFF;
         int b = color & 0xFF;
 
-        float minX = right ? -0.22f : -0.20f;
-        float maxX = right ? 0.20f : 0.22f;
-        AABB handBox = new AABB(minX, -0.23, -0.24, maxX, 0.22, 0.22);
+        float minX = right ? -0.17f : -0.15f;
+        float maxX = right ? 0.15f : 0.17f;
+        AABB handBox = new AABB(minX, -0.17, -0.17, maxX, 0.17, 0.17);
         Matrix4f mat = poseStack.last().pose();
         drawCube(mat, vc, (float) handBox.minX, (float) handBox.minY, (float) handBox.minZ,
-                (float) handBox.maxX, (float) handBox.maxY, (float) handBox.maxZ, r, g, b, 34);
-        drawCornerBrackets(mat, vc, handBox, 0.009f, 0.28f, r, g, b, 235);
+                (float) handBox.maxX, (float) handBox.maxY, (float) handBox.maxZ, r, g, b, 28);
+        drawWireBox(mat, vc, handBox, 0.006f, r, g, b, 245);
         bufferSource.endBatch(RenderTypes.debugQuads());
     }
 

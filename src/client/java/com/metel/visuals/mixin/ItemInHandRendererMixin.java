@@ -11,6 +11,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +20,43 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
+    @Inject(method = "renderPlayerArm", at = @At("HEAD"))
+    private void metel$onRenderPlayerArmHead(PoseStack poseStack, SubmitNodeCollector nodeCollector, int packedLight,
+                                             float equippedProgress, float swingProgress, HumanoidArm arm, CallbackInfo ci) {
+        if (!MetelSecurity.isVerified()) {
+            return;
+        }
+        VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+        if (ch == null || !ch.isEnabled()) {
+            return;
+        }
+        boolean right = arm == HumanoidArm.RIGHT;
+        float ox = (right ? ch.rightX.getValue() : ch.leftX.getValue()).floatValue();
+        float oy = (right ? ch.rightY.getValue() : ch.leftY.getValue()).floatValue();
+        float sc = (right ? ch.rightScale.getValue() : ch.leftScale.getValue()).floatValue();
+        poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
+        poseStack.scale(sc, sc, sc);
+    }
+
+    @Inject(method = "renderPlayerArm", at = @At("TAIL"))
+    private void metel$onRenderPlayerArmTail(PoseStack poseStack, SubmitNodeCollector nodeCollector, int packedLight,
+                                             float equippedProgress, float swingProgress, HumanoidArm arm, CallbackInfo ci) {
+        if (!MetelSecurity.isVerified()) {
+            return;
+        }
+        VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+        if (ch == null || !ch.isEnabled() || !ch.outline.getValue()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        int handEdit = HudLayout.getActiveHandEdit();
+        boolean editingScreen = mc.screen instanceof ChatScreen || mc.screen instanceof ClickGuiScreen;
+        boolean right = arm == HumanoidArm.RIGHT;
+        if (handEdit != 0 && editingScreen && ((right && handEdit == 1) || (!right && handEdit == 2))) {
+            WorldVisualsRenderer.renderArmOutline3D(poseStack, right, ch.color.getValue());
+        }
+    }
+
     @Inject(method = "applyItemArmTransform", at = @At("TAIL"))
     private void metel$onApplyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress, CallbackInfo ci) {
         if (!MetelSecurity.isVerified()) {
