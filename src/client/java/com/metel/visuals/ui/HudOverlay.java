@@ -613,37 +613,19 @@ public final class HudOverlay {
             }
         }
 
-        // Interactive Hand Corner-Bracket Highlight directly around the hand
+        // Hand edit status pill (actual 3D highlight is rendered directly on the 3D hand in ItemInHandRendererMixin)
         int handEdit = HudLayout.getActiveHandEdit();
         if (handEdit != 0 && (mc.screen instanceof ChatScreen || editingHud)) {
             VisualModules.CustomHand ch = mm.getModule(VisualModules.CustomHand.class);
-            if (ch == null || ch.outline.getValue()) {
-                boolean isRight = handEdit == 1;
-                double ox = ch != null ? (isRight ? ch.rightX.getValue() : ch.leftX.getValue()) : 0.0;
-                double oy = ch != null ? (isRight ? ch.rightY.getValue() : ch.leftY.getValue()) : 0.0;
-                double sc = ch != null ? (isRight ? ch.rightScale.getValue() : ch.leftScale.getValue()) : 1.0;
-
-                float bw = (float) (72f * sc);
-                float bh = (float) (72f * sc);
-                float bx = (isRight ? sw * 0.74f : sw * 0.26f) + (float) (ox * sw * 0.30f) - bw * 0.5f;
-                float by = sh * 0.77f - (float) (oy * sh * 0.30f) - bh * 0.5f;
-                float arm = 12f;
-                int bc = accent;
-                // Sleek corner brackets around the actual hand
-                Render2D.fillRoundedRect(g, bx, by, arm, 2f, 1f, bc);
-                Render2D.fillRoundedRect(g, bx, by, 2f, arm, 1f, bc);
-                Render2D.fillRoundedRect(g, bx + bw - arm, by, arm, 2f, 1f, bc);
-                Render2D.fillRoundedRect(g, bx + bw - 2f, by, 2f, arm, 1f, bc);
-                Render2D.fillRoundedRect(g, bx, by + bh - 2f, arm, 2f, 1f, bc);
-                Render2D.fillRoundedRect(g, bx, by + bh - arm, 2f, arm, 1f, bc);
-                Render2D.fillRoundedRect(g, bx + bw - arm, by + bh - 2f, arm, 2f, 1f, bc);
-                Render2D.fillRoundedRect(g, bx + bw - 2f, by + bh - arm, 2f, arm, 1f, bc);
-
-                String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " %.2fx", sc);
-                float lw = font.getWidth(lbl, 8.5f) + 12f;
-                Render2D.fillRoundedRect(g, bx + bw * 0.5f - lw * 0.5f, by - 18f, lw, 14f, 7f, 0xCC0A0B12);
-                font.drawCenteredString(g, lbl, bx + bw * 0.5f, by - 14.5f, 8.5f, 0xFFF8FAFC);
-            }
+            boolean isRight = handEdit == 1;
+            double sc = ch != null ? (isRight ? ch.rightScale.getValue() : ch.leftScale.getValue()) : 1.0;
+            String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " • %.2fx • Перетащите", sc);
+            float lw = font.getWidth(lbl, 8.5f) + 16f;
+            float px = sw * 0.5f - lw * 0.5f;
+            float py = sh - 52f;
+            Render2D.fillRoundedRect(g, px, py, lw, 15f, 7.5f, 0xD80A0B12);
+            Render2D.drawRoundedOutline(g, px, py, lw, 15f, 7.5f, 1f, Render2D.withAlpha(accent, 145));
+            font.drawCenteredString(g, lbl, sw * 0.5f, py + 4f, 8.5f, 0xFFF8FAFC);
         }
     }
 

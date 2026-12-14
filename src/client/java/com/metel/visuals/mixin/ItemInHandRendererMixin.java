@@ -3,8 +3,13 @@ package com.metel.visuals.mixin;
 import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.impl.VisualModules;
 import com.metel.visuals.security.MetelSecurity;
+import com.metel.visuals.ui.ClickGuiScreen;
+import com.metel.visuals.ui.HudLayout;
+import com.metel.visuals.ui.WorldVisualsRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +34,16 @@ public class ItemInHandRendererMixin {
         float sc = (right ? ch.rightScale.getValue() : ch.leftScale.getValue()).floatValue();
         poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
         poseStack.scale(sc, sc, sc);
+
+        Minecraft mc = Minecraft.getInstance();
+        int handEdit = HudLayout.getActiveHandEdit();
+        boolean editingScreen = mc.screen instanceof ChatScreen || mc.screen instanceof ClickGuiScreen;
+        if (handEdit != 0 && editingScreen && ch.outline.getValue()) {
+            boolean matches = (right && handEdit == 1) || (!right && handEdit == 2);
+            if (matches) {
+                WorldVisualsRenderer.renderHandHighlight3D(poseStack, right, ch.color.getValue());
+            }
+        }
     }
 
     @Inject(method = "applyItemArmAttackTransform", at = @At("HEAD"), cancellable = true)

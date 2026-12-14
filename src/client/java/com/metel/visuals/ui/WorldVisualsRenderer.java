@@ -1371,6 +1371,24 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    public static void renderHandHighlight3D(PoseStack poseStack, boolean right, int color) {
+        Minecraft mc = Minecraft.getInstance();
+        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+        VertexConsumer vc = bufferSource.getBuffer(RenderTypes.debugQuads());
+        int r = (color >> 16) & 0xFF;
+        int g = (color >> 8) & 0xFF;
+        int b = color & 0xFF;
+
+        float minX = right ? -0.22f : -0.20f;
+        float maxX = right ? 0.20f : 0.22f;
+        AABB handBox = new AABB(minX, -0.23, -0.24, maxX, 0.22, 0.22);
+        Matrix4f mat = poseStack.last().pose();
+        drawCube(mat, vc, (float) handBox.minX, (float) handBox.minY, (float) handBox.minZ,
+                (float) handBox.maxX, (float) handBox.maxY, (float) handBox.maxZ, r, g, b, 34);
+        drawCornerBrackets(mat, vc, handBox, 0.009f, 0.28f, r, g, b, 235);
+        bufferSource.endBatch(RenderTypes.debugQuads());
+    }
+
     private static void drawCornerBrackets(Matrix4f mat, VertexConsumer vc, AABB box, float t, float lenFrac,
                                            int r, int g, int b, int a) {
         float x1 = (float) box.minX, y1 = (float) box.minY, z1 = (float) box.minZ;
