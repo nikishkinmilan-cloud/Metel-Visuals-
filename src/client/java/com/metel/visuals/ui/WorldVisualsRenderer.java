@@ -772,11 +772,16 @@ public final class WorldVisualsRenderer {
 
         int col = trails.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        int col2 = trails.secondColor.getValue();
+        int r2 = (col2 >> 16) & 0xFF, g2 = (col2 >> 8) & 0xFF, b2 = col2 & 0xFF;
+
         float height = trails.size.getValue().floatValue();
-        int maxA = Math.round(trails.glow.getValue().floatValue() * 2.1f);
+        int maxA = Math.round(trails.glow.getValue().floatValue() * 2.15f);
         String mode = trails.style.getValue();
-        boolean drawRibbon = !"Частицы".equals(mode);
+        boolean drawRibbon = !"Частицы".equals(mode) && !"Снежинки".equals(mode);
         boolean drawParticles = !"Лента".equals(mode);
+        boolean neon = "Неон".equals(mode);
+        boolean snowMode = "Снежинки".equals(mode);
         double nowMs = System.currentTimeMillis() * 0.004;
 
         if (drawRibbon) {
@@ -784,35 +789,50 @@ public final class WorldVisualsRenderer {
             for (int i = 0; i < TRAIL.size() - 1; i++) {
                 float t1 = (float) i / TRAIL.size();
                 float t2 = (float) (i + 1) / TRAIL.size();
+                float s1 = t1 * t1 * (3f - 2f * t1);
+                float s2 = t2 * t2 * (3f - 2f * t2);
                 Vec3 p1 = TRAIL.get(i).pos;
                 Vec3 p2 = TRAIL.get(i + 1).pos;
-                int a1 = Math.round(maxA * t1 * t1);
-                int a2 = Math.round(maxA * t2 * t2);
+                int a1 = Math.round(maxA * s1);
+                int a2 = Math.round(maxA * s2);
                 vc.addVertex(mat, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a1);
-                vc.addVertex(mat, (float) p1.x, (float) p1.y + height * t1, (float) p1.z).setColor(235, 249, 255, a1);
-                vc.addVertex(mat, (float) p2.x, (float) p2.y + height * t2, (float) p2.z).setColor(235, 249, 255, a2);
+                vc.addVertex(mat, (float) p1.x, (float) p1.y + height * s1, (float) p1.z).setColor(r2, g2, b2, a1);
+                vc.addVertex(mat, (float) p2.x, (float) p2.y + height * s2, (float) p2.z).setColor(r2, g2, b2, a2);
                 vc.addVertex(mat, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a2);
 
+                if (neon) {
+                    int na1 = Math.round(a1 * 0.35f);
+                    int na2 = Math.round(a2 * 0.35f);
+                    float pad1 = height * 0.25f * s1;
+                    float pad2 = height * 0.25f * s2;
+                    vc.addVertex(mat, (float) p1.x, (float) p1.y - pad1, (float) p1.z).setColor(r, g, b, 0);
+                    vc.addVertex(mat, (float) p1.x, (float) p1.y + height * s1 + pad1, (float) p1.z).setColor(r2, g2, b2, na1);
+                    vc.addVertex(mat, (float) p2.x, (float) p2.y + height * s2 + pad2, (float) p2.z).setColor(r2, g2, b2, na2);
+                    vc.addVertex(mat, (float) p2.x, (float) p2.y - pad2, (float) p2.z).setColor(r, g, b, 0);
+                }
             }
         }
         if (drawParticles) {
             VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
             for (int i = 0; i < TRAIL.size() - 1; i += 2) {
                 float t1 = (float) i / TRAIL.size();
+                float s1 = t1 * t1 * (3f - 2f * t1);
                 Vec3 p1 = TRAIL.get(i).pos;
-                int a1 = Math.round(maxA * t1 * t1);
-                float ps = 0.16f * (0.35f + t1 * 0.85f);
-                float offY = (float) Math.sin(i * 1.3 + nowMs) * 0.16f + height * 0.42f * t1;
-                drawBillboard(mat, glowVc, cam, (float) p1.x, (float) p1.y + offY, (float) p1.z, ps * 1.6f, r, g, b, Math.min(200, a1));
+                int a1 = Math.round(maxA * s1);
+                float ps = 0.16f * (0.35f + s1 * 0.85f);
+                float offY = (float) Math.sin(i * 1.3 + nowMs) * 0.14f + height * 0.45f * s1;
+                drawBillboard(mat, glowVc, cam, (float) p1.x, (float) p1.y + offY, (float) p1.z, ps * 1.65f, r, g, b, Math.min(200, a1));
             }
-            VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
+            Identifier pTex = snowMode ? TEX_SNOW : (neon ? TEX_SPARKLE : TEX_STAR);
+            VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(pTex));
             for (int i = 0; i < TRAIL.size() - 1; i += 2) {
                 float t1 = (float) i / TRAIL.size();
+                float s1 = t1 * t1 * (3f - 2f * t1);
                 Vec3 p1 = TRAIL.get(i).pos;
-                int a1 = Math.round(maxA * t1 * t1);
-                float ps = 0.16f * (0.35f + t1 * 0.85f);
-                float offY = (float) Math.sin(i * 1.3 + nowMs) * 0.16f + height * 0.42f * t1;
-                drawBillboard(mat, starVc, cam, (float) p1.x, (float) p1.y + offY, (float) p1.z, ps, 240, 249, 255, Math.min(255, a1));
+                int a1 = Math.round(maxA * s1);
+                float ps = (snowMode ? 0.20f : 0.16f) * (0.35f + s1 * 0.85f);
+                float offY = (float) Math.sin(i * 1.3 + nowMs) * 0.14f + height * 0.45f * s1;
+                drawBillboard(mat, starVc, cam, (float) p1.x, (float) p1.y + offY, (float) p1.z, ps, r2, g2, b2, Math.min(255, a1));
             }
         }
     }

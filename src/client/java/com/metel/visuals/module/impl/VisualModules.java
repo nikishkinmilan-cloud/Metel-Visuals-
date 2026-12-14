@@ -120,19 +120,22 @@ public final class VisualModules {
 
     public static final class Trails extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Режим", "Лента, частицы или всё вместе", "Лента + Частицы", "Лента + Частицы", "Лента", "Частицы")
+                new Setting.ModeSetting("Режим", "Стиль шлейфа за игроком", "Лента + Частицы", "Лента + Частицы", "Лента", "Частицы", "Неон", "Снежинки")
         );
         public final Setting.SliderSetting length = addSetting(
-                new Setting.SliderSetting("Длина", "Количество точек шлейфа", 32.0, 10.0, 80.0, 2.0)
+                new Setting.SliderSetting("Длина", "Количество точек шлейфа", 36.0, 10.0, 80.0, 2.0)
         );
         public final Setting.SliderSetting size = addSetting(
-                new Setting.SliderSetting("Размер", "Высота и толщина следа", 0.55, 0.2, 1.5, 0.05)
+                new Setting.SliderSetting("Размер", "Высота и толщина следа", 0.58, 0.2, 1.5, 0.05)
         );
         public final Setting.SliderSetting glow = addSetting(
-                new Setting.SliderSetting("Свечение", "Сила свечения (%)", 75.0, 20.0, 100.0, 5.0)
+                new Setting.SliderSetting("Свечение", "Сила свечения (%)", 78.0, 20.0, 100.0, 5.0)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет следа за игроком", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Основной цвет шлейфа", 0xFF38BDF8)
+        );
+        public final Setting.ColorSetting secondColor = addSetting(
+                new Setting.ColorSetting("Градиент", "Второй цвет шлейфа", 0xFFE0F2FE)
         );
 
         public Trails() {
