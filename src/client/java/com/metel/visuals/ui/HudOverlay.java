@@ -192,23 +192,59 @@ public final class HudOverlay {
             }
         }
 
-        // Ring Crosshair
+        // Custom Crosshair
         VisualModules.RingCrosshair rc = mm.getModule(VisualModules.RingCrosshair.class);
         if (rc != null && rc.isEnabled() && mc.screen == null) {
             float cx = sw * 0.5f;
             float cy = sh * 0.5f;
             float r = rc.radius.getValue().floatValue();
+            float thick = rc.thickness.getValue().floatValue();
+            float gap = rc.gap.getValue().floatValue();
+            boolean showCd = rc.cooldown.getValue();
             float cd = mc.player.getAttackStrengthScale(0f);
-            int segs = 24;
-            int activeSegs = Math.round(segs * cd);
-            for (int i = 0; i < segs; i++) {
-                double ang = (Math.PI * 2.0 * i) / segs - Math.PI * 0.5;
-                float px = cx + (float) Math.cos(ang) * r;
-                float py = cy + (float) Math.sin(ang) * r;
-                int dotCol = i < activeSegs ? accent : 0x601E293B;
-                Render2D.drawCircle(g, px, py, 1.1f, dotCol);
+            int cCol = rc.color.getValue();
+            boolean onTarget = mc.crosshairPickEntity != null;
+            int activeCol = onTarget ? 0xFFF8FAFC : cCol;
+            String style = rc.style.getValue();
+
+            if ("Крестик".equals(style) || "Динамический".equals(style)) {
+                float dynGap = "Динамический".equals(style) ? gap + (1f - cd) * 4.5f : gap;
+                float len = Math.max(2f, r * 0.72f);
+                Render2D.fillRoundedRect(g, cx - dynGap - len, cy - thick * 0.5f, len, thick, 0.5f, activeCol);
+                Render2D.fillRoundedRect(g, cx + dynGap, cy - thick * 0.5f, len, thick, 0.5f, activeCol);
+                Render2D.fillRoundedRect(g, cx - thick * 0.5f, cy - dynGap - len, thick, len, 0.5f, activeCol);
+                Render2D.fillRoundedRect(g, cx - thick * 0.5f, cy + dynGap, thick, len, 0.5f, activeCol);
+                Render2D.drawCircle(g, cx, cy, Math.max(0.9f, thick * 0.75f), 0xFFF8FAFC);
+                if (showCd && cd < 0.99f) {
+                    float barW = (dynGap + len) * 1.4f;
+                    Render2D.fillRoundedRect(g, cx - barW * 0.5f, cy + dynGap + len + 4f, barW, 2f, 1f, 0x551E293B);
+                    Render2D.fillRoundedRect(g, cx - barW * 0.5f, cy + dynGap + len + 4f, barW * cd, 2f, 1f, cCol);
+                }
+            } else if ("Точка".equals(style)) {
+                Render2D.drawCircle(g, cx, cy, Math.max(1.5f, thick * 1.15f), activeCol);
+                if (showCd && cd < 0.99f) {
+                    int segs = 20;
+                    int activeSegs = Math.round(segs * cd);
+                    for (int i = 0; i < segs; i++) {
+                        double ang = (Math.PI * 2.0 * i) / segs - Math.PI * 0.5;
+                        float px = cx + (float) Math.cos(ang) * (r * 0.85f);
+                        float py = cy + (float) Math.sin(ang) * (r * 0.85f);
+                        Render2D.drawCircle(g, px, py, 0.9f, i < activeSegs ? cCol : 0x501E293B);
+                    }
+                }
+            } else {
+                int segs = 28;
+                int activeSegs = showCd ? Math.round(segs * cd) : segs;
+                float dotR = Math.max(0.85f, thick * 0.72f);
+                for (int i = 0; i < segs; i++) {
+                    double ang = (Math.PI * 2.0 * i) / segs - Math.PI * 0.5;
+                    float px = cx + (float) Math.cos(ang) * r;
+                    float py = cy + (float) Math.sin(ang) * r;
+                    int dotCol = i < activeSegs ? activeCol : 0x601E293B;
+                    Render2D.drawCircle(g, px, py, dotR, dotCol);
+                }
+                Render2D.drawCircle(g, cx, cy, Math.max(1.1f, thick * 0.9f), 0xFFF8FAFC);
             }
-            Render2D.drawCircle(g, cx, cy, 1.3f, 0xFFF8FAFC);
         }
 
         // Target HUD (Obsidian Glass Card with Armor + Smooth HP Bar + Hurt Flash)

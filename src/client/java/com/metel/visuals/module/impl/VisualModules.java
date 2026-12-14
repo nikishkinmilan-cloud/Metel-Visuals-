@@ -640,8 +640,23 @@ public final class VisualModules {
     }
 
     public static final class RingCrosshair extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Форма прицела", "Кольцо", "Кольцо", "Крестик", "Динамический", "Точка")
+        );
         public final Setting.SliderSetting radius = addSetting(
-                new Setting.SliderSetting("Размер", "Радиус кольца прицела", 6.5, 4.0, 12.0, 0.5)
+                new Setting.SliderSetting("Размер", "Размер прицела", 6.5, 3.5, 14.0, 0.5)
+        );
+        public final Setting.SliderSetting thickness = addSetting(
+                new Setting.SliderSetting("Толщина", "Толщина линий или точек", 1.4, 1.0, 3.0, 0.2)
+        );
+        public final Setting.SliderSetting gap = addSetting(
+                new Setting.SliderSetting("Отступ", "Отступ от центра", 2.5, 1.0, 7.0, 0.5)
+        );
+        public final Setting.BooleanSetting cooldown = addSetting(
+                new Setting.BooleanSetting("Кулдаун", "Индикатор перезарядки удара", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет прицела", 0xFF38BDF8)
         );
 
         public RingCrosshair() {
