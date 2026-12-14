@@ -127,6 +127,17 @@ public class ItemInHandRendererMixin {
             poseStack.mulPose(Axis.XP.rotationDegrees(-48.0f * sin * ang));
             poseStack.mulPose(Axis.ZP.rotationDegrees(dir * (-18.0f * sin * ang)));
             ci.cancel();
+        } else if ("Откидывание".equals(style)) {
+            poseStack.translate(dir * (-0.18f * sqrtSin), 0.14f * sin, -0.22f * sqrtSin);
+            poseStack.mulPose(Axis.YP.rotationDegrees(dir * (52.0f - sqrtSin * 42.0f * ang)));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-70.0f * sqrtSin * ang));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(dir * (14.0f * sin * ang)));
+            ci.cancel();
+        } else if ("Импульс".equals(style)) {
+            poseStack.translate(dir * (-0.06f * sin), 0.04f * sin, -0.26f * sqrtSin);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-32.0f * sqrtSin * ang));
+            poseStack.mulPose(Axis.YP.rotationDegrees(dir * (-16.0f * sin * ang)));
+            ci.cancel();
         } else if ("Вращение".equals(style)) {
             poseStack.translate(0.0f, 0.06f * sin, -0.12f * sin);
             poseStack.mulPose(Axis.XP.rotationDegrees(-p * 360.0f * ang));

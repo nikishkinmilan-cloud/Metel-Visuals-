@@ -88,7 +88,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Метеоры", "Падающие звёзды и звездопад в небе", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Оттенок неба и тумана", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Оттенок неба и тумана", 0xFF38BDF8)
         );
 
         public WorldCustomizer() {
@@ -110,7 +110,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Размер", "Масштаб частиц", 1.0, 0.4, 2.0, 0.1)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет частиц мира", 0xFFA855F7)
+                new Setting.ColorSetting("Цвет", "Цвет частиц мира", 0xFF7DD3FC)
         );
 
         public WorldParticles() {
@@ -148,7 +148,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Обводка", "Подсветка при редактировании", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет подсветки рук", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет подсветки рук", 0xFF38BDF8)
         );
         public final Setting.SliderSetting rightScale = addSetting(
                 new Setting.SliderSetting("Размер прав.", "Масштаб правой руки", 1.0, 0.4, 1.8, 0.05)
@@ -194,7 +194,7 @@ public final class VisualModules {
 
     public static final class Animations extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Стиль удара", "Анимация взмаха", "1.7", "Обычный", "1.7", "Плавный", "Вращение")
+                new Setting.ModeSetting("Стиль удара", "Анимация взмаха", "1.7", "Обычный", "1.7", "Плавный", "Откидывание", "Импульс", "Вращение")
         );
         public final Setting.SliderSetting speed = addSetting(
                 new Setting.SliderSetting("Скорость", "Скорость анимации", 1.0, 0.4, 2.0, 0.05)
@@ -220,7 +220,7 @@ public final class VisualModules {
 
     public static final class BodyGlow extends Module {
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет ауры игроков", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет ауры игроков", 0xFF38BDF8)
         );
         public final Setting.SliderSetting intensity = addSetting(
                 new Setting.SliderSetting("Интенсивность", "Яркость свечения (%)", 55.0, 15.0, 100.0, 5.0)
@@ -270,7 +270,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Длительность", "Время волны (с)", 0.55, 0.25, 1.5, 0.05)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет волны при попадании", 0xFFA855F7)
+                new Setting.ColorSetting("Цвет", "Цвет волны при попадании", 0xFF7DD3FC)
         );
 
         public HitBubbles() {
@@ -292,7 +292,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Только игроки", "Скрывать хитбоксы мобов", false)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет хитбоксов", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет хитбоксов", 0xFF38BDF8)
         );
 
         public EntityHitboxes() {
@@ -308,7 +308,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Обводка", "Угловая рамка блока", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет подсветки блока", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет подсветки блока", 0xFF38BDF8)
         );
 
         public BlockHighlight() {
@@ -383,7 +383,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Дистанция", "Макс. дальность (блоки)", 64.0, 16.0, 128.0, 8.0)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет линий к целям", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет линий к целям", 0xFF38BDF8)
         );
 
         public TracerLines() {
@@ -396,7 +396,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Прозрачность", "Плотность виньетки прицела (%)", 55.0, 15.0, 100.0, 5.0)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет подсветки прицела лука", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет подсветки прицела лука", 0xFF38BDF8)
         );
 
         public ScopeOverlay() {
@@ -432,7 +432,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("3D-частицы", "Объёмный рендер частиц", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет частиц при попадании", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет частиц при попадании", 0xFF38BDF8)
         );
 
         public HitParticles() {
@@ -457,7 +457,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Частицы", "Дополнительные искры", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет эффекта убийства", 0xFFA855F7)
+                new Setting.ColorSetting("Цвет", "Цвет эффекта убийства", 0xFF7DD3FC)
         );
 
         public KillEffect() {
@@ -533,7 +533,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Сброс при промахе", "Обнулять серию при промахе", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет счётчика серии", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет счётчика серии", 0xFF38BDF8)
         );
 
         public HitCounter() {
@@ -796,7 +796,7 @@ public final class VisualModules {
                 new Setting.BooleanSetting("Стрелы", "Траектория полёта стрелы", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет линии траектории", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет линии траектории", 0xFF38BDF8)
         );
 
         public Predictions() {
@@ -856,7 +856,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Радиус", "Размер ангельского нимба", 0.42, 0.25, 0.70, 0.02)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет свечения нимба", 0xFFA855F7)
+                new Setting.ColorSetting("Цвет", "Цвет свечения нимба", 0xFF7DD3FC)
         );
 
         public Nimb() {
@@ -907,7 +907,7 @@ public final class VisualModules {
 
     public static final class Backpacks extends Module {
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет 3D-кристалла за спиной", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет 3D-кристалла за спиной", 0xFF38BDF8)
         );
 
         public Backpacks() {
@@ -930,7 +930,7 @@ public final class VisualModules {
 
     public static final class Capes extends Module {
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет энергетического плаща", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет энергетического плаща", 0xFF38BDF8)
         );
 
         public Capes() {
