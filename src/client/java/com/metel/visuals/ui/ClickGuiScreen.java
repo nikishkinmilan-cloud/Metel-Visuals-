@@ -183,11 +183,14 @@ public class ClickGuiScreen extends Screen {
             boolean active = cat == activeCategory;
             boolean hov = Render2D.isHovered(pmx, pmy, tabX - 4f, tabY - 5f, tw + 8f, 21f);
 
+            if (active) {
+                Render2D.fillRoundedRect(g, tabX - 7f, tabY - 4f, tw + 14f, 21f, 10.5f, Render2D.withAlpha(accent, 36));
+                Render2D.drawRoundedOutline(g, tabX - 7f, tabY - 4f, tw + 14f, 21f, 10.5f, 1f, Render2D.withAlpha(accent, 95));
+            } else if (hov) {
+                Render2D.fillRoundedRect(g, tabX - 7f, tabY - 4f, tw + 14f, 21f, 10.5f, 0x10FFFFFF);
+            }
             int col = active ? 0xFFF8FAFC : (hov ? 0xFFCBD5E1 : 0xFF64748B);
             font.drawString(g, label, tabX, tabY, 12.5f, col);
-            if (active) {
-                Render2D.fillRoundedRect(g, tabX, tabY + 16.5f, tw, 1.5f, 1f, accent);
-            }
             tabX += tw + 8f;
             if (i < cats.length - 1) {
                 font.drawRegular(g, "/", tabX, tabY, 12f, 0xFF334155);
@@ -292,6 +295,9 @@ public class ClickGuiScreen extends Screen {
 
             Render2D.fillRoundedRect(g, cx, cy, cardW, cardH, 8f, cardBg);
             Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 8f, 1f, borderCol);
+            if (m.isEnabled()) {
+                Render2D.fillRoundedRect(g, cx + 3.5f, cy + 9f, 2.5f, cardH - 18f, 1.25f, accent);
+            }
 
             int titleCol = m.isEnabled() ? 0xFFF8FAFC : (hovered ? 0xFFCBD5E1 : 0xFF7B879B);
             String title = font.trimToWidth(m.getName(), cardW - 88f, 12.5f);

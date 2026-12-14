@@ -897,47 +897,75 @@ public final class WorldVisualsRenderer {
         double sinY = Math.sin(yawRad);
         double flap = Math.sin(System.currentTimeMillis() * 0.0045 * flapSpd);
 
-        double baseX = mc.player.getX() - sinY * 0.17;
-        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.68;
-        double baseZ = mc.player.getZ() + cosY * 0.17;
+        double baseX = mc.player.getX() - sinY * 0.16;
+        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.70;
+        double baseZ = mc.player.getZ() + cosY * 0.16;
 
-        int feathers = "Паук".equals(style) ? 6 : 12;
+        boolean isSpider = "Паук".equals(style);
+        boolean isDragon = "Дракон".equals(style);
+        int archSegs = 8;
+        int feathers = isSpider ? 6 : 14;
+
         for (int side = -1; side <= 1; side += 2) {
-            double sX = side * 0.06 * sc, sY = 0.08 * sc, sZ = 0.0;
-            double eX = side * 0.40 * sc, eY = (0.30 + flap * 0.10) * sc, eZ = -(0.24 + Math.abs(flap) * 0.08) * sc;
-            double tX = side * 0.96 * sc, tY = (0.46 + flap * 0.24) * sc, tZ = -(0.46 + Math.abs(flap) * 0.14) * sc;
+            // Smooth quadratic Bezier wing arch: shoulder -> high wrist -> swept-back tip
+            double p0x = side * 0.05 * sc, p0y = 0.04 * sc, p0z = 0.0;
+            double p1x = side * 0.46 * sc, p1y = (0.44 + flap * 0.14) * sc, p1z = -(0.22 + Math.abs(flap) * 0.08) * sc;
+            double p2x = side * 1.12 * sc, p2y = (0.56 + flap * 0.28) * sc, p2z = -(0.54 + Math.abs(flap) * 0.16) * sc;
 
-            // 3D cylindrical wing bones
-            float wx0 = (float) (baseX + sX * cosY - sZ * sinY), wy0 = (float) (baseY + sY), wz0 = (float) (baseZ + sX * sinY + sZ * cosY);
-            float wx1 = (float) (baseX + eX * cosY - eZ * sinY), wy1 = (float) (baseY + eY), wz1 = (float) (baseZ + eX * sinY + eZ * cosY);
-            float wx2 = (float) (baseX + tX * cosY - tZ * sinY), wy2 = (float) (baseY + tY), wz2 = (float) (baseZ + tX * sinY + tZ * cosY);
-            drawCylinderTube3D(mat, vc, wx0, wy0, wz0, wx1, wy1, wz1, 0.042f * sc, 0.036f * sc, 8, 245, 250, 255, 240, true);
-            drawCylinderTube3D(mat, vc, wx1, wy1, wz1, wx2, wy2, wz2, 0.036f * sc, 0.018f * sc, 8, r, g, b, 235, true);
+            // Curved 3D wing bone
+            double prevX = p0x, prevY = p0y, prevZ = p0z;
+            for (int s = 1; s <= archSegs; s++) {
+                double t = (double) s / archSegs;
+                double omt = 1.0 - t;
+                double ax = omt * omt * p0x + 2 * omt * t * p1x + t * t * p2x;
+                double ay = omt * omt * p0y + 2 * omt * t * p1y + t * t * p2y;
+                double az = omt * omt * p0z + 2 * omt * t * p1z + t * t * p2z;
+                float wx1 = (float) (baseX + prevX * cosY - prevZ * sinY), wy1 = (float) (baseY + prevY), wz1 = (float) (baseZ + prevX * sinY + prevZ * cosY);
+                float wx2 = (float) (baseX + ax * cosY - az * sinY), wy2 = (float) (baseY + ay), wz2 = (float) (baseZ + ax * sinY + az * cosY);
+                float r1 = (float) ((0.044 - (t - 1.0 / archSegs) * 0.026) * sc);
+                float r2 = (float) ((0.044 - t * 0.026) * sc);
+                drawCylinderTube3D(mat, vc, wx1, wy1, wz1, wx2, wy2, wz2, r1, r2, 8, 240, 248, 255, 240, true);
+                prevX = ax; prevY = ay; prevZ = az;
+            }
 
-            // 12 primary 3D diamond-profile feathers + inner covert layer
+            // Layered 3D feathers fanning outward & swept back
             for (int f = 0; f < feathers; f++) {
-                float frac = f / (float) Math.max(1, feathers - 1);
-                double ax = (frac < 0.45f) ? (sX + (eX - sX) * (frac / 0.45)) : (eX + (tX - eX) * ((frac - 0.45) / 0.55));
-                double ay = (frac < 0.45f) ? (sY + (eY - sY) * (frac / 0.45)) : (eY + (tY - eY) * ((frac - 0.45) / 0.55));
-                double az = (frac < 0.45f) ? (sZ + (eZ - sZ) * (frac / 0.45)) : (eZ + (tZ - eZ) * ((frac - 0.45) / 0.55));
+                double frac = (double) f / Math.max(1, feathers - 1);
+                double omt = 1.0 - frac;
+                double ax = omt * omt * p0x + 2 * omt * frac * p1x + frac * frac * p2x;
+                double ay = omt * omt * p0y + 2 * omt * frac * p1y + frac * frac * p2y;
+                double az = omt * omt * p0z + 2 * omt * frac * p1z + frac * frac * p2z;
 
-                double fLen = ("Дракон".equals(style) ? (0.50 + Math.sin(frac * 2.5) * 0.35)
-                        : ("Паук".equals(style) ? (0.48 + frac * 0.35) : (0.46 + (1.0 - Math.abs(frac - 0.35)) * 0.38))) * sc;
-                double fx = ax + side * (0.20 + frac * 0.25) * fLen;
-                double fy = ay - fLen * (0.78 + frac * 0.15);
-                double fz = az - (0.16 + frac * 0.14) * sc;
-                double thick = ("Сияние".equals(style) ? 0.048 : 0.036) * (1.0 - frac * 0.22) * sc;
+                double fLen = (isDragon ? (0.58 + Math.sin(frac * 2.6) * 0.38)
+                        : (isSpider ? (0.52 + frac * 0.35) : (0.52 + Math.sin(frac * Math.PI * 0.85) * 0.44))) * sc;
+                // Fan outward & sweep backward like real avian flight feathers
+                double outSpread = (0.14 + frac * 0.48) * fLen;
+                double drop = (0.72 - frac * 0.24) * fLen;
+                double sweepBack = (0.20 + frac * 0.26) * sc;
+                double fx = ax + side * outSpread;
+                double fy = ay - drop;
+                double fz = az - sweepBack;
+                double thick = ("Сияние".equals(style) ? 0.072 : 0.062) * (1.0 - frac * 0.28) * sc;
 
-                int cr = Math.round(235 + (r - 235) * frac);
-                int cg = Math.round(245 + (g - 245) * frac);
-                int cb = Math.round(255 + (b - 255) * frac);
-                drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY, ax, ay, az, fx, fy, fz, thick, cr, cg, cb, Math.round(225 - frac * 30));
+                int cr = Math.round(235 + (r - 235) * (float) frac);
+                int cg = Math.round(245 + (g - 245) * (float) frac);
+                int cb = Math.round(255 + (b - 255) * (float) frac);
+                // Tier 1: Primary 3D diamond-profile flight feather
+                drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY, ax, ay, az, fx, fy, fz, thick, cr, cg, cb, Math.round(232 - (float) frac * 25));
 
-                if (f % 2 == 0) {
+                // Tier 2: Secondary covert feather layer for lush 3D volume
+                if (!isSpider && f < feathers - 2) {
                     drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
-                            ax, ay, az - 0.02 * sc,
-                            ax + (fx - ax) * 0.55, ay + (fy - ay) * 0.55, az + (fz - az) * 0.55 - 0.025 * sc,
-                            thick * 0.85, 245, 250, 255, 230);
+                            ax, ay + 0.01 * sc, az - 0.025 * sc,
+                            ax + (fx - ax) * 0.58, ay + (fy - ay) * 0.56, az + (fz - az) * 0.58 - 0.03 * sc,
+                            thick * 0.92, 245, 250, 255, 238);
+                }
+                // Tier 3: Shoulder tertials
+                if (!isSpider && f < 5) {
+                    drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                            ax, ay + 0.015 * sc, az - 0.045 * sc,
+                            ax + (fx - ax) * 0.34, ay + (fy - ay) * 0.32, az + (fz - az) * 0.34 - 0.05 * sc,
+                            thick * 0.85, r, g, b, 225);
                 }
             }
         }
