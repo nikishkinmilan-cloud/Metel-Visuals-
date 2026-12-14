@@ -24,9 +24,9 @@ public class ItemInHandRendererMixin {
             return;
         }
         boolean right = arm == HumanoidArm.RIGHT;
-        float ox = (float) (right ? ch.rightX.getValue() : ch.leftX.getValue());
-        float oy = (float) (right ? ch.rightY.getValue() : ch.leftY.getValue());
-        float sc = (float) (right ? ch.rightScale.getValue() : ch.leftScale.getValue());
+        float ox = (right ? ch.rightX.getValue() : ch.leftX.getValue()).floatValue();
+        float oy = (right ? ch.rightY.getValue() : ch.leftY.getValue()).floatValue();
+        float sc = (right ? ch.rightScale.getValue() : ch.leftScale.getValue()).floatValue();
         poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
         poseStack.scale(sc, sc, sc);
     }
