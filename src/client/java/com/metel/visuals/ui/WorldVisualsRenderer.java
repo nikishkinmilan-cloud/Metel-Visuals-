@@ -3,6 +3,7 @@ package com.metel.visuals.ui;
 import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.impl.VisualModules;
 import com.metel.visuals.security.MetelSecurity;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -48,6 +49,8 @@ public final class WorldVisualsRenderer {
     private static final List<WorldParticle> WORLD_PARTICLES = new ArrayList<>();
     private static final List<KillBurst> KILL_BURSTS = new ArrayList<>();
     private static final Random RNG = new Random();
+    private static final ByteBufferBuilder HAND_BYTE_BUFFER = new ByteBufferBuilder(4096);
+    private static final MultiBufferSource.BufferSource HAND_BUFFER_SOURCE = MultiBufferSource.immediate(HAND_BYTE_BUFFER);
 
     private static final Identifier TEX_GLOW = Identifier.fromNamespaceAndPath("metel", "textures/effects/glow.png");
     private static final Identifier TEX_RUNE = Identifier.fromNamespaceAndPath("metel", "textures/effects/circle_rune.png");
@@ -1572,8 +1575,7 @@ public final class WorldVisualsRenderer {
     }
 
     public static void renderArmOutline3D(PoseStack poseStack, boolean right, int color) {
-        Minecraft mc = Minecraft.getInstance();
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource bufferSource = HAND_BUFFER_SOURCE;
         VertexConsumer vc = bufferSource.getBuffer(RenderTypes.debugQuads());
         int r = (color >> 16) & 0xFF;
         int g = (color >> 8) & 0xFF;
@@ -1593,8 +1595,7 @@ public final class WorldVisualsRenderer {
     }
 
     public static void renderHandHighlight3D(PoseStack poseStack, boolean right, int color) {
-        Minecraft mc = Minecraft.getInstance();
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource bufferSource = HAND_BUFFER_SOURCE;
         VertexConsumer vc = bufferSource.getBuffer(RenderTypes.debugQuads());
         int r = (color >> 16) & 0xFF;
         int g = (color >> 8) & 0xFF;
