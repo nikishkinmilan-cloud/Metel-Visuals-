@@ -605,6 +605,8 @@ public final class WorldVisualsRenderer {
 
         VertexConsumer runeVc = consumers.getBuffer(RenderTypes.entityTranslucent("Снег".equals(style) ? TEX_SNOW : TEX_RUNE));
         VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
+        VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SPARKLE));
+        Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
 
         Iterator<JumpCircle> it = CIRCLES.iterator();
         while (it.hasNext()) {
@@ -614,12 +616,41 @@ public final class WorldVisualsRenderer {
                 it.remove();
                 continue;
             }
-            float rad = 0.25f + age * maxR;
-            int alpha = Math.round(220 * (1f - age));
-            drawGroundDecal(mat, runeVc, (float) c.x, (float) c.y, (float) c.z, rad, age * 2.2f, r, g, b, alpha);
-            drawGroundDecal(mat, glowVc, (float) c.x, (float) c.y - 0.005f, (float) c.z, rad * 1.15f, 0f, r, g, b, Math.round(alpha * 0.45f));
+            float ease = 1f - (1f - age) * (1f - age);
+            float rad = 0.28f + ease * maxR;
+            int alpha = Math.round(235 * (1f - age));
+            float cx = (float) c.x, cy = (float) c.y + 0.02f, cz = (float) c.z;
+
+            // Bright core ring + outer rune decal + soft bloom
+            drawRing(mat, vc, cx, cy, cz, Math.max(0.05f, rad - 0.06f), rad + 0.06f, 44, 240, 250, 255, alpha);
+            drawGroundDecal(mat, runeVc, cx, cy - 0.005f, cz, rad * 1.12f, age * 1.8f, r, g, b, Math.round(alpha * 0.85f));
+            drawGroundDecal(mat, glowVc, cx, cy - 0.01f, cz, rad * 1.45f, 0f, r, g, b, Math.round(alpha * 0.48f));
+
+            // Vertical rising energy beams around circumference (like Jump Circle reference)
+            int rays = 28;
+            float rayH = (0.35f + (float) Math.sin(age * Math.PI) * 0.42f) * Math.min(1.4f, maxR * 0.85f);
+            for (int i = 0; i < rays; i++) {
+                double ang = (Math.PI * 2.0 * i) / rays + age * 0.6;
+                double ang2 = ang + 0.055;
+                float x1 = cx + (float) Math.cos(ang) * rad;
+                float z1 = cz + (float) Math.sin(ang) * rad;
+                float x2 = cx + (float) Math.cos(ang2) * rad;
+                float z2 = cz + (float) Math.sin(ang2) * rad;
+                float hLocal = rayH * (0.65f + 0.35f * (float) Math.sin(i * 2.7 + age * 6f));
+                int baseA = Math.round(alpha * 0.72f);
+                vc.addVertex(mat, x1, cy, z1).setColor(230, 248, 255, baseA);
+                vc.addVertex(mat, x2, cy, z2).setColor(r, g, b, baseA);
+                vc.addVertex(mat, x2, cy + hLocal, z2).setColor(r, g, b, 0);
+                vc.addVertex(mat, x1, cy + hLocal, z1).setColor(230, 248, 255, 0);
+
+                if (i % 3 == 0) {
+                    float py = cy + hLocal * (0.4f + 0.55f * ((i % 5) / 4f));
+                    drawBillboard(mat, sparkVc, cam, x1, py, z1, 0.11f * (1f - age * 0.4f), 224, 245, 255, alpha);
+                }
+            }
+
             if (doubled) {
-                drawGroundDecal(mat, runeVc, (float) c.x, (float) c.y + 0.01f, (float) c.z, rad * 0.65f, -age * 3.1f, 224, 242, 254, Math.round(alpha * 0.8f));
+                drawRing(mat, vc, cx, cy + 0.015f, cz, Math.max(0.04f, rad * 0.64f - 0.04f), rad * 0.64f + 0.04f, 36, r, g, b, Math.round(alpha * 0.85f));
             }
         }
     }
@@ -679,9 +710,15 @@ public final class WorldVisualsRenderer {
         VertexConsumer runeVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_RUNE));
 
         String mode = esp.style.getValue();
-        if ("Спираль".equals(mode)) {
+        if ("Маркер".equals(mode)) {
+            float cy = (float) (ty + h * 0.54);
+            float pulse = (0.34f + (float) Math.sin(t * 2.8) * 0.05f) * esp.size.getValue().floatValue();
+            drawBillboard(mat, glowVc, cam, (float) tx, cy, (float) tz, pulse * 2.1f, r, g, b, 110);
+            drawChevronMarker3D(mat, vc, cam, (float) tx, cy, (float) tz, pulse, r, g, b, 240);
+            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.15f, (float) t * 0.8f, r, g, b, 160);
+        } else if ("Спираль".equals(mode)) {
             int strands = 2;
-            int segs = 40;
+            int segs = 44;
             for (int st = 0; st < strands; st++) {
                 double phase = st * Math.PI;
                 for (int i = 0; i < segs; i++) {
@@ -689,25 +726,37 @@ public final class WorldVisualsRenderer {
                     double f2 = (double) (i + 1) / segs;
                     double a1 = t * 2.1 + phase + f1 * Math.PI * 4.0;
                     double a2 = t * 2.1 + phase + f2 * Math.PI * 4.0;
-                    double r1 = rad * (1.05 - f1 * 0.45);
-                    double r2 = rad * (1.05 - f2 * 0.45);
-                    float y1 = (float) (ty + 0.08 + f1 * (h + 0.12));
-                    float y2 = (float) (ty + 0.08 + f2 * (h + 0.12));
+                    double r1 = rad * (1.08 - f1 * 0.42);
+                    double r2 = rad * (1.08 - f2 * 0.42);
+                    float y1 = (float) (ty + 0.06 + f1 * (h + 0.14));
+                    float y2 = (float) (ty + 0.06 + f2 * (h + 0.14));
                     float x1 = (float) (tx + Math.cos(a1) * r1);
                     float z1 = (float) (tz + Math.sin(a1) * r1);
                     float x2 = (float) (tx + Math.cos(a2) * r2);
                     float z2 = (float) (tz + Math.sin(a2) * r2);
-                    int alpha = Math.round(230 * (float) Math.sin(f1 * Math.PI));
+                    int alpha = Math.round(235 * (float) Math.sin(f1 * Math.PI));
                     vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, alpha);
-                    vc.addVertex(mat, x1, y1 + 0.065f, z1).setColor(240, 249, 255, alpha);
-                    vc.addVertex(mat, x2, y2 + 0.065f, z2).setColor(240, 249, 255, alpha);
+                    vc.addVertex(mat, x1, y1 + 0.085f, z1).setColor(240, 249, 255, alpha);
+                    vc.addVertex(mat, x2, y2 + 0.085f, z2).setColor(240, 249, 255, alpha);
                     vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, alpha);
                 }
+                // 3 glowing orbs riding each spiral strand
+                for (int o = 0; o < 3; o++) {
+                    double fo = ((t * 0.35 + o / 3.0) % 1.0);
+                    double ao = t * 2.1 + phase + fo * Math.PI * 4.0;
+                    double ro = rad * (1.08 - fo * 0.42);
+                    float ox = (float) (tx + Math.cos(ao) * ro);
+                    float oy = (float) (ty + 0.10 + fo * (h + 0.12));
+                    float oz = (float) (tz + Math.sin(ao) * ro);
+                    int oa = Math.round(235 * (float) Math.sin(fo * Math.PI));
+                    drawBillboard(mat, glowVc, cam, ox, oy, oz, 0.24f, r, g, b, oa);
+                    drawBillboard(mat, starVc, cam, ox, oy, oz, 0.14f, 255, 255, 255, oa);
+                }
             }
-            float starY = (float) (ty + h + 0.28 + Math.sin(t * 2.0) * 0.04);
-            drawBillboard(mat, glowVc, cam, (float) tx, starY, (float) tz, 0.46f, r, g, b, 195);
-            drawBillboard(mat, starVc, cam, (float) tx, starY, (float) tz, 0.30f, 255, 255, 255, 245);
-            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.15f, (float) t * 0.8f, r, g, b, 145);
+            float starY = (float) (ty + h + 0.30 + Math.sin(t * 2.0) * 0.04);
+            drawBillboard(mat, glowVc, cam, (float) tx, starY, (float) tz, 0.50f, r, g, b, 200);
+            drawBillboard(mat, starVc, cam, (float) tx, starY, (float) tz, 0.32f, 255, 255, 255, 245);
+            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.2f, (float) t * 0.8f, r, g, b, 165);
         } else if ("Ленты".equals(mode)) {
             int count = Math.max(1, Math.min(4, esp.ribbons.getValue().intValue()));
             int segs = 28;
@@ -732,23 +781,23 @@ public final class WorldVisualsRenderer {
                 }
             }
         } else if ("Призраки".equals(mode)) {
-            int ghosts = 3;
-            int trailSteps = 14;
+            int ghosts = 4;
+            int trailSteps = 18;
             for (int gIdx = 0; gIdx < ghosts; gIdx++) {
                 double phase = (Math.PI * 2.0 * gIdx) / ghosts;
                 for (int step = trailSteps; step >= 0; step--) {
-                    double ts = t - step * 0.11;
+                    double ts = t - step * 0.095;
                     double ang = ts * 1.55 + phase;
-                    double gy = ty + h * (0.22 + 0.60 * (Math.sin(ts * 1.8 + phase) * 0.5 + 0.5));
+                    double gy = ty + h * (0.20 + 0.62 * (Math.sin(ts * 1.8 + phase) * 0.5 + 0.5));
                     double gx = tx + Math.cos(ang) * rad;
                     double gz = tz + Math.sin(ang) * rad;
 
                     float frac = 1f - (float) step / (trailSteps + 1);
-                    float size = (0.07f + 0.24f * frac) * esp.size.getValue().floatValue();
-                    int alpha = Math.round(235 * frac * frac);
+                    float size = (0.06f + 0.26f * frac) * esp.size.getValue().floatValue();
+                    int alpha = Math.round(240 * frac * frac);
                     drawBillboard(mat, glowVc, cam, (float) gx, (float) gy, (float) gz, size, r, g, b, alpha);
-                    if (step <= 1) {
-                        drawBillboard(mat, starVc, cam, (float) gx, (float) gy, (float) gz, size * 0.85f, 255, 255, 255, alpha);
+                    if (step <= 2) {
+                        drawBillboard(mat, starVc, cam, (float) gx, (float) gy, (float) gz, size * 0.82f, 255, 255, 255, alpha);
                     }
                 }
             }
@@ -828,49 +877,52 @@ public final class WorldVisualsRenderer {
         double yawRad = Math.toRadians(-mc.player.getYRot());
         double cosY = Math.cos(yawRad);
         double sinY = Math.sin(yawRad);
-        double flap = Math.sin(System.currentTimeMillis() * 0.0045 * flapSpd) * 0.24;
+        double flap = Math.sin(System.currentTimeMillis() * 0.0045 * flapSpd);
 
-        double baseX = mc.player.getX() - sinY * 0.16;
-        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.66;
-        double baseZ = mc.player.getZ() + cosY * 0.16;
+        double baseX = mc.player.getX() - sinY * 0.17;
+        double baseY = mc.player.getY() + mc.player.getBbHeight() * 0.68;
+        double baseZ = mc.player.getZ() + cosY * 0.17;
 
-        int feathers = "Паук".equals(style) ? 5 : 8;
-        float depth = 0.025f * sc;
+        int feathers = "Паук".equals(style) ? 6 : 11;
         for (int side = -1; side <= 1; side += 2) {
+            // 3D arched wing bone (shoulder -> elbow -> tip)
+            double eX = side * 0.38 * sc;
+            double eY = (0.28 + flap * 0.09) * sc;
+            double eZ = -(0.22 + Math.abs(flap) * 0.08) * sc;
+            double tX = side * 0.92 * sc;
+            double tY = (0.44 + flap * 0.22) * sc;
+            double tZ = -(0.42 + Math.abs(flap) * 0.14) * sc;
+
+            drawWingPrism3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                    side * 0.06 * sc, 0.08 * sc, 0.0, eX, eY, eZ, 0.045 * sc, 245, 250, 255, 235);
+            drawWingPrism3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                    eX, eY, eZ, tX, tY, tZ, 0.036 * sc, r, g, b, 225);
+
+            // Overlapping 3D volumetric feather blades along the wing arch
             for (int f = 0; f < feathers; f++) {
                 float frac = f / (float) Math.max(1, feathers - 1);
-                double spanMul = "Дракон".equals(style) ? (0.45 + Math.sin(frac * 2.2) * 0.65)
-                        : ("Паук".equals(style) ? (0.55 + frac * 0.45) : (0.38 + (1.0 - frac * 0.45) * 0.68));
-                double span = spanMul * sc;
-                double lift = ("Паук".equals(style) ? (0.48 - frac * 0.65) : (0.46 - frac * 0.72 + flap * (0.35 + (1.0 - frac) * 0.65))) * sc;
-                double sweepBack = -(0.20 + frac * 0.22 + Math.abs(flap) * 0.18) * sc;
-                double thickness = ("Сияние".equals(style) ? 0.16 : 0.11) * sc;
+                double ax = (frac < 0.45f)
+                        ? (side * 0.06 + (eX / sc - side * 0.06) * (frac / 0.45)) * sc
+                        : (eX / sc + (tX / sc - eX / sc) * ((frac - 0.45) / 0.55)) * sc;
+                double ay = (frac < 0.45f)
+                        ? (0.08 + (eY / sc - 0.08) * (frac / 0.45)) * sc
+                        : (eY / sc + (tY / sc - eY / sc) * ((frac - 0.45) / 0.55)) * sc;
+                double az = (frac < 0.45f)
+                        ? (eZ * (frac / 0.45))
+                        : (eZ + (tZ - eZ) * ((frac - 0.45) / 0.55));
 
-                double lx1 = side * 0.08 * sc, ly1 = (0.16 - frac * 0.26) * sc;
-                double lx2 = side * span, ly2 = lift;
-                double lx3 = side * (span * 0.90), ly3 = lift - thickness;
-                double lx4 = side * 0.08 * sc, ly4 = ly1 - thickness * 0.75;
+                double fLen = ("Дракон".equals(style) ? (0.48 + Math.sin(frac * 2.5) * 0.35)
+                        : ("Паук".equals(style) ? (0.45 + frac * 0.35) : (0.42 + (1.0 - Math.abs(frac - 0.35)) * 0.36))) * sc;
+                double fx = ax + side * (0.18 + frac * 0.24) * fLen;
+                double fy = ay - fLen * (0.78 + frac * 0.15);
+                double fz = az - (0.14 + frac * 0.12) * sc;
+                double thick = ("Сияние".equals(style) ? 0.052 : 0.038) * (1.0 - frac * 0.25) * sc;
 
-                float wx1 = (float) (baseX + lx1 * cosY), wz1 = (float) (baseZ + lx1 * sinY);
-                float wx2 = (float) (baseX + lx2 * cosY - sweepBack * sinY), wz2 = (float) (baseZ + lx2 * sinY + sweepBack * cosY);
-                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.05 * sc) * sinY), wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.05 * sc) * cosY);
-                float wx4 = (float) (baseX + lx4 * cosY), wz4 = (float) (baseZ + lx4 * sinY);
-
-                float wy1 = (float) (baseY + ly1), wy2 = (float) (baseY + ly2), wy3 = (float) (baseY + ly3), wy4 = (float) (baseY + ly4);
-                int a1 = Math.round(210 - frac * 55);
-                int a2 = Math.round(145 - frac * 45);
-                float nx = (float) (-sinY * depth), nz = (float) (cosY * depth);
-
-                // Front & back faces for 3D thickness
-                vc.addVertex(mat, wx1, wy1, wz1).setColor(240, 249, 255, a1);
-                vc.addVertex(mat, wx2, wy2, wz2).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx3, wy3, wz3).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx4, wy4, wz4).setColor(240, 249, 255, a1);
-
-                vc.addVertex(mat, wx1 + nx, wy1, wz1 + nz).setColor(220, 235, 255, a1);
-                vc.addVertex(mat, wx2 + nx, wy2, wz2 + nz).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx3 + nx, wy3, wz3 + nz).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx4 + nx, wy4, wz4 + nz).setColor(220, 235, 255, a1);
+                int cr = Math.round(235 + (r - 235) * frac);
+                int cg = Math.round(245 + (g - 245) * frac);
+                int cb = Math.round(255 + (b - 255) * frac);
+                drawWingPrism3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                        ax, ay, az, fx, fy, fz, thick, cr, cg, cb, Math.round(215 - frac * 35));
             }
         }
     }
@@ -1373,58 +1425,135 @@ public final class WorldVisualsRenderer {
                                         float dx, float dy, float dz, float sc, long now, int r, int g, int b) {
         double len = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
         float fx = (float) (dx / len), fy = (float) (dy / len), fz = (float) (dz / len);
-        // Right vector = normalize(forward x (0,1,0))
         float rx = -fz, rz = fx;
         double rLen = Math.max(0.001, Math.sqrt(rx * rx + rz * rz));
         rx /= (float) rLen;
         rz /= (float) rLen;
-        // Up vector = right x forward
         float ux = rz * fy, uy = -(rz * fx - rx * fz), uz = -rx * fy;
 
-        // 3D fuselage nose & body
-        float noseX = cx + fx * 0.72f * sc, noseY = cy + fy * 0.72f * sc, noseZ = cz + fz * 0.72f * sc;
-        float tailX = cx - fx * 0.65f * sc, tailY = cy - fy * 0.65f * sc, tailZ = cz - fz * 0.65f * sc;
-        float bodyW = 0.11f * sc;
-        // Fuselage 4 sides
-        for (int s = 0; s < 4; s++) {
-            float a1 = s == 0 ? 1 : (s == 2 ? -1 : 0);
-            float b1 = s == 1 ? 1 : (s == 3 ? -1 : 0);
-            int ns = (s + 1) % 4;
-            float a2 = ns == 0 ? 1 : (ns == 2 ? -1 : 0);
-            float b2 = ns == 1 ? 1 : (ns == 3 ? -1 : 0);
-            vc.addVertex(mat, noseX, noseY, noseZ).setColor(235, 240, 248, 255);
-            vc.addVertex(mat, tailX + (rx * a1 + ux * b1) * bodyW, tailY + (ux * b1) * bodyW, tailZ + (rz * a1 + uz * b1) * bodyW).setColor(85, 92, 108, 255);
-            vc.addVertex(mat, tailX + (rx * a2 + ux * b2) * bodyW, tailY + (ux * b2) * bodyW, tailZ + (rz * a2 + uz * b2) * bodyW).setColor(85, 92, 108, 255);
-            vc.addVertex(mat, noseX, noseY, noseZ).setColor(235, 240, 248, 255);
+        // 8-sided tapered cylindrical fuselage (nose -> mid -> rear)
+        float noseTipX = cx + fx * 1.15f * sc, noseTipY = cy + fy * 1.15f * sc, noseTipZ = cz + fz * 1.15f * sc;
+        float midFX = cx + fx * 0.45f * sc, midFY = cy + fy * 0.45f * sc, midFZ = cz + fz * 0.45f * sc;
+        float tailX = cx - fx * 0.85f * sc, tailY = cy - fy * 0.85f * sc, tailZ = cz - fz * 0.85f * sc;
+        float rMid = 0.14f * sc, rTail = 0.10f * sc;
+        int sides = 8;
+        for (int i = 0; i < sides; i++) {
+            double a1 = (Math.PI * 2.0 * i) / sides;
+            double a2 = (Math.PI * 2.0 * (i + 1)) / sides;
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+            int shade = 175 + Math.round(50 * s1);
+            // Ogive nose cone
+            vc.addVertex(mat, noseTipX, noseTipY, noseTipZ).setColor(235, 240, 246, 255);
+            vc.addVertex(mat, midFX + (rx * c1 + ux * s1) * rMid, midFY + uy * s1 * rMid, midFZ + (rz * c1 + uz * s1) * rMid).setColor(shade, shade + 4, shade + 10, 255);
+            vc.addVertex(mat, midFX + (rx * c2 + ux * s2) * rMid, midFY + uy * s2 * rMid, midFZ + (rz * c2 + uz * s2) * rMid).setColor(shade, shade + 4, shade + 10, 255);
+            vc.addVertex(mat, noseTipX, noseTipY, noseTipZ).setColor(235, 240, 246, 255);
+
+            // Main cylindrical body
+            vc.addVertex(mat, midFX + (rx * c1 + ux * s1) * rMid, midFY + uy * s1 * rMid, midFZ + (rz * c1 + uz * s1) * rMid).setColor(shade, shade + 4, shade + 10, 255);
+            vc.addVertex(mat, tailX + (rx * c1 + ux * s1) * rTail, tailY + uy * s1 * rTail, tailZ + (rz * c1 + uz * s1) * rTail).setColor(95, 102, 118, 255);
+            vc.addVertex(mat, tailX + (rx * c2 + ux * s2) * rTail, tailY + uy * s2 * rTail, tailZ + (rz * c2 + uz * s2) * rTail).setColor(95, 102, 118, 255);
+            vc.addVertex(mat, midFX + (rx * c2 + ux * s2) * rMid, midFY + uy * s2 * rMid, midFZ + (rz * c2 + uz * s2) * rMid).setColor(shade, shade + 4, shade + 10, 255);
         }
 
-        // Delta wings (left & right with thickness)
-        float wingSpan = 0.92f * sc;
-        float wingMidX = cx + fx * 0.15f * sc, wingMidY = cy + fy * 0.15f * sc, wingMidZ = cz + fz * 0.15f * sc;
+        // Front pitot probe
+        float pitotX = noseTipX + fx * 0.25f * sc, pitotY = noseTipY + fy * 0.25f * sc, pitotZ = noseTipZ + fz * 0.25f * sc;
+        drawBoltSeg(mat, vc, noseTipX, noseTipY, noseTipZ, pitotX, pitotY, pitotZ, 0.014f * sc, 55, 60, 70, 255);
+
+        // Broad 3D delta wings (upper + lower surfaces + vertical wingtip winglets!)
+        float wRootFrontX = cx + fx * 0.35f * sc, wRootFrontY = cy + fy * 0.35f * sc, wRootFrontZ = cz + fz * 0.35f * sc;
+        float wRootBackX = cx - fx * 0.72f * sc, wRootBackY = cy - fy * 0.72f * sc, wRootBackZ = cz - fz * 0.72f * sc;
+        float span = 1.08f * sc;
+        float wingThick = 0.028f * sc;
         for (int side = -1; side <= 1; side += 2) {
-            float tipX = tailX + rx * side * wingSpan, tipY = tailY, tipZ = tailZ + rz * side * wingSpan;
-            float inX = tailX + rx * side * bodyW, inY = tailY, inZ = tailZ + rz * side * bodyW;
-            vc.addVertex(mat, wingMidX, wingMidY, wingMidZ).setColor(160, 170, 185, 255);
-            vc.addVertex(mat, tipX, tipY, tipZ).setColor(r, g, b, 255);
-            vc.addVertex(mat, inX, inY, inZ).setColor(70, 76, 90, 255);
-            vc.addVertex(mat, wingMidX, wingMidY, wingMidZ).setColor(160, 170, 185, 255);
+            float tipLeadX = tailX + rx * side * span + fx * 0.24f * sc, tipLeadY = tailY + fy * 0.24f * sc, tipLeadZ = tailZ + rz * side * span + fz * 0.24f * sc;
+            float tipTrailX = tailX + rx * side * span - fx * 0.14f * sc, tipTrailY = tailY - fy * 0.14f * sc, tipTrailZ = tailZ + rz * side * span - fz * 0.14f * sc;
+            // Top wing face
+            vc.addVertex(mat, wRootFrontX + ux * wingThick, wRootFrontY + uy * wingThick, wRootFrontZ + uz * wingThick).setColor(210, 218, 228, 255);
+            vc.addVertex(mat, tipLeadX + ux * wingThick * 0.5f, tipLeadY + uy * wingThick * 0.5f, tipLeadZ + uz * wingThick * 0.5f).setColor(175, 184, 198, 255);
+            vc.addVertex(mat, tipTrailX + ux * wingThick * 0.5f, tipTrailY + uy * wingThick * 0.5f, tipTrailZ + uz * wingThick * 0.5f).setColor(r, g, b, 255);
+            vc.addVertex(mat, wRootBackX + ux * wingThick, wRootBackY + uy * wingThick, wRootBackZ + uz * wingThick).setColor(150, 158, 174, 255);
+            // Bottom wing face
+            vc.addVertex(mat, wRootFrontX - ux * wingThick, wRootFrontY - uy * wingThick, wRootFrontZ - uz * wingThick).setColor(120, 128, 144, 255);
+            vc.addVertex(mat, wRootBackX - ux * wingThick, wRootBackY - uy * wingThick, wRootBackZ - uz * wingThick).setColor(95, 102, 118, 255);
+            vc.addVertex(mat, tipTrailX - ux * wingThick * 0.5f, tipTrailY - uy * wingThick * 0.5f, tipTrailZ - uz * wingThick * 0.5f).setColor(r, g, b, 255);
+            vc.addVertex(mat, tipLeadX - ux * wingThick * 0.5f, tipLeadY - uy * wingThick * 0.5f, tipLeadZ - uz * wingThick * 0.5f).setColor(125, 132, 148, 255);
+
+            // Wingtip vertical winglet (upward & downward endplates like Shahed-136)
+            float wlUp = 0.28f * sc, wlDown = -0.14f * sc;
+            vc.addVertex(mat, tipLeadX + ux * wlUp, tipLeadY + uy * wlUp, tipLeadZ + uz * wlUp).setColor(180, 190, 205, 255);
+            vc.addVertex(mat, tipTrailX + ux * wlUp * 0.9f, tipTrailY + uy * wlUp * 0.9f, tipTrailZ + uz * wlUp * 0.9f).setColor(r, g, b, 255);
+            vc.addVertex(mat, tipTrailX + ux * wlDown, tipTrailY + uy * wlDown, tipTrailZ + uz * wlDown).setColor(80, 88, 104, 255);
+            vc.addVertex(mat, tipLeadX + ux * wlDown * 0.7f, tipLeadY + uy * wlDown * 0.7f, tipLeadZ + uz * wlDown * 0.7f).setColor(110, 118, 134, 255);
         }
 
-        // Vertical tail fin
-        vc.addVertex(mat, cx - fx * 0.25f * sc, cy - fy * 0.25f * sc, cz - fz * 0.25f * sc).setColor(150, 160, 175, 255);
-        vc.addVertex(mat, tailX + ux * 0.34f * sc, tailY + uy * 0.34f * sc, tailZ + uz * 0.34f * sc).setColor(r, g, b, 255);
-        vc.addVertex(mat, tailX, tailY, tailZ).setColor(60, 65, 78, 255);
-        vc.addVertex(mat, cx - fx * 0.25f * sc, cy - fy * 0.25f * sc, cz - fz * 0.25f * sc).setColor(150, 160, 175, 255);
+        // Spinning 2-blade rear propeller
+        double propAng = now * 0.05;
+        float px = (float) Math.cos(propAng) * 0.34f * sc;
+        float py = (float) Math.sin(propAng) * 0.34f * sc;
+        float bw = 0.032f * sc;
+        float propX = tailX - fx * 0.08f * sc, propY = tailY - fy * 0.08f * sc, propZ = tailZ - fz * 0.08f * sc;
+        vc.addVertex(mat, propX - rx * px - ux * py - ux * bw, propY - uy * py - uy * bw, propZ - rz * px - uz * py - uz * bw).setColor(35, 40, 50, 240);
+        vc.addVertex(mat, propX + rx * px + ux * py - ux * bw, propY + uy * py - uy * bw, propZ + rz * px + uz * py - uz * bw).setColor(35, 40, 50, 240);
+        vc.addVertex(mat, propX + rx * px + ux * py + ux * bw, propY + uy * py + uy * bw, propZ + rz * px + uz * py + uz * bw).setColor(200, 210, 225, 240);
+        vc.addVertex(mat, propX - rx * px - ux * py + ux * bw, propY - uy * py + uy * bw, propZ - rz * px - uz * py + uz * bw).setColor(200, 210, 225, 240);
+    }
 
-        // Spinning rear propeller
-        double propAng = now * 0.045;
-        float px = (float) Math.cos(propAng) * 0.26f * sc;
-        float py = (float) Math.sin(propAng) * 0.26f * sc;
-        float bw = 0.03f * sc;
-        vc.addVertex(mat, tailX - rx * px - ux * py - ux * bw, tailY - uy * py - uy * bw, tailZ - rz * px - uz * py - uz * bw).setColor(240, 249, 255, 230);
-        vc.addVertex(mat, tailX + rx * px + ux * py - ux * bw, tailY + uy * py - uy * bw, tailZ + rz * px + uz * py - uz * bw).setColor(240, 249, 255, 230);
-        vc.addVertex(mat, tailX + rx * px + ux * py + ux * bw, tailY + uy * py + uy * bw, tailZ + rz * px + uz * py + uz * bw).setColor(240, 249, 255, 230);
-        vc.addVertex(mat, tailX - rx * px - ux * py + ux * bw, tailY - uy * py + uy * bw, tailZ - rz * px - uz * py + uz * bw).setColor(240, 249, 255, 230);
+    private static void drawWingPrism3D(Matrix4f mat, VertexConsumer vc, double bx, double by, double bz,
+                                        double cosY, double sinY,
+                                        double lx1, double ly1, double lz1,
+                                        double lx2, double ly2, double lz2,
+                                        double halfThick, int r, int g, int b, int a) {
+        float x1 = (float) (bx + lx1 * cosY - lz1 * sinY), y1 = (float) (by + ly1), z1 = (float) (bz + lx1 * sinY + lz1 * cosY);
+        float x2 = (float) (bx + lx2 * cosY - lz2 * sinY), y2 = (float) (by + ly2), z2 = (float) (bz + lx2 * sinY + lz2 * cosY);
+        float t = (float) halfThick;
+        float tTip = t * 0.45f;
+        // Top, Bottom, Front, Back faces -> true 3D prism feather
+        vc.addVertex(mat, x1, y1 + t, z1).setColor(245, 250, 255, a);
+        vc.addVertex(mat, x2, y2 + tTip, z2).setColor(r, g, b, a);
+        vc.addVertex(mat, x2 - (float) sinY * tTip, y2, z2 + (float) cosY * tTip).setColor(r, g, b, a);
+        vc.addVertex(mat, x1 - (float) sinY * t, y1, z1 + (float) cosY * t).setColor(235, 245, 255, a);
+
+        vc.addVertex(mat, x1, y1 - t, z1).setColor(r / 2, g / 2, b / 2, a);
+        vc.addVertex(mat, x1 - (float) sinY * t, y1, z1 + (float) cosY * t).setColor(r, g, b, a);
+        vc.addVertex(mat, x2 - (float) sinY * tTip, y2, z2 + (float) cosY * tTip).setColor(r, g, b, a);
+        vc.addVertex(mat, x2, y2 - tTip, z2).setColor(r / 2, g / 2, b / 2, a);
+
+        vc.addVertex(mat, x1, y1 + t, z1).setColor(245, 250, 255, a);
+        vc.addVertex(mat, x1 + (float) sinY * t, y1, z1 - (float) cosY * t).setColor(r, g, b, a);
+        vc.addVertex(mat, x2 + (float) sinY * tTip, y2, z2 - (float) cosY * tTip).setColor(r, g, b, a);
+        vc.addVertex(mat, x2, y2 + tTip, z2).setColor(r, g, b, a);
+    }
+
+    private static void drawChevronMarker3D(Matrix4f mat, VertexConsumer vc, Camera cam,
+                                            float cx, float cy, float cz, float rad, int r, int g, int b, int a) {
+        Vector3fc left = cam.leftVector();
+        Vector3fc up = cam.upVector();
+        float rx = -left.x(), ry = -left.y(), rz = -left.z();
+        float ux = up.x(), uy = up.y(), uz = up.z();
+        float arm = rad * 0.42f;
+        float thick = rad * 0.14f;
+        // 4 chevrons: top (^), bottom (v), left (<), right (>)
+        float[][] dirs = {{0, 1}, {0, -1}, {-1, 0}, {1, 0}};
+        for (float[] d : dirs) {
+            float dx = d[0], dy = d[1];
+            float px = -dy, py = dx;
+            float tipX = cx + (rx * dx + ux * dy) * (rad + arm * 0.45f);
+            float tipY = cy + (ry * dx + uy * dy) * (rad + arm * 0.45f);
+            float tipZ = cz + (rz * dx + uz * dy) * (rad + arm * 0.45f);
+            for (int side = -1; side <= 1; side += 2) {
+                float ex = cx + (rx * (dx * rad * 0.65f + px * side * arm) + ux * (dy * rad * 0.65f + py * side * arm));
+                float ey = cy + (ry * (dx * rad * 0.65f + px * side * arm) + uy * (dy * rad * 0.65f + py * side * arm));
+                float ez = cz + (rz * (dx * rad * 0.65f + px * side * arm) + uz * (dy * rad * 0.65f + py * side * arm));
+                float ox = (rx * dx + ux * dy) * thick;
+                float oy = (ry * dx + uy * dy) * thick;
+                float oz = (rz * dx + uz * dy) * thick;
+                vc.addVertex(mat, tipX, tipY, tipZ).setColor(240, 255, 245, a);
+                vc.addVertex(mat, ex, ey, ez).setColor(r, g, b, a);
+                vc.addVertex(mat, ex - ox, ey - oy, ez - oz).setColor(r, g, b, a);
+                vc.addVertex(mat, tipX - ox, tipY - oy, tipZ - oz).setColor(240, 255, 245, a);
+            }
+        }
     }
 
     private static void drawLightningBolt3D(Matrix4f mat, VertexConsumer vc, float x1, float y1, float z1,
