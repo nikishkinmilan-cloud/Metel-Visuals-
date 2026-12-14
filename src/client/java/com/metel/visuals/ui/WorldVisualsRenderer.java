@@ -914,13 +914,16 @@ public final class WorldVisualsRenderer {
         float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.26 + bob);
         float cz = (float) mc.player.getZ();
 
-        // True 3D Torus Halo
-        drawTorus3D(mat, vc, cx, cy, cz, rad, 0.032f, 40, 10, 0f, 0f, r, g, b, 240);
+        // Multi-ring Celestial 3D Torus Halo + orbiting octahedron sparkles
+        drawTorus3D(mat, vc, cx, cy, cz, rad, 0.032f, 40, 10, 0f, (float) t, r, g, b, 240);
+        drawTorus3D(mat, vc, cx, cy + 0.015f, cz, rad * 0.72f, 0.018f, 32, 6, 0.14f, (float) -t * 1.3f, 235, 248, 255, 200);
         VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SPARKLE));
         for (int i = 0; i < 4; i++) {
             double ang = t * 0.9 + i * (Math.PI * 0.5);
-            drawBillboard(mat, sparkVc, cam, cx + (float) Math.cos(ang) * (rad + 0.04f), cy + 0.01f,
-                    cz + (float) Math.sin(ang) * (rad + 0.04f), 0.14f, 255, 255, 255, 225);
+            float sx = cx + (float) Math.cos(ang) * (rad + 0.05f);
+            float sz = cz + (float) Math.sin(ang) * (rad + 0.05f);
+            drawOctahedron(mat, vc, sx, cy + 0.01f, sz, 0.032f, 0.055f, 240, 249, 255, 235);
+            drawBillboard(mat, sparkVc, cam, sx, cy + 0.01f, sz, 0.14f, 255, 255, 255, 225);
         }
     }
 

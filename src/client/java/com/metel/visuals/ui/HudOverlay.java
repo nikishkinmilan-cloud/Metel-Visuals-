@@ -151,33 +151,45 @@ public final class HudOverlay {
             Render2D.renderSnowfall(g, sw, sh, snow.density.getValue().intValue(), 0.65f);
         }
 
-        // Watermark HUD
+        // Watermark HUD (Sleek pill with glowing METEL badge)
         VisualModules.WatermarkHud wm = mm.getModule(VisualModules.WatermarkHud.class);
         if (wm != null && wm.isEnabled()) {
-            StringBuilder info = new StringBuilder("❄ METEL");
-            if (wm.showFps.getValue()) info.append("  •  ").append(mc.getFps()).append(" FPS");
+            String brand = "METEL";
+            StringBuilder stats = new StringBuilder();
+            if (wm.showFps.getValue()) stats.append(mc.getFps()).append(" FPS");
             if (wm.showPing.getValue() && mc.getConnection() != null && mc.player != null) {
                 var playerInfo = mc.getConnection().getPlayerInfo(mc.player.getUUID());
                 if (playerInfo != null) {
-                    info.append("  •  ").append(playerInfo.getLatency()).append(" ms");
+                    if (!stats.isEmpty()) stats.append("  •  ");
+                    stats.append(playerInfo.getLatency()).append(" ms");
                 }
             }
-            if (wm.showTime.getValue()) info.append("  •  ").append(LocalTime.now().format(TIME_FMT));
-            if (wm.showServer.getValue() && !streamerOn && mc.getCurrentServer() != null) {
-                info.append("  •  ").append(mc.getCurrentServer().ip);
+            if (wm.showTime.getValue()) {
+                if (!stats.isEmpty()) stats.append("  •  ");
+                stats.append(LocalTime.now().format(TIME_FMT));
             }
-            String text = info.toString();
-            float boxW = font.getWidth(text, 9.5f) + 18f;
-            float boxH = 19f;
+            if (wm.showServer.getValue() && !streamerOn && mc.getCurrentServer() != null) {
+                if (!stats.isEmpty()) stats.append("  •  ");
+                stats.append(mc.getCurrentServer().ip);
+            }
+            String statStr = stats.toString();
+            float brandW = font.getWidth(brand, 9.5f) + 14f;
+            float statW = statStr.isEmpty() ? 0f : (font.getWidth(statStr, 9f) + 14f);
+            float boxW = brandW + statW + 6f;
+            float boxH = 20f;
             HudLayout.WidgetPos wp = HudLayout.get("watermark");
             float x = wp.nx * sw;
             float y = wp.ny * sh;
             HudLayout.updateBounds("watermark", x, y, boxW, boxH);
             if (wm.showBg.getValue()) {
-                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 6f, 0xCC0D0D14);
-                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 6f, 1f, Render2D.withAlpha(accent, 90));
+                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 10f, 0xDC0A0B12);
+                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 10f, 1f, 0x1EFFFFFF);
+                Render2D.fillRoundedRect(g, x + 2f, y + 2f, brandW, boxH - 4f, 8f, Render2D.withAlpha(accent, 215));
             }
-            font.drawStringWithShadow(g, text, x + 9f, y + 5f, 9.5f, 0xFFF8FAFC);
+            font.drawCenteredString(g, brand, x + 2f + brandW * 0.5f, y + 5.5f, 9.5f, 0xFFFFFFFF);
+            if (!statStr.isEmpty()) {
+                font.drawStringWithShadow(g, statStr, x + brandW + 9f, y + 5.5f, 9f, 0xFFE2E8F0);
+            }
         }
 
         // Ring Crosshair
@@ -199,12 +211,12 @@ public final class HudOverlay {
             Render2D.drawCircle(g, cx, cy, 1.3f, 0xFFF8FAFC);
         }
 
-        // Target HUD (also shows preview in ClickGUI so user can drag it!)
+        // Target HUD (Obsidian Glass Card with Armor + Smooth HP Bar + Hurt Flash)
         VisualModules.TargetHud th = mm.getModule(VisualModules.TargetHud.class);
         LivingEntity target = WorldVisualsRenderer.getActiveTarget();
         if (th != null && th.isEnabled() && (target != null || editingHud)) {
-            float tw = 166f;
-            float thH = 44f;
+            float tw = 176f;
+            float thH = 50f;
             HudLayout.WidgetPos wp = HudLayout.get("target_hud");
             float tx = wp.nx * sw;
             float ty = wp.ny * sh;
@@ -212,37 +224,61 @@ public final class HudOverlay {
 
             float hp = target != null ? (target.getHealth() + target.getAbsorptionAmount()) : 16.5f;
             float maxHp = target != null ? Math.max(1f, target.getMaxHealth()) : 20f;
-            animatedHp = Render2D.lerp(animatedHp, hp, 0.2f);
+            animatedHp = Render2D.lerp(animatedHp, hp, 0.22f);
             float ratio = Math.max(0f, Math.min(1f, animatedHp / maxHp));
+            boolean hurt = target != null && target.hurtTime > 0;
 
-            Render2D.fillRoundedRect(g, tx, ty, tw, thH, 8f, 0xD80D0D14);
-            Render2D.drawRoundedOutline(g, tx, ty, tw, thH, 8f, 1f, Render2D.withAlpha(accent, editingHud ? 150 : 95));
+            Render2D.fillRoundedGradientVertical(g, tx, ty, tw, thH, 10f,
+                    hurt ? 0xE02A0E18 : 0xE00A0B12, hurt ? 0xE01B0A12 : 0xE011121D);
+            Render2D.fillRoundedRect(g, tx + tw * 0.25f, ty, tw * 0.5f, 1.5f, 1f,
+                    hurt ? 0xFFEF4444 : Render2D.withAlpha(accent, 180));
+            Render2D.drawRoundedOutline(g, tx, ty, tw, thH, 10f, 1f,
+                    hurt ? 0x90EF4444 : Render2D.withAlpha(accent, editingHud ? 155 : 75));
 
-            // Stylized avatar badge
-            float avX = tx + 7f;
-            float avY = ty + 7f;
-            Render2D.fillRoundedGradientVertical(g, avX, avY, 30f, 30f, 6f, Render2D.withAlpha(accent, 195), Render2D.withAlpha(accent, 90));
-            Render2D.drawRoundedOutline(g, avX, avY, 30f, 30f, 6f, 1f, Render2D.withAlpha(accent, 160));
+            // Circular Avatar Badge (no squares)
+            float avR = 16f;
+            float avCX = tx + 22f;
+            float avCY = ty + thH * 0.5f;
+            Render2D.drawCircle(g, avCX, avCY, avR, Render2D.withAlpha(hurt ? 0xEF4444 : accent, 45));
+            Render2D.drawCircle(g, avCX, avCY, avR - 2.5f, Render2D.withAlpha(hurt ? 0xEF4444 : accent, 185));
             String rawName = target == null ? "Target Preview"
                     : ((streamerOn && target instanceof Player) ? "Игрок" : target.getName().getString());
             String initial = rawName.isEmpty() ? "?" : rawName.substring(0, 1).toUpperCase(Locale.ROOT);
-            font.drawCenteredString(g, initial, avX + 15f, avY + 9f, 12f, 0xFFF8FAFC);
+            font.drawCenteredString(g, initial, avCX, avCY - 5f, 12f, 0xFFFFFFFF);
 
-            float textX = tx + 44f;
-            font.drawStringWithShadow(g, font.trimToWidth(rawName, tw - 82f, 9.5f), textX, ty + 7f, 9.5f, 0xFFF8FAFC);
+            float textX = tx + 45f;
+            font.drawStringWithShadow(g, font.trimToWidth(rawName, tw - 88f, 9.5f), textX, ty + 7f, 9.5f, 0xFFF8FAFC);
 
             String distStr = target != null ? String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target)) : "3.2m";
-            float distW = font.getWidth(distStr, 8.5f);
-            font.drawString(g, distStr, tx + tw - 9f - distW, ty + 8f, 8.5f, 0xFF94A3B8);
+            float distW = font.getWidth(distStr, 8.2f);
+            font.drawString(g, distStr, tx + tw - 9f - distW, ty + 8f, 8.2f, 0xFF94A3B8);
 
+            // Smooth HP Bar (color shifts by health ratio)
             float barX = textX;
             float barY = ty + 23f;
-            float barW = tw - 53f;
-            Render2D.fillRoundedRect(g, barX, barY, barW, 5.5f, 2.5f, 0xFF1E1E2E);
-            Render2D.fillRoundedRect(g, barX, barY, Math.max(5.5f, barW * ratio), 5.5f, 2.5f, accent);
+            float barW = tw - 54f;
+            int barCol = ratio > 0.55f ? accent : (ratio > 0.28f ? 0xFFF59E0B : 0xFFEF4444);
+            Render2D.fillRoundedRect(g, barX, barY, barW, 6f, 3f, 0xFF1A1B2A);
+            Render2D.fillRoundedRect(g, barX, barY, Math.max(6f, barW * ratio), 6f, 3f, barCol);
 
             String hpStr = String.format(Locale.ROOT, "%.1f HP", hp);
-            font.drawString(g, hpStr, textX, ty + 31.5f, 8f, 0xFFE2E8F0);
+            font.drawString(g, hpStr, textX, ty + 33.5f, 8.2f, 0xFFE2E8F0);
+
+            if (target != null) {
+                float ax = tx + tw - 18f;
+                EquipmentSlot[] aSlots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
+                for (EquipmentSlot slot : aSlots) {
+                    ItemStack st = target.getItemBySlot(slot);
+                    if (!st.isEmpty()) {
+                        g.pose().pushMatrix();
+                        g.pose().translate(ax, ty + 31f);
+                        g.pose().scale(0.65f, 0.65f);
+                        g.renderItem(st, 0, 0);
+                        g.pose().popMatrix();
+                        ax -= 11f;
+                    }
+                }
+            }
         }
 
         // Hit Counter HUD
@@ -577,7 +613,7 @@ public final class HudOverlay {
             }
         }
 
-        // Interactive Hand Highlight Overlay (when double-clicked in Chat or ClickGUI)
+        // Interactive Hand Corner-Bracket Highlight directly around the hand
         int handEdit = HudLayout.getActiveHandEdit();
         if (handEdit != 0 && (mc.screen instanceof ChatScreen || editingHud)) {
             VisualModules.CustomHand ch = mm.getModule(VisualModules.CustomHand.class);
@@ -587,15 +623,26 @@ public final class HudOverlay {
                 double oy = ch != null ? (isRight ? ch.rightY.getValue() : ch.leftY.getValue()) : 0.0;
                 double sc = ch != null ? (isRight ? ch.rightScale.getValue() : ch.leftScale.getValue()) : 1.0;
 
-                float bw = (float) (88f * sc);
-                float bh = (float) (88f * sc);
-                float bx = (isRight ? sw * 0.78f : sw * 0.22f) + (float) (ox * sw * 0.25f) - bw * 0.5f;
-                float by = sh * 0.72f - (float) (oy * sh * 0.25f) - bh * 0.5f;
+                float bw = (float) (72f * sc);
+                float bh = (float) (72f * sc);
+                float bx = (isRight ? sw * 0.74f : sw * 0.26f) + (float) (ox * sw * 0.30f) - bw * 0.5f;
+                float by = sh * 0.77f - (float) (oy * sh * 0.30f) - bh * 0.5f;
+                float arm = 12f;
+                int bc = accent;
+                // Sleek corner brackets around the actual hand
+                Render2D.fillRoundedRect(g, bx, by, arm, 2f, 1f, bc);
+                Render2D.fillRoundedRect(g, bx, by, 2f, arm, 1f, bc);
+                Render2D.fillRoundedRect(g, bx + bw - arm, by, arm, 2f, 1f, bc);
+                Render2D.fillRoundedRect(g, bx + bw - 2f, by, 2f, arm, 1f, bc);
+                Render2D.fillRoundedRect(g, bx, by + bh - 2f, arm, 2f, 1f, bc);
+                Render2D.fillRoundedRect(g, bx, by + bh - arm, 2f, arm, 1f, bc);
+                Render2D.fillRoundedRect(g, bx + bw - arm, by + bh - 2f, arm, 2f, 1f, bc);
+                Render2D.fillRoundedRect(g, bx + bw - 2f, by + bh - arm, 2f, arm, 1f, bc);
 
-                Render2D.fillRoundedRect(g, bx, by, bw, bh, 10f, Render2D.withAlpha(accent, 30));
-                Render2D.drawRoundedOutline(g, bx, by, bw, bh, 10f, 1.5f, accent);
-                String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " (%.2fx)", sc);
-                font.drawCenteredString(g, lbl, bx + bw * 0.5f, by - 14f, 8.5f, 0xFFF8FAFC);
+                String lbl = (isRight ? "Правая рука" : "Левая рука") + String.format(Locale.ROOT, " %.2fx", sc);
+                float lw = font.getWidth(lbl, 8.5f) + 12f;
+                Render2D.fillRoundedRect(g, bx + bw * 0.5f - lw * 0.5f, by - 18f, lw, 14f, 7f, 0xCC0A0B12);
+                font.drawCenteredString(g, lbl, bx + bw * 0.5f, by - 14.5f, 8.5f, 0xFFF8FAFC);
             }
         }
     }

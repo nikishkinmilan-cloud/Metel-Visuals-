@@ -1,0 +1,71 @@
+package com.metel.visuals.mixin;
+
+import com.metel.visuals.module.ModuleManager;
+import com.metel.visuals.module.impl.VisualModules;
+import com.metel.visuals.security.MetelSecurity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.world.entity.HumanoidArm;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ItemInHandRenderer.class)
+public class ItemInHandRendererMixin {
+    @Inject(method = "applyItemArmTransform", at = @At("TAIL"))
+    private void metel$onApplyItemArmTransform(PoseStack poseStack, HumanoidArm arm, float equipProgress, CallbackInfo ci) {
+        if (!MetelSecurity.isVerified()) {
+            return;
+        }
+        VisualModules.CustomHand ch = ModuleManager.get().getModule(VisualModules.CustomHand.class);
+        if (ch == null || !ch.isEnabled()) {
+            return;
+        }
+        boolean right = arm == HumanoidArm.RIGHT;
+        float ox = (float) (right ? ch.rightX.getValue() : ch.leftX.getValue());
+        float oy = (float) (right ? ch.rightY.getValue() : ch.leftY.getValue());
+        float sc = (float) (right ? ch.rightScale.getValue() : ch.leftScale.getValue());
+        poseStack.translate(ox * 0.65f, oy * 0.55f, 0.0f);
+        poseStack.scale(sc, sc, sc);
+    }
+
+    @Inject(method = "applyItemArmAttackTransform", at = @At("HEAD"), cancellable = true)
+    private void metel$onApplyItemArmAttackTransform(PoseStack poseStack, HumanoidArm arm, float swingProgress, CallbackInfo ci) {
+        if (!MetelSecurity.isVerified()) {
+            return;
+        }
+        VisualModules.Animations anim = ModuleManager.get().getModule(VisualModules.Animations.class);
+        if (anim == null || !anim.isEnabled()) {
+            return;
+        }
+        String style = anim.style.getValue();
+        if ("Обычный".equals(style)) {
+            return;
+        }
+        int dir = arm == HumanoidArm.RIGHT ? 1 : -1;
+        float spd = anim.speed.getValue().floatValue();
+        float ang = anim.angle.getValue().floatValue();
+        float p = Math.min(1f, swingProgress * spd);
+        float sin = (float) Math.sin(p * Math.PI);
+        float sqrtSin = (float) Math.sin(Math.sqrt(p) * Math.PI);
+
+        if ("1.7".equals(style)) {
+            poseStack.translate(dir * (-0.15f * sqrtSin), 0.12f * sin, -0.18f * sin);
+            poseStack.mulPose(Axis.YP.rotationDegrees(dir * (45.0f - sqrtSin * 35.0f * ang)));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(dir * (-28.0f * sqrtSin * ang)));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-62.0f * sqrtSin * ang));
+            ci.cancel();
+        } else if ("Плавный".equals(style)) {
+            poseStack.translate(dir * (-0.10f * sin), 0.08f * sin, -0.14f * sin);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-48.0f * sin * ang));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(dir * (-18.0f * sin * ang)));
+            ci.cancel();
+        } else if ("Вращение".equals(style)) {
+            poseStack.translate(0.0f, 0.06f * sin, -0.12f * sin);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-p * 360.0f * ang));
+            ci.cancel();
+        }
+    }
+}
