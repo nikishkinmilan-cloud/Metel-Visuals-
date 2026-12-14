@@ -6,7 +6,8 @@
     "GameRendererMixin",
     "ClientLevelDataMixin",
     "ItemInHandRendererMixin",
-    "AtmosphericFogEnvironmentMixin"
+    "AtmosphericFogEnvironmentMixin",
+    "MinecraftScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
