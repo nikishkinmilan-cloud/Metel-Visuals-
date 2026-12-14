@@ -480,7 +480,7 @@ public class ClickGuiScreen extends Screen {
         String q = searchQuery.trim().toLowerCase(Locale.ROOT);
         List<Module> all = q.isEmpty()
                 ? ModuleManager.get().getByCategory(activeCategory)
-                : ModuleManager.get().getAll();
+                : ModuleManager.get().getModules();
         if (q.isEmpty()) {
             cachedModules = all;
         } else {
