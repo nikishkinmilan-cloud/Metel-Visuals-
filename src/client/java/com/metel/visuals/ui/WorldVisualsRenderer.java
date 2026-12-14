@@ -854,8 +854,10 @@ public final class WorldVisualsRenderer {
             AABB box = target.getBoundingBox().inflate(0.12);
             drawCornerBrackets(mat, vc, box, 0.028f, 0.30f, r, g, b, 225);
         } else {
-            drawTorus3D(mat, vc, (float) tx, (float) ty + 0.04f, (float) tz, rad * 1.1f, 0.032f, 36, 8, 0f, (float) t, r, g, b, 220);
-            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.25f, (float) t * 0.9f, r, g, b, 210);
+            float bobY = (float) (ty + h * (0.5 + 0.35 * Math.sin(t * 2.0)));
+            drawTorus3D(mat, vc, (float) tx, (float) ty + 0.04f, (float) tz, rad * 1.1f, 0.034f, 36, 8, 0f, (float) t, r, g, b, 225);
+            drawTorus3D(mat, vc, (float) tx, bobY, (float) tz, rad * 0.95f, 0.024f, 32, 6, 0.25f, (float) -t * 1.4f, 235, 248, 255, 195);
+            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.28f, (float) t * 0.9f, r, g, b, 210);
         }
     }
 
@@ -1188,13 +1190,28 @@ public final class WorldVisualsRenderer {
         float sc = hp.size.getValue().floatValue();
         float durMs = hp.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
-        VertexConsumer starVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR));
+        String type = hp.type.getValue();
+        boolean isCubes = "Кубы".equals(type);
+        boolean isSparks = "Искры".equals(type);
+        Identifier tex = "Снежинки".equals(type) ? TEX_SNOW : (isSparks ? TEX_SPARKLE : TEX_STAR);
+        VertexConsumer pVc = isCubes ? null : consumers.getBuffer(RenderTypes.entityTranslucent(tex));
+        VertexConsumer quadVc = (isCubes || isSparks) ? consumers.getBuffer(RenderTypes.debugQuads()) : null;
 
         for (HitParticle p : HIT_PARTICLES) {
             float age = (now - p.spawnTime) / durMs;
             int a = Math.max(0, Math.round(240 * (1f - age)));
             float s = 0.18f * sc * (1f - age * 0.4f);
-            drawBillboard(mat, starVc, cam, (float) p.x, (float) p.y, (float) p.z, s, r, g, b, a);
+            float px = (float) p.x, py = (float) p.y, pz = (float) p.z;
+            if (isCubes && quadVc != null) {
+                float cs = s * 0.45f;
+                drawCube(mat, quadVc, px - cs, py - cs, pz - cs, px + cs, py + cs, pz + cs, r, g, b, a);
+            } else if (isSparks && quadVc != null && pVc != null) {
+                drawCylinderTube3D(mat, quadVc, px, py, pz, px - (float) p.vx * 2.5f, py - (float) p.vy * 2.5f, pz - (float) p.vz * 2.5f,
+                        0.022f * sc, 0.005f * sc, 5, r, g, b, a, false);
+                drawBillboard(mat, pVc, cam, px, py, pz, s * 0.85f, 245, 250, 255, a);
+            } else if (pVc != null) {
+                drawBillboard(mat, pVc, cam, px, py, pz, s, r, g, b, a);
+            }
         }
     }
 

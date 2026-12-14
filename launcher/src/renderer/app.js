@@ -47,6 +47,7 @@ function applySettingsToUI(s, info = {}) {
   $('mcVersionBadge').textContent = `${s.minecraftVersion || '1.21.11'} Fabric`;
   $('mcDirLabel').textContent = s.mcDir || '~/.minecraft';
   $('homeNickname').textContent = s.nickname || 'MetelPlayer';
+  if ($('homeNicknameInput')) $('homeNicknameInput').value = s.nickname || 'MetelPlayer';
   $('ramQuickBadge').textContent = `${s.ramMb || 4096} MB`;
   $('ramSlider').value = s.ramMb || 4096;
   $('ramValueLabel').textContent = `${s.ramMb || 4096} MB`;
@@ -336,3 +337,17 @@ window.metelApi.onUpdateStatus((data) => {
 });
 
 init();
+
+if ($('homeNicknameInput')) {
+  $('homeNicknameInput').addEventListener('change', async () => {
+    const val = $('homeNicknameInput').value.trim() || 'MetelPlayer';
+    $('nicknameInput').value = val;
+    $('homeNickname').textContent = val;
+    $('userName').textContent = val;
+    const next = await window.metel.saveSettings({
+      ...currentSettings,
+      nickname: val,
+    });
+    currentSettings = next;
+  });
+}
