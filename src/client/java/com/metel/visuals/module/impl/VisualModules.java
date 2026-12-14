@@ -472,6 +472,9 @@ public final class VisualModules {
         public final Setting.BooleanSetting onlyOnAim = addSetting(
                 new Setting.BooleanSetting("При наведении", "Показывать только при наведении прицела", true)
         );
+        public final Setting.BooleanSetting hurtFlash = addSetting(
+                new Setting.BooleanSetting("Вспышка удара", "Светящийся импульс при уроне цели", true)
+        );
         public final Setting.SliderSetting ribbons = addSetting(
                 new Setting.SliderSetting("Лент", "Количество лент вокруг цели", 3.0, 1.0, 4.0, 1.0)
         );
@@ -482,7 +485,7 @@ public final class VisualModules {
                 new Setting.SliderSetting("Размер", "Масштаб радиуса", 1.0, 0.6, 1.8, 0.05)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет подсветки цели", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет подсветки цели", 0xFF38BDF8)
         );
 
         public TargetEsp() {

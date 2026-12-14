@@ -837,16 +837,39 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    private static float targetEspAlpha = 0f;
+    private static int targetEspLastId = -1;
+
     private static void renderTargetEsp(Matrix4f mat, MultiBufferSource consumers, Camera cam) {
         VisualModules.TargetEsp esp = ModuleManager.get().getModule(VisualModules.TargetEsp.class);
-        if (esp == null || !esp.isEnabled()) return;
+        if (esp == null || !esp.isEnabled()) {
+            targetEspAlpha = 0f;
+            targetEspLastId = -1;
+            return;
+        }
         LivingEntity target = getTargetEspTarget(esp.onlyOnAim.getValue());
-        if (target == null) return;
+        if (target == null) {
+            targetEspAlpha = 0f;
+            targetEspLastId = -1;
+            return;
+        }
+        if (target.getId() != targetEspLastId) {
+            targetEspLastId = target.getId();
+            targetEspAlpha = 0.08f;
+        }
+        targetEspAlpha = Render2D.lerp(targetEspAlpha, 1f, 0.22f);
 
         double t = System.currentTimeMillis() * 0.003 * esp.speed.getValue();
         int col = esp.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        float rad = target.getBbWidth() * 0.85f * esp.size.getValue().floatValue();
+        float hurtBoost = (esp.hurtFlash.getValue() && target.hurtTime > 0) ? (target.hurtTime / 10f) : 0f;
+        if (hurtBoost > 0f) {
+            r = Math.min(255, Math.round(r + (255 - r) * hurtBoost * 0.65f));
+            g = Math.min(255, Math.round(g + (255 - g) * hurtBoost * 0.65f));
+            b = Math.min(255, Math.round(b + (255 - b) * hurtBoost * 0.65f));
+        }
+        float scaleIn = 0.82f + 0.18f * targetEspAlpha + hurtBoost * 0.08f;
+        float rad = target.getBbWidth() * 0.85f * esp.size.getValue().floatValue() * scaleIn;
         double tx = target.getX();
         double ty = target.getY();
         double tz = target.getZ();
