@@ -805,7 +805,7 @@ public final class VisualModules {
 
     public static final class GuiThemeSettings extends Module {
         public final Setting.ColorSetting accentColor = addSetting(
-                new Setting.ColorSetting("Акцент", "Основной цвет интерфейса", 0xFF8B5CF6)
+                new Setting.ColorSetting("Акцент", "Основной цвет интерфейса", 0xFF38BDF8)
         );
         public final Setting.SliderSetting bgOpacity = addSetting(
                 new Setting.SliderSetting("Фон GUI", "Плотность фона меню (%)", 90.0, 55.0, 100.0, 2.0)

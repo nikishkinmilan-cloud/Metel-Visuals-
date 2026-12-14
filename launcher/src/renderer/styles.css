@@ -21,9 +21,9 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 16px;
-  background: #080910;
-  border: 1px solid rgba(139, 92, 246, 0.22);
+  border-radius: 12px;
+  background: #0D0F14;
+  border: 1px solid #222734;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
   display: flex;
   flex-direction: column;
@@ -31,13 +31,7 @@ html, body {
 }
 
 .aurora-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(640px 260px at 85% -10%, rgba(139, 92, 246, 0.16), transparent 65%),
-    radial-gradient(520px 260px at 12% 110%, rgba(56, 189, 248, 0.12), transparent 65%);
-  z-index: 0;
+  display: none;
 }
 
 .titlebar {
@@ -65,10 +59,10 @@ html, body {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+  background: #3b82f6;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
 }
 
 .brand-mark { color: #ffffff; }
@@ -85,9 +79,9 @@ html, body {
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(139, 92, 246, 0.12);
-  border: 1px solid rgba(139, 92, 246, 0.28);
-  color: #c4b5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: #93c5fd;
 }
 
 .win-controls {
@@ -145,12 +139,12 @@ html, body {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+  background: #3b82f6;
   display: grid;
   place-items: center;
   color: #ffffff;
   flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
 }
 
 .login-head h1 { font-size: 18px; font-weight: 700; color: #f8fafc; }
@@ -173,8 +167,8 @@ input[type="text"], input[type="url"] {
 }
 
 input:focus {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.16);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
 }
 
 .text-link {
@@ -200,12 +194,12 @@ input:focus {
   padding: 10px 18px;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
   color: #ffffff;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.35);
   transition: transform 0.12s, filter 0.15s;
 }
 
@@ -253,7 +247,7 @@ input:focus {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+  background: #3b82f6;
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -298,8 +292,8 @@ input:focus {
 .nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
 
 .nav-item.active {
-  background: rgba(139, 92, 246, 0.14);
-  border-color: rgba(139, 92, 246, 0.32);
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.32);
   color: #f8fafc;
 }
 
@@ -343,8 +337,8 @@ input:focus {
 .hero-card {
   padding: 18px 20px;
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(56, 189, 248, 0.07));
-  border: 1px solid rgba(139, 92, 246, 0.28);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(56, 189, 248, 0.07));
+  border: 1px solid rgba(59, 130, 246, 0.28);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -424,20 +418,20 @@ input:focus {
   cursor: pointer;
   transition: background 0.15s;
 }
-.btn-small:hover { background: rgba(139, 92, 246, 0.22); border-color: rgba(139, 92, 246, 0.4); }
+.btn-small:hover { background: rgba(59, 130, 246, 0.22); border-color: rgba(59, 130, 246, 0.4); }
 
 .progress-panel {
   padding: 12px 14px;
   border-radius: 12px;
   background: rgba(15, 18, 28, 0.8);
-  border: 1px solid rgba(139, 92, 246, 0.28);
+  border: 1px solid rgba(59, 130, 246, 0.28);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .progress-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; }
 .progress-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #38bdf8); transition: width 0.2s; }
+.progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #60a5fa); transition: width 0.2s; }
 
 .notice {
   padding: 10px 13px;
@@ -456,8 +450,8 @@ input:focus {
   font-size: 14.5px;
   letter-spacing: 0.4px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
-  box-shadow: 0 10px 28px rgba(139, 92, 246, 0.38);
+  background: #3b82f6;
+  box-shadow: 0 10px 28px rgba(59, 130, 246, 0.38);
 }
 
 /* Catalog (Mods & Resourcepacks) */
@@ -497,7 +491,7 @@ input:focus {
   padding: 5px 11px;
   border-radius: 7px;
   border: none;
-  background: #8b5cf6;
+  background: #3b82f6;
   color: #fff;
   font-size: 11.5px;
   font-weight: 600;
@@ -521,7 +515,7 @@ input:focus {
 .setting-name { font-weight: 600; font-size: 13px; color: #f8fafc; }
 .compact-input { width: 190px !important; }
 .compact-input.wide { width: 270px !important; }
-input[type="range"] { width: 100%; accent-color: #8b5cf6; }
+input[type="range"] { width: 100%; accent-color: #3b82f6; }
 .settings-actions { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .saved-hint { color: #86efac; font-size: 12px; font-weight: 600; }
 
