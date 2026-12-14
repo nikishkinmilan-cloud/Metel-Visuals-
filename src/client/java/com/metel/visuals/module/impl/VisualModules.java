@@ -233,16 +233,25 @@ public final class VisualModules {
 
     public static final class JumpCircles extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Стиль", "Форма круга при прыжке", "Двойное", "Двойное", "Одинарное")
+                new Setting.ModeSetting("Стиль", "Форма круга при прыжке", "Двойное", "Двойное", "Одинарное", "Снег", "Пульс")
         );
         public final Setting.SliderSetting radius = addSetting(
                 new Setting.SliderSetting("Радиус", "Максимальный размер круга", 1.35, 0.6, 2.5, 0.05)
         );
         public final Setting.SliderSetting duration = addSetting(
-                new Setting.SliderSetting("Длительность", "Время анимации (с)", 0.9, 0.4, 2.0, 0.1)
+                new Setting.SliderSetting("Длительность", "Время анимации (с)", 0.95, 0.4, 2.0, 0.05)
+        );
+        public final Setting.SliderSetting rotSpeed = addSetting(
+                new Setting.SliderSetting("Вращение", "Скорость вращения руны", 2.2, 0.0, 5.0, 0.1)
+        );
+        public final Setting.SliderSetting glow = addSetting(
+                new Setting.SliderSetting("Свечение", "Интенсивность ореола", 75.0, 0.0, 100.0, 5.0)
+        );
+        public final Setting.BooleanSetting particles = addSetting(
+                new Setting.BooleanSetting("Искры", "Летающие снежные искры по краю", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Цвет кольца при прыжке", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет кольца при прыжке", 0xFF38BDF8)
         );
 
         public JumpCircles() {

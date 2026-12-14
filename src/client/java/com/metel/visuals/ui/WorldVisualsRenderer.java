@@ -705,8 +705,12 @@ public final class WorldVisualsRenderer {
         long now = System.currentTimeMillis();
         float maxR = jc.radius.getValue().floatValue();
         float durMs = jc.duration.getValue().floatValue() * 1000f;
+        float rotMul = jc.rotSpeed.getValue().floatValue();
+        float glowMul = jc.glow.getValue().floatValue() / 100f;
+        boolean showParticles = jc.particles.getValue();
         String style = jc.style.getValue();
         boolean doubled = "Двойное".equals(style);
+        boolean pulse = "Пульс".equals(style);
         int col = jc.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
 
@@ -720,26 +724,44 @@ public final class WorldVisualsRenderer {
                 it.remove();
                 continue;
             }
-            float ease = 1f - (1f - age) * (1f - age) * (1f - age);
-            float rad = 0.24f + ease * maxR;
-            int alpha = Math.round(240 * (1f - age * age));
+            // Smooth fade-in + easeOutExpo expansion
+            float fadeIn = Math.min(1f, age / 0.12f);
+            float fadeOut = 1f - age * age;
+            float ease = age >= 1f ? 1f : 1f - (float) Math.pow(2.0, -7.0 * age);
+            float rad = 0.20f + ease * maxR;
+            int alpha = Math.round(240f * fadeIn * fadeOut);
             float cx = (float) c.x, cy = (float) c.y + 0.02f, cz = (float) c.z;
 
             Identifier tex = "Снег".equals(style) ? TEX_SNOW : TEX_RUNE;
-            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cx, cy - 0.005f, cz, rad * 1.45f, 0f, r, g, b, Math.round(alpha * 0.65f));
-            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(tex)), cx, cy + 0.002f, cz, rad * 1.12f, age * 2.1f, r, g, b, alpha);
+            if (glowMul > 0.02f) {
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)),
+                        cx, cy - 0.005f, cz, rad * 1.48f, 0f, r, g, b, Math.round(alpha * 0.72f * glowMul));
+            }
+            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(tex)),
+                    cx, cy + 0.002f, cz, rad * 1.12f, age * rotMul, r, g, b, alpha);
+
             if (doubled) {
                 float liftY = cy + 0.06f + (float) Math.sin(age * Math.PI) * 0.18f;
-                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(tex)), cx, liftY, cz, rad * 0.68f, -age * 2.6f, 225, 245, 255, Math.round(alpha * 0.85f));
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(tex)),
+                        cx, liftY, cz, rad * 0.68f, -age * rotMul * 1.25f, 225, 245, 255, Math.round(alpha * 0.85f));
+            } else if (pulse && age > 0.14f) {
+                float echoAge = (age - 0.14f) / 0.86f;
+                float echoEase = 1f - (float) Math.pow(2.0, -6.0 * echoAge);
+                float echoRad = 0.18f + echoEase * maxR * 0.92f;
+                int echoAlpha = Math.round(200f * (1f - echoAge * echoAge));
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_RUNE)),
+                        cx, cy + 0.03f, cz, echoRad, -echoAge * rotMul * 0.9f, 215, 242, 255, echoAlpha);
             }
 
-            VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.eyes(TEX_SPARKLE));
-            for (int i = 0; i < 12; i++) {
-                double ang = (Math.PI * 2.0 * i) / 12.0 + age * 1.2;
-                float px = cx + (float) Math.cos(ang) * rad * 0.95f;
-                float pz = cz + (float) Math.sin(ang) * rad * 0.95f;
-                float py = cy + 0.05f + age * 0.42f + (i % 3) * 0.08f;
-                drawBillboard(mat, sparkVc, cam, px, py, pz, 0.14f * (1f - age * 0.4f), 225, 245, 255, alpha);
+            if (showParticles) {
+                VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.eyes(TEX_SPARKLE));
+                for (int i = 0; i < 10; i++) {
+                    double ang = (Math.PI * 2.0 * i) / 10.0 + age * (0.9 + rotMul * 0.25);
+                    float px = cx + (float) Math.cos(ang) * rad * 0.95f;
+                    float pz = cz + (float) Math.sin(ang) * rad * 0.95f;
+                    float py = cy + 0.04f + ease * 0.36f + (i % 3) * 0.06f;
+                    drawBillboard(mat, sparkVc, cam, px, py, pz, 0.12f * (1f - age * 0.45f), 225, 245, 255, alpha);
+                }
             }
         }
     }
