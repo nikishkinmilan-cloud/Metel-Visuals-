@@ -869,11 +869,20 @@ public final class VisualModules {
     }
 
     public static final class ChinaHat extends Module {
+        public final Setting.SliderSetting radius = addSetting(
+                new Setting.SliderSetting("Радиус", "Ширина шляпы", 0.58, 0.42, 0.85, 0.02)
+        );
         public final Setting.SliderSetting opacity = addSetting(
-                new Setting.SliderSetting("Прозрачность", "Плотность шляпы (%)", 65.0, 20.0, 100.0, 5.0)
+                new Setting.SliderSetting("Прозрачность", "Плотность шляпы (%)", 72.0, 20.0, 100.0, 5.0)
+        );
+        public final Setting.BooleanSetting wave = addSetting(
+                new Setting.BooleanSetting("Перелив", "Плавная волна свечения по краю", true)
         );
         public final Setting.ColorSetting color = addSetting(
-                new Setting.ColorSetting("Цвет", "Основной цвет конуса", 0xFF8B5CF6)
+                new Setting.ColorSetting("Цвет", "Цвет края конуса", 0xFF38BDF8)
+        );
+        public final Setting.ColorSetting topColor = addSetting(
+                new Setting.ColorSetting("Вершина", "Цвет вершины конуса", 0xFFE0F2FE)
         );
 
         public ChinaHat() {

@@ -995,15 +995,19 @@ public final class WorldVisualsRenderer {
 
         int col = hat.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        int alpha = Math.round(hat.opacity.getValue().floatValue() * 2.2f);
+        int top = hat.topColor.getValue();
+        int tr = (top >> 16) & 0xFF, tg = (top >> 8) & 0xFF, tb = top & 0xFF;
+        int alpha = Math.round(hat.opacity.getValue().floatValue() * 2.25f);
+        boolean wave = hat.wave.getValue();
+        double timePhase = System.currentTimeMillis() * 0.0028;
 
         float cx = (float) mc.player.getX();
-        float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.07);
+        float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.06);
         float cz = (float) mc.player.getZ();
-        float rad = 0.58f;
-        float tipY = cy + 0.30f;
+        float rad = hat.radius.getValue().floatValue();
+        float tipY = cy + rad * 0.52f;
 
-        int segs = 36;
+        int segs = 40;
         for (int i = 0; i < segs; i++) {
             double a1 = (Math.PI * 2.0 * i) / segs;
             double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
@@ -1011,13 +1015,20 @@ public final class WorldVisualsRenderer {
             float x2 = cx + (float) Math.cos(a2) * rad, z2 = cz + (float) Math.sin(a2) * rad;
             float nx = (float) Math.cos((a1 + a2) * 0.5) * 0.7f;
             float nz = (float) Math.sin((a1 + a2) * 0.5) * 0.7f;
-            int sc = shadeColorPacked(r, g, b, nx, 0.7f, nz); int sr = (sc >> 16) & 0xFF, sg = (sc >> 8) & 0xFF, sb = sc & 0xFF;
+            int sc = shadeColorPacked(r, g, b, nx, 0.7f, nz);
+            int sr = (sc >> 16) & 0xFF, sg = (sc >> 8) & 0xFF, sb = sc & 0xFF;
+            if (wave) {
+                float w = 0.5f + 0.5f * (float) Math.sin(a1 * 2.0 + timePhase);
+                sr = Math.round(sr + (tr - sr) * w * 0.42f);
+                sg = Math.round(sg + (tg - sg) * w * 0.42f);
+                sb = Math.round(sb + (tb - sb) * w * 0.42f);
+            }
 
             // Outer cone
-            vc.addVertex(mat, cx, tipY, cz).setColor(245, 250, 255, alpha);
+            vc.addVertex(mat, cx, tipY, cz).setColor(tr, tg, tb, alpha);
             vc.addVertex(mat, x1, cy, z1).setColor(sr, sg, sb, alpha);
             vc.addVertex(mat, x2, cy, z2).setColor(sr, sg, sb, alpha);
-            vc.addVertex(mat, cx, tipY, cz).setColor(245, 250, 255, alpha);
+            vc.addVertex(mat, cx, tipY, cz).setColor(tr, tg, tb, alpha);
 
             // Inner underside cone
             vc.addVertex(mat, cx, tipY - 0.015f, cz).setColor(sr >> 1, sg >> 1, sb >> 1, alpha);
@@ -1025,7 +1036,7 @@ public final class WorldVisualsRenderer {
             vc.addVertex(mat, x1, cy, z1).setColor(sr >> 1, sg >> 1, sb >> 1, alpha);
             vc.addVertex(mat, cx, tipY - 0.015f, cz).setColor(sr >> 1, sg >> 1, sb >> 1, alpha);
         }
-        drawTorus3D(mat, vc, cx, cy, cz, rad, 0.022f, 36, 6, 0f, 0f, 240, 249, 255, Math.min(255, alpha + 30));
+        drawTorus3D(mat, vc, cx, cy, cz, rad, 0.020f, 40, 6, 0f, 0f, tr, tg, tb, Math.min(255, alpha + 35));
     }
 
     private static void renderNimb(Matrix4f mat, MultiBufferSource consumers, Camera cam, Minecraft mc) {
