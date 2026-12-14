@@ -606,7 +606,7 @@ public final class WorldVisualsRenderer {
                 float tzDir = (float) (kb.from.z + dz * eNext + perpZ * sNext) - pz;
 
                 float droneScale = 0.78f * kb.scale;
-                drawShahedModel(mat, vc, px, py, pz, txDir, tyDir, tzDir, droneScale, now, r, g, b);
+                drawShahedModel(mat, consumers.getBuffer(RenderTypes.debugQuads()), px, py, pz, txDir, tyDir, tzDir, droneScale, now, r, g, b);
                 double len = Math.max(0.001, Math.sqrt(txDir * txDir + tyDir * tyDir + tzDir * tzDir));
                 float ux = (float) (txDir / len), uy = (float) (tyDir / len), uz = (float) (tzDir / len);
                 float fx = px - ux * 0.72f * kb.scale;
@@ -639,7 +639,7 @@ public final class WorldVisualsRenderer {
             if ("Молния".equals(mode)) {
                 int fadeA = Math.max(0, Math.round(255 * (1f - postFrac)));
                 if (postFrac < 0.72f) {
-                    drawLightningBolt3D(mat, vc, tx, ty - 0.85f, tz, tx, ty + 12.5f * kb.scale, tz, kb.scale, r, g, b, fadeA);
+                    drawLightningBolt3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty + 12.5f * kb.scale, tz, kb.scale, r, g, b, fadeA);
                     drawBillboard(mat, consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW)), cam, tx, ty + 0.1f, tz, 2.0f * kb.scale * (1f - postFrac), r, g, b, fadeA);
                 }
                 drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, (0.4f + postFrac * 2.2f) * kb.scale, 0.045f * kb.scale * (1f - postFrac * 0.5f),
@@ -667,16 +667,16 @@ public final class WorldVisualsRenderer {
             } else if ("Кристаллы".equals(mode)) {
                 int crystA = Math.max(0, Math.round(235 * (1f - postFrac)));
                 float rise = Math.min(1f, postFrac * 2.5f);
-                drawHexCrystal3D(mat, vc, tx, ty - 0.85f, tz, 0.26f * kb.scale, 1.55f * kb.scale * rise, 0f, 0f, 220, 245, 255, crystA);
+                drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, 0.26f * kb.scale, 1.55f * kb.scale * rise, 0f, 0f, 220, 245, 255, crystA);
                 for (int i = 0; i < 6; i++) {
                     double ang = i * (Math.PI / 3.0) + 0.3;
                     float cx = tx + (float) Math.cos(ang) * (0.48f + postFrac * 0.55f) * kb.scale;
                     float cz = tz + (float) Math.sin(ang) * (0.48f + postFrac * 0.55f) * kb.scale;
                     float h = (0.95f + (i % 2) * 0.45f) * kb.scale * rise;
-                    drawHexCrystal3D(mat, vc, cx, ty - 0.85f, cz, 0.17f * kb.scale, h,
+                    drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), cx, ty - 0.85f, cz, 0.17f * kb.scale, h,
                             (float) Math.sin(ang) * 0.28f, (float) -Math.cos(ang) * 0.28f, r, g, b, crystA);
                 }
-                drawGroundDecal(mat, snowVc, tx, ty - 0.84f, tz, (0.7f + postFrac * 1.8f) * kb.scale, postFrac * 2f, 224, 242, 254, crystA);
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SNOW)), tx, ty - 0.84f, tz, (0.7f + postFrac * 1.8f) * kb.scale, postFrac * 2f, 224, 242, 254, crystA);
             } else if ("Супернова".equals(mode)) {
                 int novaA = Math.max(0, Math.round(240 * (1f - postFrac)));
                 float coreR = (0.36f + (float) Math.sin(postFrac * Math.PI) * 0.36f) * kb.scale;
@@ -711,9 +711,9 @@ public final class WorldVisualsRenderer {
             if (!"Сингулярность".equals(mode)) {
                 int shardA = Math.max(0, Math.round(240 * (1f - postFrac * postFrac)));
                 float sSize = 0.22f * kb.scale * (1f - postFrac * 0.45f);
-                VertexConsumer pVc = "Кристаллы".equals(mode) ? snowVc : starVc;
+                Identifier shardTex = "Кристаллы".equals(mode) ? TEX_SNOW : TEX_STAR;
                 for (KillShard s : kb.shards) {
-                    drawBillboard(mat, pVc, cam, (float) s.x, (float) s.y, (float) s.z, sSize, r, g, b, shardA);
+                    drawBillboard(mat, consumers.getBuffer(RenderTypes.entityTranslucent(shardTex)), cam, (float) s.x, (float) s.y, (float) s.z, sSize, r, g, b, shardA);
                     if (kb.trails) {
                         drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), (float) s.prevX, (float) s.prevY, (float) s.prevZ,
                                 (float) s.x, (float) s.y, (float) s.z, 0.025f * kb.scale, 0.01f * kb.scale, 5, 240, 249, 255, shardA / 2, false);
@@ -1587,7 +1587,9 @@ public final class WorldVisualsRenderer {
         drawCube(mat, vc, (float) armBox.minX, (float) armBox.minY, (float) armBox.minZ,
                 (float) armBox.maxX, (float) armBox.maxY, (float) armBox.maxZ, r, g, b, 28);
         drawWireBox(mat, vc, armBox, 0.006f, r, g, b, 245);
-        bufferSource.endBatch(RenderTypes.debugQuads());
+        try {
+            bufferSource.endBatch(RenderTypes.debugQuads());
+        } catch (Throwable ignored) {}
     }
 
     public static void renderHandHighlight3D(PoseStack poseStack, boolean right, int color) {
@@ -1605,7 +1607,9 @@ public final class WorldVisualsRenderer {
         drawCube(mat, vc, (float) handBox.minX, (float) handBox.minY, (float) handBox.minZ,
                 (float) handBox.maxX, (float) handBox.maxY, (float) handBox.maxZ, r, g, b, 28);
         drawWireBox(mat, vc, handBox, 0.006f, r, g, b, 245);
-        bufferSource.endBatch(RenderTypes.debugQuads());
+        try {
+            bufferSource.endBatch(RenderTypes.debugQuads());
+        } catch (Throwable ignored) {}
     }
 
     private static void drawCornerBrackets(Matrix4f mat, VertexConsumer vc, AABB box, float t, float lenFrac,
