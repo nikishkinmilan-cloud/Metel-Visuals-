@@ -246,11 +246,14 @@ public final class WorldVisualsRenderer {
             }
         }
 
-        // Ambient World Particles
+        // Ambient World Particles & 3D World Snow
         VisualModules.WorldParticles wp = ModuleManager.get().getModule(VisualModules.WorldParticles.class);
-        if (wp != null && wp.isEnabled()) {
-            int targetCount = wp.count.getValue().intValue();
-            double spdMul = wp.speed.getValue();
+        VisualModules.SnowfallEffect sf = ModuleManager.get().getModule(VisualModules.SnowfallEffect.class);
+        boolean wpOn = wp != null && wp.isEnabled();
+        boolean sfOn = sf != null && sf.isEnabled();
+        if (wpOn || sfOn) {
+            int targetCount = wpOn ? wp.count.getValue().intValue() : Math.min(90, sf.density.getValue().intValue());
+            double spdMul = wpOn ? wp.speed.getValue() : 1.0;
             while (WORLD_PARTICLES.size() < targetCount) {
                 WORLD_PARTICLES.add(spawnWorldParticle(mc.player.getX(), mc.player.getY(), mc.player.getZ(), spdMul));
             }
@@ -1131,12 +1134,15 @@ public final class WorldVisualsRenderer {
 
     private static void renderWorldParticles(Matrix4f mat, MultiBufferSource consumers, Camera cam) {
         VisualModules.WorldParticles wp = ModuleManager.get().getModule(VisualModules.WorldParticles.class);
-        if (wp == null || !wp.isEnabled() || WORLD_PARTICLES.isEmpty()) return;
+        VisualModules.SnowfallEffect sf = ModuleManager.get().getModule(VisualModules.SnowfallEffect.class);
+        boolean wpOn = wp != null && wp.isEnabled();
+        boolean sfOn = sf != null && sf.isEnabled();
+        if ((!wpOn && !sfOn) || WORLD_PARTICLES.isEmpty()) return;
 
-        int col = wp.color.getValue();
+        int col = wpOn ? wp.color.getValue() : 0xFFE0F2FE;
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-        float sc = wp.size.getValue().floatValue();
-        String type = wp.type.getValue();
+        float sc = wpOn ? wp.size.getValue().floatValue() : 1.0f;
+        String type = wpOn ? wp.type.getValue() : "Снежинки";
         long now = System.currentTimeMillis();
 
         boolean isComet = "Кометы".equals(type);

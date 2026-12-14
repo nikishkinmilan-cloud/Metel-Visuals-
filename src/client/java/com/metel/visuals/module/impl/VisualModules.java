@@ -106,7 +106,7 @@ public final class VisualModules {
 
     public static final class WorldParticles extends Module {
         public final Setting.ModeSetting type = addSetting(
-                new Setting.ModeSetting("Тип", "Форма мировых частиц", "Звёзды", "Звёзды", "Кометы", "Кольца", "Спирали", "Лучи", "Турбулентность")
+                new Setting.ModeSetting("Тип", "Форма мировых частиц", "Снежинки", "Снежинки", "Звёзды", "Кометы", "Кольца", "Спирали", "Лучи", "Турбулентность")
         );
         public final Setting.SliderSetting count = addSetting(
                 new Setting.SliderSetting("Количество", "Частиц вокруг игрока", 55.0, 15.0, 120.0, 5.0)
@@ -674,7 +674,7 @@ public final class VisualModules {
         );
 
         public SnowfallEffect() {
-            super("snowfall", "Snowfall", "Атмосферные частицы в меню и на экране", "❄", Category.HUD, true);
+            super("snowfall", "Snowfall", "3D-снег в мире вокруг игрока и в меню", "❄", Category.HUD, true);
         }
     }
 
