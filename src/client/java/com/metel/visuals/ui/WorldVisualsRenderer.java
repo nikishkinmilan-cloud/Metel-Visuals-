@@ -349,7 +349,7 @@ public final class WorldVisualsRenderer {
         Camera cam = mc.gameRenderer.getMainCamera();
         VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
 
-        renderWorldCustomizer(mat, quads, camPos);
+        renderWorldCustomizer(mat, quads, consumers, cam, camPos);
         renderJumpCircles(mat, quads, consumers);
         renderTrails(mat, quads, consumers, cam);
         renderTargetEsp(mat, quads, consumers, cam);
@@ -374,11 +374,14 @@ public final class WorldVisualsRenderer {
         poseStack.popPose();
     }
 
-    private static void renderWorldCustomizer(Matrix4f mat, VertexConsumer vc, Vec3 camPos) {
+    private static void renderWorldCustomizer(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam, Vec3 camPos) {
         VisualModules.WorldCustomizer wc = ModuleManager.get().getModule(VisualModules.WorldCustomizer.class);
         if (wc == null || !wc.isEnabled()) return;
+
         String sky = wc.skyMode.getValue();
-        if ("Выкл".equals(sky)) return;
+        boolean drawSky = !"Выкл".equals(sky);
+        boolean drawFog = wc.fog.getValue();
+        if (!drawSky && !drawFog) return;
 
         int col1 = wc.color.getValue();
         int col2 = switch (sky) {
@@ -387,69 +390,149 @@ public final class WorldVisualsRenderer {
             case "Galaxy" -> 0xFF6366F1;
             case "Sunset" -> 0xFFF59E0B;
             case "Lava" -> 0xFFEF4444;
-            default -> 0xFF8B5CF6;
+            default -> 0xFF38BDF8;
+        };
+        int zenithCol = switch (sky) {
+            case "Sunset" -> 0xFF1E1B4B;
+            case "Lava" -> 0xFF1F0910;
+            case "Nebula" -> 0xFF1A0B2E;
+            default -> 0xFF070A17;
         };
         int r1 = (col1 >> 16) & 0xFF, g1 = (col1 >> 8) & 0xFF, b1 = col1 & 0xFF;
         int r2 = (col2 >> 16) & 0xFF, g2 = (col2 >> 8) & 0xFF, b2 = col2 & 0xFF;
-        int alpha = Math.round(wc.density.getValue().floatValue() * 0.9f);
+        int rz = (zenithCol >> 16) & 0xFF, gz = (zenithCol >> 8) & 0xFF, bz = zenithCol & 0xFF;
 
-        double t = System.currentTimeMillis() * 0.0006;
-        float cy = (float) camPos.y + 46f;
-        int segs = 28;
-        for (int band = 0; band < 2; band++) {
-            float rad = 52f + band * 18f;
-            for (int i = 0; i < segs; i++) {
-                double a1 = (Math.PI * 2.0 * i) / segs + t * (band == 0 ? 0.3 : -0.2);
-                double a2 = (Math.PI * 2.0 * (i + 1)) / segs + t * (band == 0 ? 0.3 : -0.2);
-                float wave1 = (float) Math.sin(a1 * 3.0 + t * 2.0) * 6f;
-                float wave2 = (float) Math.sin(a2 * 3.0 + t * 2.0) * 6f;
+        float intensity = wc.density.getValue().floatValue() / 100f;
+        double t = System.currentTimeMillis() * 0.00055;
+        float camX = (float) camPos.x;
+        float camY = (float) camPos.y;
+        float camZ = (float) camPos.z;
 
-                float x1 = (float) camPos.x + (float) Math.cos(a1) * rad;
-                float z1 = (float) camPos.z + (float) Math.sin(a1) * rad;
-                float x2 = (float) camPos.x + (float) Math.cos(a2) * rad;
-                float z2 = (float) camPos.z + (float) Math.sin(a2) * rad;
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
+        VertexConsumer starVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR));
+        VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SPARKLE));
 
-                vc.addVertex(mat, x1, cy + wave1, z1).setColor(r1, g1, b1, alpha);
-                vc.addVertex(mat, x1, cy + wave1 + 10f, z1).setColor(r2, g2, b2, alpha / 3);
-                vc.addVertex(mat, x2, cy + wave2 + 10f, z2).setColor(r2, g2, b2, alpha / 3);
-                vc.addVertex(mat, x2, cy + wave2, z2).setColor(r1, g1, b1, alpha);
+        // 1. Atmospheric Layered Horizon Fog & Drifting Mist
+        if (drawFog) {
+            float fogFrac = wc.fogDensity.getValue().floatValue() / 100f;
+            int fogSegs = 32;
+            float[] fogRadii = {36f, 54f, 74f};
+            int[] fogAlphas = {
+                    Math.round(38 * fogFrac),
+                    Math.round(62 * fogFrac),
+                    Math.round(92 * fogFrac)
+            };
+            for (int ring = 0; ring < fogRadii.length; ring++) {
+                float rad = fogRadii[ring];
+                float baseY = camY - 10f - ring * 2f;
+                float topY = camY + 18f + ring * 6f;
+                int aBot = fogAlphas[ring];
+                int fr = (r1 + r2) >> 1, fg = (g1 + g2) >> 1, fb = (b1 + b2) >> 1;
+                for (int i = 0; i < fogSegs; i++) {
+                    double a1 = (Math.PI * 2.0 * i) / fogSegs + t * (0.08 * (ring + 1));
+                    double a2 = (Math.PI * 2.0 * (i + 1)) / fogSegs + t * (0.08 * (ring + 1));
+                    float x1 = camX + (float) Math.cos(a1) * rad, z1 = camZ + (float) Math.sin(a1) * rad;
+                    float x2 = camX + (float) Math.cos(a2) * rad, z2 = camZ + (float) Math.sin(a2) * rad;
+                    vc.addVertex(mat, x1, baseY, z1).setColor(fr, fg, fb, aBot);
+                    vc.addVertex(mat, x1, topY, z1).setColor(r2, g2, b2, 0);
+                    vc.addVertex(mat, x2, topY, z2).setColor(r2, g2, b2, 0);
+                    vc.addVertex(mat, x2, baseY, z2).setColor(fr, fg, fb, aBot);
+                }
+            }
+            // Soft drifting mist clouds around the horizon
+            for (int m = 0; m < 12; m++) {
+                double ma = (Math.PI * 2.0 * m) / 12.0 + t * 0.18;
+                float mRad = 26f + (m % 3) * 9f;
+                float mx = camX + (float) Math.cos(ma) * mRad;
+                float my = camY + 1.5f + (float) Math.sin(t * 1.3 + m) * 2.2f;
+                float mz = camZ + (float) Math.sin(ma) * mRad;
+                drawBillboard(mat, glowVc, cam, mx, my, mz, 14f + (m % 2) * 5f,
+                        (r1 + r2) >> 1, (g1 + g2) >> 1, (b1 + b2) >> 1, Math.round(42 * fogFrac));
             }
         }
 
-        if (wc.meteors.getValue()) {
-            // Twinkling stars
-            for (int s = 0; s < 24; s++) {
-                double sa = s * 2.39996 + t * 0.05;
-                double sRad = 38.0 + (s % 5) * 7.5;
-                float sx = (float) (camPos.x + Math.cos(sa) * sRad);
-                float sy = (float) (camPos.y + 24.0 + (s % 7) * 4.5);
-                float sz = (float) (camPos.z + Math.sin(sa) * sRad);
-                float twinkle = 0.5f + 0.5f * (float) Math.sin(t * 4.0 + s * 1.7);
-                int saAlpha = Math.round(180 * twinkle);
-                float szS = 0.16f + 0.12f * twinkle;
-                drawCube(mat, vc, sx - szS, sy - szS, sz - szS, sx + szS, sy + szS, sz + szS, 240, 249, 255, saAlpha);
+        if (!drawSky) return;
+
+        // 2. Smooth 3D Sky Dome (3 elevation tiers from horizon to zenith)
+        int domeSegs = 32;
+        float domeR = 84f;
+        float[] elevs = {0.02f, 0.34f, 0.68f, 1.0f};
+        for (int tier = 0; tier < elevs.length - 1; tier++) {
+            double phi1 = elevs[tier] * (Math.PI * 0.48);
+            double phi2 = elevs[tier + 1] * (Math.PI * 0.48);
+            float rBot = domeR * (float) Math.cos(phi1), yBot = camY + 4f + domeR * (float) Math.sin(phi1);
+            float rTop = domeR * (float) Math.cos(phi2), yTop = camY + 4f + domeR * (float) Math.sin(phi2);
+            int a1 = Math.round((95 - tier * 20) * intensity);
+            int a2 = Math.round((95 - (tier + 1) * 20) * intensity);
+            int cr1 = tier == 0 ? r2 : (r1 + rz) >> 1, cg1 = tier == 0 ? g2 : (g1 + gz) >> 1, cb1 = tier == 0 ? b2 : (b1 + bz) >> 1;
+            int cr2 = tier >= 1 ? rz : (r1 + rz) >> 1, cg2 = tier >= 1 ? gz : (g1 + gz) >> 1, cb2 = tier >= 1 ? bz : (b1 + bz) >> 1;
+            for (int i = 0; i < domeSegs; i++) {
+                double th1 = (Math.PI * 2.0 * i) / domeSegs;
+                double th2 = (Math.PI * 2.0 * (i + 1)) / domeSegs;
+                float x1b = camX + (float) Math.cos(th1) * rBot, z1b = camZ + (float) Math.sin(th1) * rBot;
+                float x2b = camX + (float) Math.cos(th2) * rBot, z2b = camZ + (float) Math.sin(th2) * rBot;
+                float x1t = camX + (float) Math.cos(th1) * rTop, z1t = camZ + (float) Math.sin(th1) * rTop;
+                float x2t = camX + (float) Math.cos(th2) * rTop, z2t = camZ + (float) Math.sin(th2) * rTop;
+                vc.addVertex(mat, x1b, yBot, z1b).setColor(cr1, cg1, cb1, a1);
+                vc.addVertex(mat, x1t, yTop, z1t).setColor(cr2, cg2, cb2, a2);
+                vc.addVertex(mat, x2t, yTop, z2t).setColor(cr2, cg2, cb2, a2);
+                vc.addVertex(mat, x2b, yBot, z2b).setColor(cr1, cg1, cb1, a1);
             }
-            // Shooting meteors across the sky
+        }
+
+        // 3. Three Volumetric Undulating Aurora / Nebula Curtains
+        int segs = 44;
+        for (int band = 0; band < 3; band++) {
+            float rad = 42f + band * 14f;
+            float baseCy = camY + 34f + band * 7f;
+            int alpha = Math.round((110 - band * 22) * intensity);
+            for (int i = 0; i < segs; i++) {
+                double a1 = (Math.PI * 2.0 * i) / segs + t * (band % 2 == 0 ? 0.25 : -0.18);
+                double a2 = (Math.PI * 2.0 * (i + 1)) / segs + t * (band % 2 == 0 ? 0.25 : -0.18);
+                float w1 = (float) (Math.sin(a1 * 3.0 + t * 2.2 + band) * 5.5 + Math.cos(a1 * 5.0 - t * 1.6) * 2.5);
+                float w2 = (float) (Math.sin(a2 * 3.0 + t * 2.2 + band) * 5.5 + Math.cos(a2 * 5.0 - t * 1.6) * 2.5);
+                float x1 = camX + (float) Math.cos(a1) * rad, z1 = camZ + (float) Math.sin(a1) * rad;
+                float x2 = camX + (float) Math.cos(a2) * rad, z2 = camZ + (float) Math.sin(a2) * rad;
+
+                vc.addVertex(mat, x1, baseCy + w1, z1).setColor(r1, g1, b1, alpha);
+                vc.addVertex(mat, x1, baseCy + w1 + 14f, z1).setColor(r2, g2, b2, 0);
+                vc.addVertex(mat, x2, baseCy + w2 + 14f, z2).setColor(r2, g2, b2, 0);
+                vc.addVertex(mat, x2, baseCy + w2, z2).setColor(r1, g1, b1, alpha);
+            }
+        }
+
+        // 4. Crisp Starfield Billboards + Soft Nebula Clouds + Shooting Meteors
+        if (wc.meteors.getValue()) {
+            for (int s = 0; s < 56; s++) {
+                double sa = s * 2.39996 + t * 0.04;
+                double sRad = 34.0 + (s % 7) * 5.8;
+                float sx = camX + (float) (Math.cos(sa) * sRad);
+                float sy = camY + 18f + (s % 9) * 4.2f;
+                float sz = camZ + (float) (Math.sin(sa) * sRad);
+                float twinkle = 0.45f + 0.55f * (float) Math.sin(t * 4.5 + s * 1.7);
+                int saAlpha = Math.round(225 * twinkle * intensity);
+                float size = (s % 5 == 0) ? (0.85f + 0.35f * twinkle) : (0.48f + 0.25f * twinkle);
+                drawBillboard(mat, s % 4 == 0 ? starVc : sparkVc, cam, sx, sy, sz, size, 240, 249, 255, saAlpha);
+            }
             for (int m = 0; m < 4; m++) {
                 double cycle = ((System.currentTimeMillis() + m * 1750L) % 5200L) / 5200.0;
                 if (cycle > 0.45) continue;
                 double p = cycle / 0.45;
                 double baseAng = m * 1.57 + 0.4;
-                double startX = camPos.x + Math.cos(baseAng) * 44.0;
-                double startZ = camPos.z + Math.sin(baseAng) * 44.0;
+                double startX = camX + Math.cos(baseAng) * 44.0;
+                double startZ = camZ + Math.sin(baseAng) * 44.0;
                 double dirX = -Math.sin(baseAng) * 28.0;
                 double dirZ = Math.cos(baseAng) * 28.0;
                 float mx1 = (float) (startX + dirX * p);
-                float my1 = (float) (camPos.y + 42.0 - p * 18.0);
+                float my1 = (float) (camY + 42.0 - p * 18.0);
                 float mz1 = (float) (startZ + dirZ * p);
-                float mx2 = (float) (startX + dirX * Math.max(0.0, p - 0.14));
-                float my2 = (float) (camPos.y + 42.0 - Math.max(0.0, p - 0.14) * 18.0);
-                float mz2 = (float) (startZ + dirZ * Math.max(0.0, p - 0.14));
-                int mAlpha = Math.round(230 * (float) Math.sin(p * Math.PI));
-                vc.addVertex(mat, mx1, my1, mz1).setColor(255, 255, 255, mAlpha);
-                vc.addVertex(mat, mx1, my1 + 0.28f, mz1).setColor(r2, g2, b2, mAlpha);
-                vc.addVertex(mat, mx2, my2 + 0.08f, mz2).setColor(r1, g1, b1, 0);
-                vc.addVertex(mat, mx2, my2, mz2).setColor(r1, g1, b1, 0);
+                float mx2 = (float) (startX + dirX * Math.max(0.0, p - 0.16));
+                float my2 = (float) (camY + 42.0 - Math.max(0.0, p - 0.16) * 18.0);
+                float mz2 = (float) (startZ + dirZ * Math.max(0.0, p - 0.16));
+                int mAlpha = Math.round(240 * (float) Math.sin(p * Math.PI));
+                drawCylinderTube3D(mat, vc, mx1, my1, mz1, mx2, my2, mz2, 0.24f, 0.03f, 5, 240, 249, 255, mAlpha, false);
+                drawBillboard(mat, starVc, cam, mx1, my1, mz1, 1.45f, 255, 255, 255, mAlpha);
+                drawBillboard(mat, glowVc, cam, mx1, my1, mz1, 2.8f, r2, g2, b2, Math.round(mAlpha * 0.7f));
             }
         }
     }

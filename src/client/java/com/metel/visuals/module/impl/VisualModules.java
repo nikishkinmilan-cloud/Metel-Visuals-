@@ -30,7 +30,6 @@ public final class VisualModules {
         manager.register(new NoHurtCam());
         manager.register(new OpticalZoom());
         manager.register(new TracerLines());
-        manager.register(new ScopeOverlay());
 
         // Combat / PvP
         manager.register(new HitParticles());
@@ -38,9 +37,7 @@ public final class VisualModules {
         manager.register(new TargetEsp());
         manager.register(new HitColor());
         manager.register(new HitSound());
-        manager.register(new HitCounter());
         manager.register(new LowHpEffect());
-        manager.register(new HitRange());
 
         // HUD
         manager.register(new WatermarkHud());
@@ -53,21 +50,13 @@ public final class VisualModules {
         manager.register(new ArmorPotionsHud());
         manager.register(new InventoryHud());
         manager.register(new TotemBarHud());
-        manager.register(new SaturationHud());
         manager.register(new SnowfallEffect());
         manager.register(new DamageNumbers());
-        manager.register(new FrostVignette());
-        manager.register(new WinterTint());
 
         // Utility
-        manager.register(new ShiftTab());
-        manager.register(new HealingHelper());
         manager.register(new ShulkerPreview());
-        manager.register(new ArmorNotifier());
         manager.register(new TotemTracker());
         manager.register(new Predictions());
-        manager.register(new MaceHelper());
-        manager.register(new FtHelper());
         manager.register(new StreamerMode());
         manager.register(new GuiThemeSettings());
 
@@ -87,7 +76,10 @@ public final class VisualModules {
                 new Setting.ModeSetting("Небо", "Режим кастомного неба", "Aurora", "Nebula", "Aurora", "Galaxy", "Sunset", "Lava", "Выкл")
         );
         public final Setting.BooleanSetting fog = addSetting(
-                new Setting.BooleanSetting("Туман", "Атмосферный цветной туман", true)
+                new Setting.BooleanSetting("Туман", "Атмосферный цветной туман у горизонта", true)
+        );
+        public final Setting.SliderSetting fogDensity = addSetting(
+                new Setting.SliderSetting("Плотность тумана", "Насыщенность атмосферного тумана (%)", 65.0, 15.0, 100.0, 5.0)
         );
         public final Setting.SliderSetting density = addSetting(
                 new Setting.SliderSetting("Яркость", "Интенсивность неба (%)", 75.0, 20.0, 100.0, 5.0)

@@ -39,6 +39,8 @@ public class ClickGuiScreen extends Screen {
     private float maxScroll = 0f;
     private float settingsScroll = 0f;
     private float maxSettingsScroll = 0f;
+    private float profilesScroll = 0f;
+    private float maxProfilesScroll = 0f;
 
     private String searchQuery = "";
     private boolean searchFocused = false;
@@ -115,8 +117,10 @@ public class ClickGuiScreen extends Screen {
         if (mod == null || mod.getSettings().isEmpty()) return 72f;
         float h = 42f;
         for (Setting<?> s : mod.getSettings()) {
-            h += (s instanceof Setting.BooleanSetting) ? 24f
-                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
+            if (s instanceof Setting.BooleanSetting) h += 24f;
+            else if (s instanceof Setting.SliderSetting) h += 31f;
+            else if (s instanceof Setting.ColorSetting) h += Setting.ColorSetting.getPalette().length > 7 ? 56f : 38f;
+            else h += 38f;
         }
         return Math.min(242f, h + 8f);
     }
@@ -181,16 +185,18 @@ public class ClickGuiScreen extends Screen {
 
         MetelFontRenderer font = MetelFontRenderer.get();
 
-        // Top Tabs
+        // Top Tabs (adaptive sizing so tabs never collide with Search)
+        float tabFont = winW < 540f ? 11.0f : 12.5f;
+        float tabGap = winW < 540f ? 13f : 18f;
         float tabX = wx + 18f;
         float tabY = wy + 16f;
         Category[] cats = Category.values();
         for (int i = 0; i < cats.length; i++) {
             Category cat = cats[i];
             String label = cat.getDisplayName();
-            float tw = font.getWidth(label, 12.5f);
+            float tw = font.getWidth(label, tabFont);
             boolean active = cat == activeCategory;
-            boolean hov = Render2D.isHovered(pmx, pmy, tabX - 4f, tabY - 5f, tw + 8f, 21f);
+            boolean hov = Render2D.isHovered(pmx, pmy, tabX - 7f, tabY - 4f, tw + 14f, 21f);
 
             if (active) {
                 Render2D.fillRoundedRect(g, tabX - 7f, tabY - 4f, tw + 14f, 21f, 10.5f, Render2D.withAlpha(accent, 36));
@@ -199,11 +205,11 @@ public class ClickGuiScreen extends Screen {
                 Render2D.fillRoundedRect(g, tabX - 7f, tabY - 4f, tw + 14f, 21f, 10.5f, 0x10FFFFFF);
             }
             int col = active ? 0xFFF8FAFC : (hov ? 0xFFCBD5E1 : 0xFF64748B);
-            font.drawString(g, label, tabX, tabY, 12.5f, col);
+            font.drawString(g, label, tabX, tabY + (12.5f - tabFont) * 0.4f, tabFont, col);
             tabX += tw + 8f;
             if (i < cats.length - 1) {
-                font.drawRegular(g, "/", tabX, tabY, 12f, 0xFF334155);
-                tabX += 11f;
+                font.drawRegular(g, "/", tabX, tabY, 11.5f, 0xFF334155);
+                tabX += tabGap - 8f;
             }
         }
 
@@ -216,8 +222,9 @@ public class ClickGuiScreen extends Screen {
         }
         font.drawCenteredString(g, "⚙", gearBtnX + 12f, gearBtnY + 6f, 12f, themeHov ? accent : 0xFF94A3B8);
 
-        // Search Input (sleek full pill)
-        float searchW = Math.min(162f, winW * 0.24f);
+        // Search Input (capped to remaining space after tabs)
+        float maxAvailSearch = Math.max(88f, gearBtnX - tabX - 16f);
+        float searchW = Math.min(156f, Math.min(winW * 0.24f, maxAvailSearch));
         float searchX = gearBtnX - searchW - 7f;
         float searchY = wy + 11f;
         Render2D.fillRoundedRect(g, searchX, searchY, searchW, 24f, 12f, 0xFF11111A);
@@ -238,7 +245,7 @@ public class ClickGuiScreen extends Screen {
         float bodyH = winH - 58f;
 
         if (activeCategory == Category.PROFILES) {
-            renderProfilesView(g, font, contentX, bodyY, contentW, pmx, pmy, accent);
+            renderProfilesView(g, font, guiScale, contentX, bodyY, contentW, bodyH, pmx, pmy, accent);
         } else {
             int scX1 = Math.max(0, Math.round(contentX / guiScale));
             int scY1 = Math.max(0, Math.round(bodyY / guiScale));
@@ -254,7 +261,7 @@ public class ClickGuiScreen extends Screen {
             float popH = getPopoverH(selectedModule);
             float px = getPopoverX();
             float py = getPopoverY(popH) + (1f - popoverAnim) * 8f;
-            renderCompactPopover(g, font, selectedModule, px, py, POPOVER_W, popH, pmx, pmy, accent, bgAlpha);
+            renderCompactPopover(g, font, guiScale, selectedModule, px, py, POPOVER_W, popH, pmx, pmy, accent, bgAlpha);
         }
 
         g.pose().popMatrix();
@@ -353,7 +360,7 @@ public class ClickGuiScreen extends Screen {
         }
     }
 
-    private void renderProfilesView(GuiGraphics g, MetelFontRenderer font, float x, float y, float w,
+    private void renderProfilesView(GuiGraphics g, MetelFontRenderer font, float guiScale, float x, float y, float w, float h,
                                     float pmx, float pmy, int accent) {
         Render2D.fillRoundedRect(g, x, y, w, 52f, 10f, 0xFF13131E);
         Render2D.drawRoundedOutline(g, x, y, w, 52f, 10f, 1f, 0x16FFFFFF);
@@ -369,7 +376,19 @@ public class ClickGuiScreen extends Screen {
         font.drawCenteredString(g, "Сохранить", saveBtnX + 58f, y + 19f, 13.5f, 0xFFF8FAFC);
 
         List<String> profiles = ModuleConfig.listProfiles();
-        float py = y + 64f;
+        float listTop = y + 60f;
+        float listH = Math.max(40f, h - 60f);
+        float totalH = profiles.size() * 48f;
+        maxProfilesScroll = Math.max(0f, totalH - listH);
+        if (profilesScroll > maxProfilesScroll) profilesScroll = maxProfilesScroll;
+
+        int scX1 = Math.max(0, Math.round(x / guiScale));
+        int scY1 = Math.max(0, Math.round(listTop / guiScale));
+        int scX2 = Math.max(scX1 + 1, Math.round((x + w) / guiScale));
+        int scY2 = Math.max(scY1 + 1, Math.round((listTop + listH) / guiScale));
+        g.enableScissor(scX1, scY1, scX2, scY2);
+
+        float py = listTop + 4f - profilesScroll;
         for (String name : profiles) {
             Render2D.fillRoundedRect(g, x, py, w, 42f, 10f, 0xFF13131E);
             Render2D.drawRoundedOutline(g, x, py, w, 42f, 10f, 1f, 0x10FFFFFF);
@@ -385,9 +404,10 @@ public class ClickGuiScreen extends Screen {
 
             py += 48f;
         }
+        g.disableScissor();
     }
 
-    private void renderCompactPopover(GuiGraphics g, MetelFontRenderer font, Module mod, float x, float y, float w, float h,
+    private void renderCompactPopover(GuiGraphics g, MetelFontRenderer font, float guiScale, Module mod, float x, float y, float w, float h,
                                       float pmx, float pmy, int accent, int bgAlpha) {
         // Subtle shadow + compact obsidian popover (no squares)
         Render2D.fillRoundedRect(g, x + 2f, y + 3f, w, h, 11f, 0x70000000);
@@ -414,13 +434,20 @@ public class ClickGuiScreen extends Screen {
             return;
         }
 
+        int pScX1 = Math.max(0, Math.round((x + 2f) / guiScale));
+        int pScY1 = Math.max(0, Math.round(bodyTop / guiScale));
+        int pScX2 = Math.max(pScX1 + 1, Math.round((x + w - 2f) / guiScale));
+        int pScY2 = Math.max(pScY1 + 1, Math.round(bodyBot / guiScale));
+        g.enableScissor(pScX1, pScY1, pScX2, pScY2);
+
         float totalH = 0f;
         for (Setting<?> s : mod.getSettings()) {
             float itemH = (s instanceof Setting.BooleanSetting) ? 24f
-                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
+                    : (s instanceof Setting.SliderSetting) ? 31f
+                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 7) ? 56f : 38f;
             totalH += itemH;
 
-            if (sy >= bodyTop - 4f && sy + itemH <= bodyBot + 4f) {
+            if (sy + itemH >= bodyTop - 2f && sy <= bodyBot + 2f) {
                 if (s instanceof Setting.BooleanSetting bs) {
                     font.drawRegular(g, s.getName(), x + 11f, sy + 2.5f, 10.5f, 0xFFE2E8F0);
                     float swW = 26f, swH = 13f;
@@ -453,22 +480,25 @@ public class ClickGuiScreen extends Screen {
                 } else if (s instanceof Setting.ColorSetting cs) {
                     font.drawRegular(g, s.getName(), x + 11f, sy, 10.5f, 0xFFE2E8F0);
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float dotR = 7.2f;
-                    float cx = x + 11f + dotR;
-                    float cy = sy + 23f;
-                    for (int c : palette) {
+                    float dotR = 6.5f;
+                    for (int ci = 0; ci < palette.length; ci++) {
+                        int c = palette[ci];
+                        int colIdx = ci % 7;
+                        int rowIdx = ci / 7;
+                        float cx = x + 12f + dotR + colIdx * 23f;
+                        float cy = sy + 22f + rowIdx * 20f;
                         boolean active = cs.getValue() == c;
                         if (active) {
-                            Render2D.drawCircle(g, cx, cy, dotR + 2.4f, 0xFFFFFFFF);
-                            Render2D.drawCircle(g, cx, cy, dotR + 1.1f, 0xFF0E0E17);
+                            Render2D.drawCircle(g, cx, cy, dotR + 2.2f, 0xFFFFFFFF);
+                            Render2D.drawCircle(g, cx, cy, dotR + 1.0f, 0xFF0E0E17);
                         }
                         Render2D.drawCircle(g, cx, cy, dotR, c);
-                        cx += 22f;
                     }
                 }
             }
             sy += itemH;
         }
+        g.disableScissor();
         maxSettingsScroll = Math.max(0f, totalH - (bodyBot - bodyTop));
         if (settingsScroll > maxSettingsScroll) settingsScroll = maxSettingsScroll;
     }
@@ -551,20 +581,23 @@ public class ClickGuiScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        // Top Tabs
+        // Top Tabs (1:1 with rendered pill geometry)
         MetelFontRenderer font = MetelFontRenderer.get();
+        float tabFont = winW < 540f ? 11.0f : 12.5f;
+        float tabGap = winW < 540f ? 13f : 18f;
         float tabX = wx + 18f;
         float tabY = wy + 16f;
         for (Category cat : Category.values()) {
             String label = cat.getDisplayName();
-            float tw = font.getWidth(label, 12.5f);
-            if (Render2D.isHovered(pmx, pmy, tabX - 4f, tabY - 5f, tw + 8f, 21f)) {
+            float tw = font.getWidth(label, tabFont);
+            if (Render2D.isHovered(pmx, pmy, tabX - 7f, tabY - 4f, tw + 14f, 21f)) {
                 activeCategory = cat;
                 scrollOffset = 0f;
+                profilesScroll = 0f;
                 selectedModule = null;
                 return true;
             }
-            tabX += tw + 19f;
+            tabX += tw + tabGap;
         }
 
         // Theme gear
@@ -582,7 +615,8 @@ public class ClickGuiScreen extends Screen {
         }
 
         // Search
-        float searchW = Math.min(162f, winW * 0.24f);
+        float maxAvailSearch = Math.max(88f, gearBtnX - tabX - 16f);
+        float searchW = Math.min(156f, Math.min(winW * 0.24f, maxAvailSearch));
         float searchX = gearBtnX - searchW - 7f;
         float searchY = wy + 11f;
         searchFocused = Render2D.isHovered(pmx, pmy, searchX, searchY, searchW, 24f);
@@ -600,7 +634,7 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
             List<String> profiles = ModuleConfig.listProfiles();
-            float py = bodyY + 64f;
+            float py = bodyY + 64f - profilesScroll;
             for (String name : profiles) {
                 float loadX = contentX + contentW - 166f;
                 if (Render2D.isHovered(pmx, pmy, loadX, py + 7f, 104f, 28f)) {
@@ -665,8 +699,9 @@ public class ClickGuiScreen extends Screen {
 
         for (Setting<?> s : mod.getSettings()) {
             float itemH = (s instanceof Setting.BooleanSetting) ? 24f
-                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
-            if (sy >= bodyTop - 4f && sy + itemH <= bodyBot + 4f) {
+                    : (s instanceof Setting.SliderSetting) ? 31f
+                    : (s instanceof Setting.ColorSetting && Setting.ColorSetting.getPalette().length > 7) ? 56f : 38f;
+            if (sy + itemH >= bodyTop - 2f && sy <= bodyBot + 2f) {
                 if (s instanceof Setting.BooleanSetting bs) {
                     if (Render2D.isHovered(pmx, pmy, x + 8f, sy, w - 16f, 22f)) {
                         bs.toggle();
@@ -691,15 +726,18 @@ public class ClickGuiScreen extends Screen {
                     }
                 } else if (s instanceof Setting.ColorSetting cs) {
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float cx = x + 11f + 7.2f;
-                    float cy = sy + 23f;
-                    for (int c : palette) {
+                    float dotR = 6.5f;
+                    for (int ci = 0; ci < palette.length; ci++) {
+                        int c = palette[ci];
+                        int colIdx = ci % 7;
+                        int rowIdx = ci / 7;
+                        float cx = x + 12f + dotR + colIdx * 23f;
+                        float cy = sy + 22f + rowIdx * 20f;
                         if (Render2D.isHovered(pmx, pmy, cx - 9f, cy - 9f, 18f, 18f)) {
                             cs.setValue(c);
                             ModuleConfig.saveDefault();
                             return;
                         }
-                        cx += 22f;
                     }
                 }
             }
@@ -759,12 +797,6 @@ public class ClickGuiScreen extends Screen {
         double pmx = mouseX * scale;
         double pmy = mouseY * scale;
 
-        if (HudLayout.getActiveHandEdit() != 0) {
-            HudLayout.scaleActiveHand(verticalAmount);
-            ModuleConfig.saveDefault();
-            return true;
-        }
-
         if (popoverAnim > 0.7f && selectedModule != null && activeCategory != Category.PROFILES) {
             float popH = getPopoverH(selectedModule);
             float px = getPopoverX();
@@ -773,6 +805,18 @@ public class ClickGuiScreen extends Screen {
                 settingsScroll = Math.max(0f, Math.min(maxSettingsScroll, settingsScroll - (float) verticalAmount * 24f));
                 return true;
             }
+        }
+
+        boolean insideWin = Render2D.isHovered(pmx, pmy, getWinX(), getWinY(), getWinW(), getWinH());
+        if (!insideWin && HudLayout.getActiveHandEdit() != 0) {
+            HudLayout.scaleActiveHand(verticalAmount);
+            ModuleConfig.saveDefault();
+            return true;
+        }
+
+        if (activeCategory == Category.PROFILES) {
+            profilesScroll = Math.max(0f, Math.min(maxProfilesScroll, profilesScroll - (float) verticalAmount * 24f));
+            return true;
         }
 
         scrollOffset = Math.max(0f, Math.min(maxScroll, scrollOffset - (float) verticalAmount * 26f));
