@@ -27,7 +27,7 @@ import java.util.Locale;
 public class ClickGuiScreen extends Screen {
     private static final float MAX_WIN_W = 640f;
     private static final float MAX_WIN_H = 384f;
-    private static final float POPOVER_W = 224f;
+    private static final float POPOVER_W = 196f;
 
     private Category activeCategory = Category.VISUALS;
     private Module selectedModule = null;
@@ -107,13 +107,13 @@ public class ClickGuiScreen extends Screen {
     }
 
     private float getPopoverH(Module mod) {
-        if (mod == null || mod.getSettings().isEmpty()) return 84f;
-        float h = 50f;
+        if (mod == null || mod.getSettings().isEmpty()) return 72f;
+        float h = 42f;
         for (Setting<?> s : mod.getSettings()) {
-            h += (s instanceof Setting.BooleanSetting) ? 28f
-                    : (s instanceof Setting.SliderSetting) ? 35f : 44f;
+            h += (s instanceof Setting.BooleanSetting) ? 24f
+                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
         }
-        return Math.min(268f, h + 8f);
+        return Math.min(242f, h + 8f);
     }
 
     private float getPopoverX() {
@@ -195,19 +195,21 @@ public class ClickGuiScreen extends Screen {
             }
         }
 
-        // Theme Gear Button
+        // Theme Gear Button (clean circular pill, no square)
         float gearBtnX = wx + winW - 40f;
         float gearBtnY = wy + 11f;
         boolean themeHov = Render2D.isHovered(pmx, pmy, gearBtnX, gearBtnY, 24f, 24f);
-        Render2D.fillRoundedRect(g, gearBtnX, gearBtnY, 24f, 24f, 6f, themeHov ? 0x20FFFFFF : 0x0CFFFFFF);
-        font.drawCenteredString(g, "⚙", gearBtnX + 12f, gearBtnY + 6f, 12f, themeHov ? 0xFFF8FAFC : 0xFF94A3B8);
+        if (themeHov) {
+            Render2D.drawCircle(g, gearBtnX + 12f, gearBtnY + 12f, 11.5f, 0x18FFFFFF);
+        }
+        font.drawCenteredString(g, "⚙", gearBtnX + 12f, gearBtnY + 6f, 12f, themeHov ? accent : 0xFF94A3B8);
 
-        // Search Input
+        // Search Input (sleek full pill)
         float searchW = Math.min(162f, winW * 0.24f);
         float searchX = gearBtnX - searchW - 7f;
         float searchY = wy + 11f;
-        Render2D.fillRoundedRect(g, searchX, searchY, searchW, 24f, 6f, 0xFF11111A);
-        Render2D.drawRoundedOutline(g, searchX, searchY, searchW, 24f, 6f, 1f,
+        Render2D.fillRoundedRect(g, searchX, searchY, searchW, 24f, 12f, 0xFF11111A);
+        Render2D.drawRoundedOutline(g, searchX, searchY, searchW, 24f, 12f, 1f,
                 searchFocused ? Render2D.withAlpha(accent, 175) : 0x10FFFFFF);
 
         String searchLabel = searchQuery.isEmpty() && !searchFocused
@@ -304,7 +306,7 @@ public class ClickGuiScreen extends Screen {
                 boolean gearHov = Render2D.isHovered(pmx, pmy, gx, gy, 18f, 18f);
                 boolean gearSel = selectedModule == m;
                 if (gearHov || gearSel) {
-                    Render2D.fillRoundedRect(g, gx, gy, 18f, 18f, 5f, gearSel ? Render2D.withAlpha(accent, 60) : 0x16FFFFFF);
+                    Render2D.drawCircle(g, gx + 9f, gy + 9f, 8.5f, gearSel ? Render2D.withAlpha(accent, 50) : 0x14FFFFFF);
                 }
                 font.drawCenteredString(g, "⚙", gx + 9f, gy + 3.5f, 11f, gearSel ? accent : (gearHov ? 0xFFF8FAFC : 0xFF475569));
             }
@@ -366,77 +368,81 @@ public class ClickGuiScreen extends Screen {
 
     private void renderCompactPopover(GuiGraphics g, MetelFontRenderer font, Module mod, float x, float y, float w, float h,
                                       float pmx, float pmy, int accent, int bgAlpha) {
-        // Subtle shadow + compact obsidian popover
-        Render2D.fillRoundedRect(g, x + 3f, y + 4f, w, h, 10f, 0x70000000);
-        Render2D.fillRoundedGradientVertical(g, x, y, w, h, 10f,
+        // Subtle shadow + compact obsidian popover (no squares)
+        Render2D.fillRoundedRect(g, x + 2f, y + 3f, w, h, 11f, 0x70000000);
+        Render2D.fillRoundedGradientVertical(g, x, y, w, h, 11f,
                 Render2D.withAlpha(0x0E0E17, Math.min(252, bgAlpha + 18)),
                 Render2D.withAlpha(0x13121E, Math.min(252, bgAlpha + 18)));
-        Render2D.drawRoundedOutline(g, x, y, w, h, 10f, 1f, Render2D.withAlpha(accent, 115));
+        Render2D.drawRoundedOutline(g, x, y, w, h, 11f, 1f, Render2D.withAlpha(accent, 110));
 
-        font.drawString(g, font.trimToWidth(mod.getName(), w - 44f, 13f), x + 12f, y + 10f, 13f, 0xFFF8FAFC);
-        font.drawRegular(g, "Настройки", x + 12f, y + 26f, 10f, accent);
+        font.drawString(g, font.trimToWidth(mod.getName(), w - 38f, 12f), x + 11f, y + 9f, 12f, 0xFFF8FAFC);
+        font.drawRegular(g, "Настройки", x + 11f, y + 23f, 9.5f, accent);
 
-        boolean closeHov = Render2D.isHovered(pmx, pmy, x + w - 30f, y + 9f, 20f, 20f);
-        Render2D.fillRoundedRect(g, x + w - 30f, y + 9f, 20f, 20f, 5f, closeHov ? 0x24FFFFFF : 0x10FFFFFF);
-        font.drawCenteredString(g, "✕", x + w - 20f, y + 13.5f, 10.5f, 0xFFE2E8F0);
+        boolean closeHov = Render2D.isHovered(pmx, pmy, x + w - 26f, y + 8f, 18f, 18f);
+        if (closeHov) {
+            Render2D.drawCircle(g, x + w - 17f, y + 17f, 8.5f, 0x1CFFFFFF);
+        }
+        font.drawCenteredString(g, "✕", x + w - 17f, y + 12f, 9.5f, closeHov ? 0xFFFFFFFF : 0xFF94A3B8);
 
-        float bodyTop = y + 44f;
+        float bodyTop = y + 38f;
         float bodyBot = y + h - 7f;
         float sy = bodyTop - settingsScroll;
 
         if (mod.getSettings().isEmpty()) {
-            font.drawRegular(g, "Нет параметров", x + 12f, bodyTop, 11.5f, 0xFF64748B);
+            font.drawRegular(g, "Нет параметров", x + 11f, bodyTop, 11f, 0xFF64748B);
             return;
         }
 
         float totalH = 0f;
         for (Setting<?> s : mod.getSettings()) {
-            float itemH = (s instanceof Setting.BooleanSetting) ? 28f
-                    : (s instanceof Setting.SliderSetting) ? 35f : 44f;
+            float itemH = (s instanceof Setting.BooleanSetting) ? 24f
+                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
             totalH += itemH;
 
             if (sy >= bodyTop - 4f && sy + itemH <= bodyBot + 4f) {
                 if (s instanceof Setting.BooleanSetting bs) {
-                    font.drawRegular(g, s.getName(), x + 12f, sy + 3f, 11.5f, 0xFFE2E8F0);
-                    float swW = 30f, swH = 15f;
-                    float swX = x + w - swW - 12f;
-                    Render2D.fillRoundedRect(g, swX, sy + 2f, swW, swH, 7.5f, bs.getValue() ? accent : 0xFF20202E);
-                    float knobR = 5.2f;
-                    float knobCX = bs.getValue() ? swX + swW - 2.3f - knobR : swX + 2.3f + knobR;
+                    font.drawRegular(g, s.getName(), x + 11f, sy + 2.5f, 10.5f, 0xFFE2E8F0);
+                    float swW = 26f, swH = 13f;
+                    float swX = x + w - swW - 11f;
+                    Render2D.fillRoundedRect(g, swX, sy + 2f, swW, swH, 6.5f, bs.getValue() ? accent : 0xFF20202E);
+                    float knobR = 4.5f;
+                    float knobCX = bs.getValue() ? swX + swW - 2f - knobR : swX + 2f + knobR;
                     Render2D.drawCircle(g, knobCX, sy + 2f + swH * 0.5f, knobR, 0xFFFFFFFF);
                 } else if (s instanceof Setting.SliderSetting ss) {
                     String valStr = ss.getStep() >= 1.0
                             ? String.format(Locale.ROOT, "%.0f", ss.getValue())
                             : String.format(Locale.ROOT, "%.2f", ss.getValue());
-                    font.drawRegular(g, s.getName(), x + 12f, sy, 11.5f, 0xFFE2E8F0);
-                    float valW = font.getWidth(valStr, 11f);
-                    font.drawString(g, valStr, x + w - 12f - valW, sy, 11f, accent);
+                    font.drawRegular(g, s.getName(), x + 11f, sy, 10.5f, 0xFFE2E8F0);
+                    float valW = font.getWidth(valStr, 10.5f);
+                    font.drawString(g, valStr, x + w - 11f - valW, sy, 10.5f, accent);
 
-                    float trackX = x + 12f;
-                    float trackY = sy + 17f;
-                    float trackW = w - 24f;
+                    float trackX = x + 11f;
+                    float trackY = sy + 15f;
+                    float trackW = w - 22f;
                     float norm = (float) ((ss.getValue() - ss.getMin()) / (ss.getMax() - ss.getMin()));
 
-                    Render2D.fillRoundedRect(g, trackX, trackY, trackW, 4f, 2f, 0xFF20202E);
-                    Render2D.fillRoundedRect(g, trackX, trackY, Math.max(4f, trackW * norm), 4f, 2f, accent);
-                    Render2D.drawCircle(g, trackX + trackW * norm, trackY + 2f, 4.8f, 0xFFFFFFFF);
+                    Render2D.fillRoundedRect(g, trackX, trackY, trackW, 3.5f, 1.75f, 0xFF20202E);
+                    Render2D.fillRoundedRect(g, trackX, trackY, Math.max(3.5f, trackW * norm), 3.5f, 1.75f, accent);
+                    Render2D.drawCircle(g, trackX + trackW * norm, trackY + 1.75f, 4.2f, 0xFFFFFFFF);
                 } else if (s instanceof Setting.ModeSetting ms) {
-                    font.drawRegular(g, s.getName(), x + 12f, sy, 11.5f, 0xFFE2E8F0);
-                    Render2D.fillRoundedRect(g, x + 12f, sy + 15f, w - 24f, 21f, 6f, 0xFF13131E);
-                    Render2D.drawRoundedOutline(g, x + 12f, sy + 15f, w - 24f, 21f, 6f, 1f, Render2D.withAlpha(accent, 85));
-                    font.drawCenteredString(g, "‹  " + ms.getValue() + "  ›", x + w * 0.5f, sy + 20f, 11f, 0xFFE2E8F0);
+                    font.drawRegular(g, s.getName(), x + 11f, sy, 10.5f, 0xFFE2E8F0);
+                    Render2D.fillRoundedRect(g, x + 11f, sy + 14f, w - 22f, 19f, 9.5f, 0xFF141420);
+                    Render2D.drawRoundedOutline(g, x + 11f, sy + 14f, w - 22f, 19f, 9.5f, 1f, Render2D.withAlpha(accent, 85));
+                    font.drawCenteredString(g, "‹  " + ms.getValue() + "  ›", x + w * 0.5f, sy + 18.5f, 10.5f, 0xFFE2E8F0);
                 } else if (s instanceof Setting.ColorSetting cs) {
-                    font.drawRegular(g, s.getName(), x + 12f, sy, 11.5f, 0xFFE2E8F0);
+                    font.drawRegular(g, s.getName(), x + 11f, sy, 10.5f, 0xFFE2E8F0);
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float swSize = 19f;
-                    float sx = x + 12f;
+                    float dotR = 7.2f;
+                    float cx = x + 11f + dotR;
+                    float cy = sy + 23f;
                     for (int c : palette) {
                         boolean active = cs.getValue() == c;
-                        Render2D.fillRoundedRect(g, sx, sy + 16f, swSize, swSize, 5f, c);
                         if (active) {
-                            Render2D.drawRoundedOutline(g, sx - 2f, sy + 14f, swSize + 4f, swSize + 4f, 6f, 1.5f, 0xFFFFFFFF);
+                            Render2D.drawCircle(g, cx, cy, dotR + 2.4f, 0xFFFFFFFF);
+                            Render2D.drawCircle(g, cx, cy, dotR + 1.1f, 0xFF0E0E17);
                         }
-                        sx += swSize + 7f;
+                        Render2D.drawCircle(g, cx, cy, dotR, c);
+                        cx += 22f;
                     }
                 }
             }
@@ -468,7 +474,7 @@ public class ClickGuiScreen extends Screen {
             float px = getPopoverX();
             float py = getPopoverY(popH);
             if (Render2D.isHovered(pmx, pmy, px, py, POPOVER_W, popH)) {
-                if (Render2D.isHovered(pmx, pmy, px + POPOVER_W - 30f, py + 9f, 20f, 20f)) {
+                if (Render2D.isHovered(pmx, pmy, px + POPOVER_W - 26f, py + 8f, 18f, 18f)) {
                     selectedModule = null;
                     return true;
                 }
@@ -621,24 +627,24 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void handlePopoverClick(Module mod, float x, float y, float w, float h, double pmx, double pmy) {
-        float bodyTop = y + 44f;
+        float bodyTop = y + 38f;
         float bodyBot = y + h - 7f;
         float sy = bodyTop - settingsScroll;
 
         for (Setting<?> s : mod.getSettings()) {
-            float itemH = (s instanceof Setting.BooleanSetting) ? 28f
-                    : (s instanceof Setting.SliderSetting) ? 35f : 44f;
+            float itemH = (s instanceof Setting.BooleanSetting) ? 24f
+                    : (s instanceof Setting.SliderSetting) ? 31f : 38f;
             if (sy >= bodyTop - 4f && sy + itemH <= bodyBot + 4f) {
                 if (s instanceof Setting.BooleanSetting bs) {
-                    if (Render2D.isHovered(pmx, pmy, x + 8f, sy, w - 16f, 24f)) {
+                    if (Render2D.isHovered(pmx, pmy, x + 8f, sy, w - 16f, 22f)) {
                         bs.toggle();
                         ModuleConfig.saveDefault();
                         return;
                     }
                 } else if (s instanceof Setting.SliderSetting ss) {
-                    float trackX = x + 12f;
-                    float trackW = w - 24f;
-                    if (Render2D.isHovered(pmx, pmy, trackX - 8f, sy + 8f, trackW + 16f, 22f)) {
+                    float trackX = x + 11f;
+                    float trackW = w - 22f;
+                    if (Render2D.isHovered(pmx, pmy, trackX - 8f, sy + 6f, trackW + 16f, 20f)) {
                         draggingSlider = ss;
                         sliderTrackX = trackX;
                         sliderTrackW = trackW;
@@ -646,21 +652,22 @@ public class ClickGuiScreen extends Screen {
                         return;
                     }
                 } else if (s instanceof Setting.ModeSetting ms) {
-                    if (Render2D.isHovered(pmx, pmy, x + 12f, sy + 15f, w - 24f, 21f)) {
+                    if (Render2D.isHovered(pmx, pmy, x + 11f, sy + 14f, w - 22f, 19f)) {
                         ms.cycle();
                         ModuleConfig.saveDefault();
                         return;
                     }
                 } else if (s instanceof Setting.ColorSetting cs) {
                     int[] palette = Setting.ColorSetting.getPalette();
-                    float sx = x + 12f;
+                    float cx = x + 11f + 7.2f;
+                    float cy = sy + 23f;
                     for (int c : palette) {
-                        if (Render2D.isHovered(pmx, pmy, sx, sy + 16f, 19f, 19f)) {
+                        if (Render2D.isHovered(pmx, pmy, cx - 9f, cy - 9f, 18f, 18f)) {
                             cs.setValue(c);
                             ModuleConfig.saveDefault();
                             return;
                         }
-                        sx += 26f;
+                        cx += 22f;
                     }
                 }
             }

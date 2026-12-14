@@ -7,9 +7,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import org.joml.Vector3fc;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -43,6 +48,12 @@ public final class WorldVisualsRenderer {
     private static final List<WorldParticle> WORLD_PARTICLES = new ArrayList<>();
     private static final List<KillBurst> KILL_BURSTS = new ArrayList<>();
     private static final Random RNG = new Random();
+
+    private static final Identifier TEX_GLOW = Identifier.fromNamespaceAndPath("metel", "textures/effects/glow.png");
+    private static final Identifier TEX_RUNE = Identifier.fromNamespaceAndPath("metel", "textures/effects/circle_rune.png");
+    private static final Identifier TEX_STAR = Identifier.fromNamespaceAndPath("metel", "textures/effects/star.png");
+    private static final Identifier TEX_SPARKLE = Identifier.fromNamespaceAndPath("metel", "textures/effects/sparkle.png");
+    private static final Identifier TEX_SNOW = Identifier.fromNamespaceAndPath("metel", "textures/effects/snowflake.png");
 
     private static boolean wasOnGround = true;
     private static LivingEntity lastTarget = null;
@@ -265,10 +276,10 @@ public final class WorldVisualsRenderer {
 
     private static void spawnKillBurst(Vec3 from, Vec3 targetPos, VisualModules.KillEffect ke) {
         String mode = ke.style.getValue();
-        long delay = "Хашед".equals(mode) ? 280L : 0L;
+        long delay = ("Шахед".equals(mode) || "Хашед".equals(mode)) ? 520L : 0L;
         long dur = (long) (ke.duration.getValue() * 1000.0) + delay;
         float sc = ke.size.getValue().floatValue();
-        int shardCount = "Хашед".equals(mode) ? 38 : 26;
+        int shardCount = ("Шахед".equals(mode) || "Супернова".equals(mode)) ? 38 : 28;
         List<KillShard> shards = new ArrayList<>(shardCount);
         for (int i = 0; i < shardCount; i++) {
             double theta = RNG.nextDouble() * Math.PI * 2.0;
@@ -279,7 +290,10 @@ public final class WorldVisualsRenderer {
             double vz = Math.sin(theta) * Math.cos(phi) * speed;
             shards.add(new KillShard(targetPos.x, targetPos.y, targetPos.z, vx, vy, vz));
         }
-        KILL_BURSTS.add(new KillBurst(from, targetPos, mode, ke.color.getValue(), sc, delay, dur, ke.trails.getValue(), System.currentTimeMillis(), shards));
+        Vec3 launchFrom = ("Шахед".equals(mode) || "Хашед".equals(mode))
+                ? new Vec3(targetPos.x - 5.5, targetPos.y + 7.5, targetPos.z - 4.5)
+                : from;
+        KILL_BURSTS.add(new KillBurst(launchFrom, targetPos, mode, ke.color.getValue(), sc, delay, dur, ke.trails.getValue(), System.currentTimeMillis(), shards));
     }
 
     private static WorldParticle spawnWorldParticle(double px, double py, double pz, double spdMul) {
@@ -311,24 +325,25 @@ public final class WorldVisualsRenderer {
         poseStack.translate(-camPos.x, -camPos.y, -camPos.z);
         Matrix4f mat = poseStack.last().pose();
 
+        Camera cam = mc.gameRenderer.getMainCamera();
         VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
 
         renderWorldCustomizer(mat, quads, camPos);
-        renderJumpCircles(mat, quads);
-        renderTrails(mat, quads);
-        renderTargetEsp(mat, quads);
+        renderJumpCircles(mat, quads, consumers);
+        renderTrails(mat, quads, consumers, cam);
+        renderTargetEsp(mat, quads, consumers, cam);
         renderHitColor(mat, quads);
         renderHitRange(mat, quads, mc);
-        renderKillBursts(mat, quads);
+        renderKillBursts(mat, quads, consumers, cam);
         renderChinaHat(mat, quads, mc);
-        renderNimb(mat, quads, mc);
+        renderNimb(mat, quads, consumers, cam, mc);
         renderAngelWings(mat, quads, mc);
-        renderCosmetics(mat, quads, mc);
+        renderCosmetics(mat, quads, consumers, cam, mc);
         renderBodyGlow(mat, quads, mc);
         renderTracerLines(mat, quads, mc);
-        renderWorldParticles(mat, quads);
-        renderHitParticles(mat, quads);
-        renderHitBubbles(mat, quads);
+        renderWorldParticles(mat, consumers, cam);
+        renderHitParticles(mat, consumers, cam);
+        renderHitBubbles(mat, quads, consumers, cam);
         renderEntityHitboxes(mat, quads, mc);
         renderBlockHighlight(mat, quads, mc);
         renderPredictions(mat, quads, mc);
@@ -418,49 +433,121 @@ public final class WorldVisualsRenderer {
         }
     }
 
-    private static void renderKillBursts(Matrix4f mat, VertexConsumer vc) {
+    private static void renderKillBursts(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam) {
         if (KILL_BURSTS.isEmpty()) return;
         long now = System.currentTimeMillis();
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
+        VertexConsumer starVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR));
+        VertexConsumer runeVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_RUNE));
+        VertexConsumer snowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SNOW));
 
         for (KillBurst kb : KILL_BURSTS) {
             long elapsed = now - kb.spawnTime;
             int col = kb.color;
             int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+            String mode = kb.mode;
 
-            if (elapsed < kb.detonateDelayMs) {
-                // Phase 1 of "Хашед": glowing projectile flying into target
+            if (("Шахед".equals(mode) || "Хашед".equals(mode)) && elapsed < kb.detonateDelayMs) {
                 float p = (float) elapsed / Math.max(1f, kb.detonateDelayMs);
-                float px = (float) (kb.from.x + (kb.target.x - kb.from.x) * p);
-                float py = (float) (kb.from.y + (kb.target.y - kb.from.y) * p + Math.sin(p * Math.PI) * 1.4);
-                float pz = (float) (kb.from.z + (kb.target.z - kb.from.z) * p);
-                float s = 0.14f * kb.scale;
-                drawCube(mat, vc, px - s, py - s, pz - s, px + s, py + s, pz + s, 255, 255, 255, 240);
-                drawCube(mat, vc, px - s * 1.7f, py - s * 1.7f, pz - s * 1.7f, px + s * 1.7f, py + s * 1.7f, pz + s * 1.7f, r, g, b, 150);
-            } else {
-                // Phase 2: detonation shockwave ring + flying shards
-                float postFrac = (float) (elapsed - kb.detonateDelayMs) / Math.max(1f, kb.durationMs - kb.detonateDelayMs);
-                float ringR = (0.3f + postFrac * 3.1f) * kb.scale;
-                int ringA = Math.max(0, Math.round(230 * (1f - postFrac)));
-                drawRing(mat, vc, (float) kb.target.x, (float) kb.target.y - 0.7f, (float) kb.target.z,
-                        ringR, ringR + 0.14f * kb.scale, 32, r, g, b, ringA);
-                // Rising glowing light pillar
-                if (postFrac < 0.65f) {
-                    float pilA = Math.round(145 * (1f - postFrac / 0.65f));
-                    float pw = (0.28f * (1f - postFrac)) * kb.scale;
-                    float ph = (4.5f + postFrac * 6.0f) * kb.scale;
-                    drawCube(mat, vc, (float) kb.target.x - pw, (float) kb.target.y - 0.8f, (float) kb.target.z - pw,
-                            (float) kb.target.x + pw, (float) kb.target.y + ph, (float) kb.target.z + pw, r, g, b, (int) pilA);
-                }
+                float ease = p * p * (3f - 2f * p);
+                double dx = kb.target.x - kb.from.x;
+                double dy = kb.target.y - kb.from.y;
+                double dz = kb.target.z - kb.from.z;
+                float px = (float) (kb.from.x + dx * ease);
+                float py = (float) (kb.from.y + dy * ease);
+                float pz = (float) (kb.from.z + dz * ease);
 
+                drawShahedModel(mat, vc, px, py, pz, (float) dx, (float) dy, (float) dz, 0.52f * kb.scale, now, r, g, b);
+                // Engine flame glow behind drone
+                double len = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+                float fx = px - (float) (dx / len) * 0.45f * kb.scale;
+                float fy = py - (float) (dy / len) * 0.45f * kb.scale;
+                float fz = pz - (float) (dz / len) * 0.45f * kb.scale;
+                drawBillboard(mat, glowVc, cam, fx, fy, fz, 0.48f * kb.scale, 255, 140, 40, 220);
+                drawBillboard(mat, starVc, cam, fx, fy, fz, 0.30f * kb.scale, 255, 240, 180, 240);
+                // Target lock-on rune on ground
+                drawGroundDecal(mat, runeVc, (float) kb.target.x, (float) kb.target.y - 0.88f, (float) kb.target.z,
+                        0.85f * kb.scale * (1.2f - p * 0.4f), p * 4.5f, r, g, b, Math.round(180 * p));
+                continue;
+            }
+
+            float postFrac = Math.max(0f, Math.min(1f,
+                    (float) (elapsed - kb.detonateDelayMs) / Math.max(1f, kb.durationMs - kb.detonateDelayMs)));
+            float tx = (float) kb.target.x, ty = (float) kb.target.y, tz = (float) kb.target.z;
+
+            if ("Молния".equals(mode)) {
+                int fadeA = Math.max(0, Math.round(255 * (1f - postFrac)));
+                if (postFrac < 0.72f) {
+                    drawLightningBolt3D(mat, vc, tx, ty - 0.85f, tz, tx, ty + 12.5f * kb.scale, tz, kb.scale, r, g, b, fadeA);
+                    drawBillboard(mat, glowVc, cam, tx, ty + 0.1f, tz, 1.8f * kb.scale * (1f - postFrac), r, g, b, fadeA);
+                }
+                drawGroundDecal(mat, runeVc, tx, ty - 0.85f, tz, (0.5f + postFrac * 2.4f) * kb.scale, postFrac * 3f, r, g, b, fadeA);
+            } else if ("Сингулярность".equals(mode)) {
+                float pulse = postFrac < 0.75f
+                        ? (float) Math.sin((postFrac / 0.75f) * Math.PI * 0.5)
+                        : Math.max(0f, 1f - (postFrac - 0.75f) / 0.25f);
+                float coreR = 0.46f * kb.scale * pulse;
+                int ringA = Math.max(0, Math.round(235 * (1f - postFrac * 0.6f)));
+                // Pitch-black 3D event horizon sphere
+                drawSphere3D(mat, vc, tx, ty + 0.35f, tz, coreR, 12, 16, 8, 6, 18, 250);
+                // Glowing purple/accent accretion aura + tilted rings
+                drawBillboard(mat, glowVc, cam, tx, ty + 0.35f, tz, coreR * 4.4f, r, g, b, Math.round(200 * pulse));
+                float rot = now * 0.005f;
+                drawTiltedRing3D(mat, vc, tx, ty + 0.35f, tz, coreR * 1.6f, coreR * 1.85f, 0.45f, rot, r, g, b, ringA);
+                drawTiltedRing3D(mat, vc, tx, ty + 0.35f, tz, coreR * 2.1f, coreR * 2.3f, -0.65f, -rot * 1.3f, 224, 242, 254, ringA / 2);
+                // Sucked-in stars spiraling inward
+                for (int i = 0; i < 14; i++) {
+                    double ang = rot * 1.4 + i * (Math.PI * 2.0 / 14.0);
+                    float dist = (1f - postFrac) * 2.4f * kb.scale + 0.25f;
+                    float sx = tx + (float) Math.cos(ang) * dist;
+                    float sy = ty + 0.35f + (float) Math.sin(ang * 2.0) * 0.4f * (1f - postFrac);
+                    float sz = tz + (float) Math.sin(ang) * dist;
+                    drawBillboard(mat, starVc, cam, sx, sy, sz, 0.22f * kb.scale, 240, 249, 255, ringA);
+                }
+            } else if ("Кристаллы".equals(mode)) {
+                int crystA = Math.max(0, Math.round(225 * (1f - postFrac)));
+                float rise = Math.min(1f, postFrac * 2.5f);
+                for (int i = 0; i < 6; i++) {
+                    double ang = i * (Math.PI / 3.0) + 0.3;
+                    float cx = tx + (float) Math.cos(ang) * (0.45f + postFrac * 0.6f) * kb.scale;
+                    float cz = tz + (float) Math.sin(ang) * (0.45f + postFrac * 0.6f) * kb.scale;
+                    float h = (0.9f + (i % 2) * 0.45f) * kb.scale * rise;
+                    drawCone3D(mat, vc, cx, ty - 0.85f, cz, 0.16f * kb.scale, h, 6, r, g, b, crystA);
+                }
+                drawGroundDecal(mat, snowVc, tx, ty - 0.84f, tz, (0.7f + postFrac * 1.8f) * kb.scale, postFrac * 2f, 224, 242, 254, crystA);
+            } else if ("Супернова".equals(mode)) {
+                int novaA = Math.max(0, Math.round(240 * (1f - postFrac)));
+                float coreR = (0.35f + (float) Math.sin(postFrac * Math.PI) * 0.35f) * kb.scale;
+                drawSphere3D(mat, vc, tx, ty + 0.3f, tz, coreR, 10, 14, 255, 250, 240, novaA);
+                drawBillboard(mat, glowVc, cam, tx, ty + 0.3f, tz, coreR * 5.2f, r, g, b, novaA);
+                float rot = now * 0.006f;
+                drawTiltedRing3D(mat, vc, tx, ty + 0.3f, tz, (0.6f + postFrac * 2.2f) * kb.scale, (0.68f + postFrac * 2.2f) * kb.scale, 0.55f, rot, r, g, b, novaA);
+                drawTiltedRing3D(mat, vc, tx, ty + 0.3f, tz, (0.6f + postFrac * 2.2f) * kb.scale, (0.68f + postFrac * 2.2f) * kb.scale, -0.55f, -rot, 224, 242, 254, novaA);
+            } else {
+                // "Столб света" or "Шахед" post-detonation
+                int ringA = Math.max(0, Math.round(230 * (1f - postFrac)));
+                drawGroundDecal(mat, runeVc, tx, ty - 0.84f, tz, (0.4f + postFrac * 2.9f) * kb.scale, postFrac * 3.2f, r, g, b, ringA);
+                if (postFrac < 0.35f) {
+                    float flashF = 1f - postFrac / 0.35f;
+                    drawBillboard(mat, glowVc, cam, tx, ty + 0.1f, tz, 2.8f * kb.scale * flashF, 255, 220, 180, Math.round(235 * flashF));
+                }
+                if (postFrac < 0.70f) {
+                    float pilA = 155 * (1f - postFrac / 0.70f);
+                    float pw = (0.32f * (1f - postFrac * 0.6f)) * kb.scale;
+                    float ph = (5.0f + postFrac * 5.5f) * kb.scale;
+                    drawCone3D(mat, vc, tx, ty - 0.85f, tz, pw, ph, 16, r, g, b, Math.round(pilA));
+                }
+            }
+
+            // Star Glow shards for all detonation modes (except Singularity which pulls inward)
+            if (!"Сингулярность".equals(mode)) {
                 int shardA = Math.max(0, Math.round(240 * (1f - postFrac * postFrac)));
-                float sSize = 0.085f * kb.scale * (1f - postFrac * 0.45f);
+                float sSize = 0.24f * kb.scale * (1f - postFrac * 0.45f);
+                VertexConsumer pVc = "Кристаллы".equals(mode) ? snowVc : starVc;
                 for (KillShard s : kb.shards) {
-                    drawCube(mat, vc, (float) s.x - sSize, (float) s.y - sSize, (float) s.z - sSize,
-                            (float) s.x + sSize, (float) s.y + sSize, (float) s.z + sSize, r, g, b, shardA);
+                    drawBillboard(mat, pVc, cam, (float) s.x, (float) s.y, (float) s.z, sSize, r, g, b, shardA);
                     if (kb.trails) {
-                        float ts = sSize * 0.55f;
-                        drawCube(mat, vc, (float) s.prevX - ts, (float) s.prevY - ts, (float) s.prevZ - ts,
-                                (float) s.prevX + ts, (float) s.prevY + ts, (float) s.prevZ + ts, 240, 249, 255, shardA / 2);
+                        drawBillboard(mat, glowVc, cam, (float) s.prevX, (float) s.prevY, (float) s.prevZ, sSize * 0.9f, 240, 249, 255, shardA / 2);
                     }
                 }
             }
@@ -504,16 +591,20 @@ public final class WorldVisualsRenderer {
                 range, range + thick, 48, r, g, b, 175);
     }
 
-    private static void renderJumpCircles(Matrix4f mat, VertexConsumer vc) {
+    private static void renderJumpCircles(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers) {
         VisualModules.JumpCircles jc = ModuleManager.get().getModule(VisualModules.JumpCircles.class);
         if (jc == null || !jc.isEnabled()) return;
 
         long now = System.currentTimeMillis();
         float maxR = jc.radius.getValue().floatValue();
         float durMs = jc.duration.getValue().floatValue() * 1000f;
-        boolean doubled = "Двойное".equals(jc.style.getValue());
+        String style = jc.style.getValue();
+        boolean doubled = "Двойное".equals(style);
         int col = jc.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+
+        VertexConsumer runeVc = consumers.getBuffer(RenderTypes.entityTranslucent("Снег".equals(style) ? TEX_SNOW : TEX_RUNE));
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
 
         Iterator<JumpCircle> it = CIRCLES.iterator();
         while (it.hasNext()) {
@@ -523,18 +614,17 @@ public final class WorldVisualsRenderer {
                 it.remove();
                 continue;
             }
-            float rad = 0.2f + age * maxR;
-            float thickness = 0.09f * (1f - age * 0.6f);
-            int alpha = Math.round(210 * (1f - age));
-            drawRing(mat, vc, (float) c.x, (float) c.y, (float) c.z, rad, rad + thickness, 32, r, g, b, alpha);
+            float rad = 0.25f + age * maxR;
+            int alpha = Math.round(220 * (1f - age));
+            drawGroundDecal(mat, runeVc, (float) c.x, (float) c.y, (float) c.z, rad, age * 2.2f, r, g, b, alpha);
+            drawGroundDecal(mat, glowVc, (float) c.x, (float) c.y - 0.005f, (float) c.z, rad * 1.15f, 0f, r, g, b, Math.round(alpha * 0.45f));
             if (doubled) {
-                float inner = Math.max(0.08f, rad * 0.68f);
-                drawRing(mat, vc, (float) c.x, (float) c.y + 0.01f, (float) c.z, inner, inner + thickness * 0.7f, 28, 224, 242, 254, Math.round(alpha * 0.7f));
+                drawGroundDecal(mat, runeVc, (float) c.x, (float) c.y + 0.01f, (float) c.z, rad * 0.65f, -age * 3.1f, 224, 242, 254, Math.round(alpha * 0.8f));
             }
         }
     }
 
-    private static void renderTrails(Matrix4f mat, VertexConsumer vc) {
+    private static void renderTrails(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam) {
         VisualModules.Trails trails = ModuleManager.get().getModule(VisualModules.Trails.class);
         if (trails == null || !trails.isEnabled() || TRAIL.size() < 2) return;
 
@@ -545,14 +635,15 @@ public final class WorldVisualsRenderer {
         String mode = trails.style.getValue();
         boolean drawRibbon = !"Частицы".equals(mode);
         boolean drawParticles = !"Лента".equals(mode);
+        VertexConsumer starVc = drawParticles ? consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR)) : null;
 
         for (int i = 0; i < TRAIL.size() - 1; i++) {
             float t1 = (float) i / TRAIL.size();
             float t2 = (float) (i + 1) / TRAIL.size();
             Vec3 p1 = TRAIL.get(i).pos;
             Vec3 p2 = TRAIL.get(i + 1).pos;
-            int a1 = Math.round(maxA * t1);
-            int a2 = Math.round(maxA * t2);
+            int a1 = Math.round(maxA * t1 * t1);
+            int a2 = Math.round(maxA * t2 * t2);
 
             if (drawRibbon) {
                 vc.addVertex(mat, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a1);
@@ -561,15 +652,14 @@ public final class WorldVisualsRenderer {
                 vc.addVertex(mat, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a2);
             }
             if (drawParticles && i % 2 == 0) {
-                float ps = 0.032f * (0.4f + t1 * 0.8f);
+                float ps = 0.14f * (0.35f + t1 * 0.85f);
                 float offY = (float) Math.sin(i * 1.3 + System.currentTimeMillis() * 0.005) * 0.14f + height * 0.35f;
-                drawCube(mat, vc, (float) p1.x - ps, (float) p1.y + offY - ps, (float) p1.z - ps,
-                        (float) p1.x + ps, (float) p1.y + offY + ps, (float) p1.z + ps, 240, 249, 255, Math.min(255, a1));
+                drawBillboard(mat, starVc, cam, (float) p1.x, (float) p1.y + offY, (float) p1.z, ps, 240, 249, 255, Math.min(255, a1));
             }
         }
     }
 
-    private static void renderTargetEsp(Matrix4f mat, VertexConsumer vc) {
+    private static void renderTargetEsp(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam) {
         VisualModules.TargetEsp esp = ModuleManager.get().getModule(VisualModules.TargetEsp.class);
         if (esp == null || !esp.isEnabled()) return;
         LivingEntity target = getTargetEspTarget(esp.onlyOnAim.getValue());
@@ -584,10 +674,14 @@ public final class WorldVisualsRenderer {
         double tz = target.getZ();
         float h = target.getBbHeight();
 
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
+        VertexConsumer starVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR));
+        VertexConsumer runeVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_RUNE));
+
         String mode = esp.style.getValue();
         if ("Спираль".equals(mode)) {
             int strands = 2;
-            int segs = 38;
+            int segs = 40;
             for (int st = 0; st < strands; st++) {
                 double phase = st * Math.PI;
                 for (int i = 0; i < segs; i++) {
@@ -610,14 +704,13 @@ public final class WorldVisualsRenderer {
                     vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, alpha);
                 }
             }
-            // Glowing star core above head
-            float starY = (float) (ty + h + 0.24 + Math.sin(t * 2.0) * 0.04);
-            float ss = 0.075f;
-            drawCube(mat, vc, (float) tx - ss, starY - ss, (float) tz - ss, (float) tx + ss, starY + ss, (float) tz + ss, 255, 255, 255, 240);
-            drawCube(mat, vc, (float) tx - ss * 1.8f, starY - ss * 1.8f, (float) tz - ss * 1.8f, (float) tx + ss * 1.8f, starY + ss * 1.8f, (float) tz + ss * 1.8f, r, g, b, 110);
+            float starY = (float) (ty + h + 0.28 + Math.sin(t * 2.0) * 0.04);
+            drawBillboard(mat, glowVc, cam, (float) tx, starY, (float) tz, 0.46f, r, g, b, 195);
+            drawBillboard(mat, starVc, cam, (float) tx, starY, (float) tz, 0.30f, 255, 255, 255, 245);
+            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.15f, (float) t * 0.8f, r, g, b, 145);
         } else if ("Ленты".equals(mode)) {
             int count = Math.max(1, Math.min(4, esp.ribbons.getValue().intValue()));
-            int segs = 26;
+            int segs = 28;
             for (int rb = 0; rb < count; rb++) {
                 double phase = (Math.PI * 2.0 * rb) / count;
                 for (int i = 0; i < segs; i++) {
@@ -627,13 +720,11 @@ public final class WorldVisualsRenderer {
                     double a2 = t * 1.6 + phase + frac2 * Math.PI * 1.4;
                     float y1 = (float) (ty + h * (0.15 + 0.72 * (Math.sin(t + phase + frac1 * 2.0) * 0.5 + 0.5)));
                     float y2 = (float) (ty + h * (0.15 + 0.72 * (Math.sin(t + phase + frac2 * 2.0) * 0.5 + 0.5)));
-
                     float x1 = (float) (tx + Math.cos(a1) * rad);
                     float z1 = (float) (tz + Math.sin(a1) * rad);
                     float x2 = (float) (tx + Math.cos(a2) * rad);
                     float z2 = (float) (tz + Math.sin(a2) * rad);
-
-                    int a = Math.round(210 * (float) Math.sin(frac1 * Math.PI));
+                    int a = Math.round(215 * (float) Math.sin(frac1 * Math.PI));
                     vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a);
                     vc.addVertex(mat, x1, y1 + 0.11f, z1).setColor(240, 249, 255, a);
                     vc.addVertex(mat, x2, y2 + 0.11f, z2).setColor(240, 249, 255, a);
@@ -642,31 +733,30 @@ public final class WorldVisualsRenderer {
             }
         } else if ("Призраки".equals(mode)) {
             int ghosts = 3;
-            int trailSteps = 12;
+            int trailSteps = 14;
             for (int gIdx = 0; gIdx < ghosts; gIdx++) {
                 double phase = (Math.PI * 2.0 * gIdx) / ghosts;
                 for (int step = trailSteps; step >= 0; step--) {
-                    double ts = t - step * 0.14;
-                    double ang = ts * 1.45 + phase;
-                    double gy = ty + h * (0.25 + 0.55 * (Math.sin(ts * 1.8 + phase) * 0.5 + 0.5));
+                    double ts = t - step * 0.11;
+                    double ang = ts * 1.55 + phase;
+                    double gy = ty + h * (0.22 + 0.60 * (Math.sin(ts * 1.8 + phase) * 0.5 + 0.5));
                     double gx = tx + Math.cos(ang) * rad;
                     double gz = tz + Math.sin(ang) * rad;
 
                     float frac = 1f - (float) step / (trailSteps + 1);
-                    float size = 0.025f + 0.065f * frac;
-                    int alpha = Math.round(230 * frac * frac);
-                    drawCube(mat, vc, (float) gx - size, (float) gy - size, (float) gz - size,
-                            (float) gx + size, (float) gy + size, (float) gz + size, r, g, b, alpha);
+                    float size = (0.07f + 0.24f * frac) * esp.size.getValue().floatValue();
+                    int alpha = Math.round(235 * frac * frac);
+                    drawBillboard(mat, glowVc, cam, (float) gx, (float) gy, (float) gz, size, r, g, b, alpha);
+                    if (step <= 1) {
+                        drawBillboard(mat, starVc, cam, (float) gx, (float) gy, (float) gz, size * 0.85f, 255, 255, 255, alpha);
+                    }
                 }
             }
         } else if ("Уголки".equals(mode)) {
             AABB box = target.getBoundingBox().inflate(0.12);
             drawCornerBrackets(mat, vc, box, 0.028f, 0.30f, r, g, b, 225);
         } else {
-            float y1 = (float) ((Math.sin(t) * 0.5 + 0.5) * h);
-            float y2 = (float) ((Math.cos(t) * 0.5 + 0.5) * h);
-            drawRing(mat, vc, (float) tx, (float) ty + y1, (float) tz, rad, rad + 0.075f, 32, r, g, b, 220);
-            drawRing(mat, vc, (float) tx, (float) ty + y2, (float) tz, rad * 0.85f, rad * 0.85f + 0.045f, 28, 224, 242, 254, 155);
+            drawGroundDecal(mat, runeVc, (float) tx, (float) ty + 0.03f, (float) tz, rad * 1.25f, (float) t * 0.9f, r, g, b, 210);
         }
     }
 
@@ -681,10 +771,10 @@ public final class WorldVisualsRenderer {
         float cx = (float) mc.player.getX();
         float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.08);
         float cz = (float) mc.player.getZ();
-        float rad = 0.56f;
-        float tipY = cy + 0.28f;
+        float rad = 0.58f;
+        float tipY = cy + 0.30f;
 
-        int segs = 28;
+        int segs = 36;
         for (int i = 0; i < segs; i++) {
             double a1 = (Math.PI * 2.0 * i) / segs;
             double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
@@ -693,28 +783,36 @@ public final class WorldVisualsRenderer {
             float x2 = cx + (float) Math.cos(a2) * rad;
             float z2 = cz + (float) Math.sin(a2) * rad;
 
-            vc.addVertex(mat, cx, tipY, cz).setColor(240, 249, 255, alpha);
+            vc.addVertex(mat, cx, tipY, cz).setColor(245, 250, 255, alpha);
             vc.addVertex(mat, x1, cy, z1).setColor(r, g, b, alpha);
             vc.addVertex(mat, x2, cy, z2).setColor(r, g, b, alpha);
-            vc.addVertex(mat, cx, tipY, cz).setColor(240, 249, 255, alpha);
+            vc.addVertex(mat, cx, tipY, cz).setColor(245, 250, 255, alpha);
         }
+        drawRing(mat, vc, cx, cy, cz, rad * 0.96f, rad * 1.03f, 36, 240, 249, 255, Math.min(255, alpha + 30));
     }
 
-    private static void renderNimb(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+    private static void renderNimb(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam, Minecraft mc) {
         VisualModules.Nimb nimb = ModuleManager.get().getModule(VisualModules.Nimb.class);
         if (nimb == null || !nimb.isEnabled() || mc.options.getCameraType().isFirstPerson()) return;
 
         int col = nimb.color.getValue();
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
         float rad = nimb.radius.getValue().floatValue();
-        float bob = (float) Math.sin(System.currentTimeMillis() * 0.004) * 0.03f;
+        double t = System.currentTimeMillis() * 0.004;
+        float bob = (float) Math.sin(t) * 0.03f;
 
         float cx = (float) mc.player.getX();
-        float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.24 + bob);
+        float cy = (float) (mc.player.getY() + mc.player.getBbHeight() + 0.25 + bob);
         float cz = (float) mc.player.getZ();
 
-        drawRing(mat, vc, cx, cy, cz, rad, rad + 0.055f, 36, r, g, b, 230);
-        drawRing(mat, vc, cx, cy + 0.005f, cz, rad * 0.94f, rad + 0.08f, 36, 224, 242, 254, 95);
+        drawRing(mat, vc, cx, cy, cz, rad, rad + 0.055f, 40, r, g, b, 235);
+        drawRing(mat, vc, cx, cy + 0.008f, cz, rad * 0.94f, rad + 0.08f, 40, 224, 242, 254, 100);
+        VertexConsumer sparkVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_SPARKLE));
+        for (int i = 0; i < 4; i++) {
+            double ang = t * 0.9 + i * (Math.PI * 0.5);
+            drawBillboard(mat, sparkVc, cam, cx + (float) Math.cos(ang) * (rad + 0.03f), cy + 0.01f,
+                    cz + (float) Math.sin(ang) * (rad + 0.03f), 0.14f, 255, 255, 255, 225);
+        }
     }
 
     private static void renderAngelWings(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
@@ -737,6 +835,7 @@ public final class WorldVisualsRenderer {
         double baseZ = mc.player.getZ() + cosY * 0.16;
 
         int feathers = "Паук".equals(style) ? 5 : 8;
+        float depth = 0.025f * sc;
         for (int side = -1; side <= 1; side += 2) {
             for (int f = 0; f < feathers; f++) {
                 float frac = f / (float) Math.max(1, feathers - 1);
@@ -747,52 +846,55 @@ public final class WorldVisualsRenderer {
                 double sweepBack = -(0.20 + frac * 0.22 + Math.abs(flap) * 0.18) * sc;
                 double thickness = ("Сияние".equals(style) ? 0.16 : 0.11) * sc;
 
-                double lx1 = side * 0.08 * sc;
-                double ly1 = (0.16 - frac * 0.26) * sc;
-                double lx2 = side * span;
-                double ly2 = lift;
-                double lx3 = side * (span * 0.90);
-                double ly3 = lift - thickness;
-                double lx4 = side * 0.08 * sc;
-                double ly4 = ly1 - thickness * 0.75;
+                double lx1 = side * 0.08 * sc, ly1 = (0.16 - frac * 0.26) * sc;
+                double lx2 = side * span, ly2 = lift;
+                double lx3 = side * (span * 0.90), ly3 = lift - thickness;
+                double lx4 = side * 0.08 * sc, ly4 = ly1 - thickness * 0.75;
 
-                float wx1 = (float) (baseX + lx1 * cosY);
-                float wz1 = (float) (baseZ + lx1 * sinY);
-                float wx2 = (float) (baseX + lx2 * cosY - sweepBack * sinY);
-                float wz2 = (float) (baseZ + lx2 * sinY + sweepBack * cosY);
-                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.05 * sc) * sinY);
-                float wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.05 * sc) * cosY);
-                float wx4 = (float) (baseX + lx4 * cosY);
-                float wz4 = (float) (baseZ + lx4 * sinY);
+                float wx1 = (float) (baseX + lx1 * cosY), wz1 = (float) (baseZ + lx1 * sinY);
+                float wx2 = (float) (baseX + lx2 * cosY - sweepBack * sinY), wz2 = (float) (baseZ + lx2 * sinY + sweepBack * cosY);
+                float wx3 = (float) (baseX + lx3 * cosY - (sweepBack - 0.05 * sc) * sinY), wz3 = (float) (baseZ + lx3 * sinY + (sweepBack - 0.05 * sc) * cosY);
+                float wx4 = (float) (baseX + lx4 * cosY), wz4 = (float) (baseZ + lx4 * sinY);
 
-                int a1 = Math.round(200 - frac * 55);
-                int a2 = Math.round(135 - frac * 45);
-                vc.addVertex(mat, wx1, (float) (baseY + ly1), wz1).setColor(240, 249, 255, a1);
-                vc.addVertex(mat, wx2, (float) (baseY + ly2), wz2).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx3, (float) (baseY + ly3), wz3).setColor(r, g, b, a2);
-                vc.addVertex(mat, wx4, (float) (baseY + ly4), wz4).setColor(240, 249, 255, a1);
+                float wy1 = (float) (baseY + ly1), wy2 = (float) (baseY + ly2), wy3 = (float) (baseY + ly3), wy4 = (float) (baseY + ly4);
+                int a1 = Math.round(210 - frac * 55);
+                int a2 = Math.round(145 - frac * 45);
+                float nx = (float) (-sinY * depth), nz = (float) (cosY * depth);
+
+                // Front & back faces for 3D thickness
+                vc.addVertex(mat, wx1, wy1, wz1).setColor(240, 249, 255, a1);
+                vc.addVertex(mat, wx2, wy2, wz2).setColor(r, g, b, a2);
+                vc.addVertex(mat, wx3, wy3, wz3).setColor(r, g, b, a2);
+                vc.addVertex(mat, wx4, wy4, wz4).setColor(240, 249, 255, a1);
+
+                vc.addVertex(mat, wx1 + nx, wy1, wz1 + nz).setColor(220, 235, 255, a1);
+                vc.addVertex(mat, wx2 + nx, wy2, wz2 + nz).setColor(r, g, b, a2);
+                vc.addVertex(mat, wx3 + nx, wy3, wz3 + nz).setColor(r, g, b, a2);
+                vc.addVertex(mat, wx4 + nx, wy4, wz4 + nz).setColor(220, 235, 255, a1);
             }
         }
     }
 
-    private static void renderCosmetics(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+    private static void renderCosmetics(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam, Minecraft mc) {
         if (mc.options.getCameraType().isFirstPerson()) return;
         double yawRad = Math.toRadians(-mc.player.getYRot());
         double cosY = Math.cos(yawRad);
         double sinY = Math.sin(yawRad);
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
 
-        // Backpacks (3D glowing crystal pack)
+        // Backpacks (3D faceted crystal pack)
         VisualModules.Backpacks bp = ModuleManager.get().getModule(VisualModules.Backpacks.class);
         if (bp != null && bp.isEnabled()) {
             int col = bp.color.getValue();
             int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-            float bx = (float) (mc.player.getX() - sinY * 0.25);
+            float bx = (float) (mc.player.getX() - sinY * 0.27);
             float by = (float) (mc.player.getY() + mc.player.getBbHeight() * 0.56);
-            float bz = (float) (mc.player.getZ() + cosY * 0.25);
-            drawCube(mat, vc, bx - 0.14f, by - 0.22f, bz - 0.14f, bx + 0.14f, by + 0.22f, bz + 0.14f, r, g, b, 175);
+            float bz = (float) (mc.player.getZ() + cosY * 0.27);
+            drawOctahedron(mat, vc, bx, by, bz, 0.22f, 0.30f, r, g, b, 200);
+            drawBillboard(mat, glowVc, cam, bx, by, bz, 0.45f, r, g, b, 120);
         }
 
-        // Pets (orbiting glowing companion)
+        // Pets (orbiting 3D rotating crystal + glow aura)
         VisualModules.Pets pets = ModuleManager.get().getModule(VisualModules.Pets.class);
         if (pets != null && pets.isEnabled()) {
             int col = pets.color.getValue();
@@ -801,27 +903,36 @@ public final class WorldVisualsRenderer {
             float px = (float) (mc.player.getX() + Math.cos(t) * 1.15);
             float py = (float) (mc.player.getY() + 1.35 + Math.sin(t * 2.0) * 0.18);
             float pz = (float) (mc.player.getZ() + Math.sin(t) * 1.15);
-            drawCube(mat, vc, px - 0.11f, py - 0.11f, pz - 0.11f, px + 0.11f, py + 0.11f, pz + 0.11f, r, g, b, 215);
+            drawOctahedron(mat, vc, px, py, pz, 0.14f, 0.22f, r, g, b, 235);
+            drawBillboard(mat, glowVc, cam, px, py, pz, 0.42f, r, g, b, 150);
         }
 
-        // Capes (energy cape behind player)
+        // Capes (multi-segment waving 3D energy cape)
         VisualModules.Capes capes = ModuleManager.get().getModule(VisualModules.Capes.class);
         if (capes != null && capes.isEnabled()) {
             int col = capes.color.getValue();
             int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-            double sway = Math.sin(System.currentTimeMillis() * 0.004) * 0.08 + 0.25;
-            float topX = (float) (mc.player.getX() - sinY * 0.18);
-            float topZ = (float) (mc.player.getZ() + cosY * 0.18);
-            float botX = (float) (mc.player.getX() - sinY * (0.35 + sway));
-            float botZ = (float) (mc.player.getZ() + cosY * (0.35 + sway));
+            double nowT = System.currentTimeMillis() * 0.005;
             float topY = (float) (mc.player.getY() + mc.player.getBbHeight() * 0.78);
-            float botY = (float) (mc.player.getY() + 0.25);
-
-            float hw = 0.25f;
-            vc.addVertex(mat, topX - (float) cosY * hw, topY, topZ - (float) sinY * hw).setColor(240, 249, 255, 190);
-            vc.addVertex(mat, topX + (float) cosY * hw, topY, topZ + (float) sinY * hw).setColor(240, 249, 255, 190);
-            vc.addVertex(mat, botX + (float) cosY * hw, botY, botZ + (float) sinY * hw).setColor(r, g, b, 130);
-            vc.addVertex(mat, botX - (float) cosY * hw, botY, botZ - (float) sinY * hw).setColor(r, g, b, 130);
+            float botY = (float) (mc.player.getY() + 0.24);
+            float hw = 0.26f;
+            int segs = 6;
+            for (int i = 0; i < segs; i++) {
+                float f1 = (float) i / segs;
+                float f2 = (float) (i + 1) / segs;
+                double d1 = 0.18 + f1 * 0.20 + Math.sin(nowT - f1 * 2.4) * 0.05 * f1;
+                double d2 = 0.18 + f2 * 0.20 + Math.sin(nowT - f2 * 2.4) * 0.05 * f2;
+                float x1 = (float) (mc.player.getX() - sinY * d1), z1 = (float) (mc.player.getZ() + cosY * d1);
+                float x2 = (float) (mc.player.getX() - sinY * d2), z2 = (float) (mc.player.getZ() + cosY * d2);
+                float y1 = topY + (botY - topY) * f1;
+                float y2 = topY + (botY - topY) * f2;
+                int a1 = Math.round(205 - f1 * 70);
+                int a2 = Math.round(205 - f2 * 70);
+                vc.addVertex(mat, x1 - (float) cosY * hw, y1, z1 - (float) sinY * hw).setColor(240, 249, 255, a1);
+                vc.addVertex(mat, x1 + (float) cosY * hw, y1, z1 + (float) sinY * hw).setColor(240, 249, 255, a1);
+                vc.addVertex(mat, x2 + (float) cosY * hw, y2, z2 + (float) sinY * hw).setColor(r, g, b, a2);
+                vc.addVertex(mat, x2 - (float) cosY * hw, y2, z2 - (float) sinY * hw).setColor(r, g, b, a2);
+            }
         }
     }
 
@@ -867,7 +978,7 @@ public final class WorldVisualsRenderer {
         }
     }
 
-    private static void renderWorldParticles(Matrix4f mat, VertexConsumer vc) {
+    private static void renderWorldParticles(Matrix4f mat, MultiBufferSource consumers, Camera cam) {
         VisualModules.WorldParticles wp = ModuleManager.get().getModule(VisualModules.WorldParticles.class);
         if (wp == null || !wp.isEnabled() || WORLD_PARTICLES.isEmpty()) return;
 
@@ -877,23 +988,21 @@ public final class WorldVisualsRenderer {
         String type = wp.type.getValue();
         long now = System.currentTimeMillis();
 
+        Identifier tex = "Звёзды".equals(type) ? TEX_STAR
+                : ("Кольца".equals(type) ? TEX_RUNE
+                : ("Искры".equals(type) ? TEX_SPARKLE : TEX_SNOW));
+        VertexConsumer pVc = consumers.getBuffer(RenderTypes.entityTranslucent(tex));
+
         for (WorldParticle p : WORLD_PARTICLES) {
             float life = (now - p.spawnTime) / 7000f;
             float fade = life < 0.15f ? (life / 0.15f) : (life > 0.85f ? (1f - life) / 0.15f : 1f);
-            int alpha = Math.max(10, Math.round(185 * fade));
-            float s = 0.04f * sc;
-            float x = (float) p.x, y = (float) p.y, z = (float) p.z;
-            if ("Кольца".equals(type)) {
-                drawRing(mat, vc, x, y, z, s * 1.4f, s * 2.1f, 10, r, g, b, alpha);
-            } else if ("Лучи".equals(type) || "Кометы".equals(type)) {
-                drawCube(mat, vc, x - s * 0.6f, y - s * 2.2f, z - s * 0.6f, x + s * 0.6f, y + s * 2.2f, z + s * 0.6f, r, g, b, alpha);
-            } else {
-                drawCube(mat, vc, x - s, y - s, z - s, x + s, y + s, z + s, r, g, b, alpha);
-            }
+            int alpha = Math.max(10, Math.round(205 * fade));
+            float s = 0.16f * sc;
+            drawBillboard(mat, pVc, cam, (float) p.x, (float) p.y, (float) p.z, s, r, g, b, alpha);
         }
     }
 
-    private static void renderHitParticles(Matrix4f mat, VertexConsumer vc) {
+    private static void renderHitParticles(Matrix4f mat, MultiBufferSource consumers, Camera cam) {
         VisualModules.HitParticles hp = ModuleManager.get().getModule(VisualModules.HitParticles.class);
         if (hp == null || !hp.isEnabled() || HIT_PARTICLES.isEmpty()) return;
 
@@ -902,17 +1011,17 @@ public final class WorldVisualsRenderer {
         float sc = hp.size.getValue().floatValue();
         float durMs = hp.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
+        VertexConsumer starVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_STAR));
 
         for (HitParticle p : HIT_PARTICLES) {
             float age = (now - p.spawnTime) / durMs;
-            int a = Math.max(0, Math.round(235 * (1f - age)));
-            float s = 0.055f * sc * (1f - age * 0.4f);
-            float x = (float) p.x, y = (float) p.y, z = (float) p.z;
-            drawCube(mat, vc, x - s, y - s, z - s, x + s, y + s, z + s, r, g, b, a);
+            int a = Math.max(0, Math.round(240 * (1f - age)));
+            float s = 0.18f * sc * (1f - age * 0.4f);
+            drawBillboard(mat, starVc, cam, (float) p.x, (float) p.y, (float) p.z, s, r, g, b, a);
         }
     }
 
-    private static void renderHitBubbles(Matrix4f mat, VertexConsumer vc) {
+    private static void renderHitBubbles(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam) {
         VisualModules.HitBubbles hb = ModuleManager.get().getModule(VisualModules.HitBubbles.class);
         if (hb == null || !hb.isEnabled() || HIT_BUBBLES.isEmpty()) return;
 
@@ -921,6 +1030,7 @@ public final class WorldVisualsRenderer {
         float maxS = hb.size.getValue().floatValue();
         float durMs = hb.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.entityTranslucent(TEX_GLOW));
 
         Iterator<HitBubble> it = HIT_BUBBLES.iterator();
         while (it.hasNext()) {
@@ -931,9 +1041,9 @@ public final class WorldVisualsRenderer {
                 continue;
             }
             float rad = 0.15f + age * maxS;
-            int a = Math.round(180 * (1f - age));
-            drawRing(mat, vc, (float) bubble.x, (float) bubble.y, (float) bubble.z,
-                    rad, rad + 0.06f, 24, r, g, b, a);
+            int a = Math.round(135 * (1f - age));
+            drawSphere3D(mat, vc, (float) bubble.x, (float) bubble.y, (float) bubble.z, rad, 8, 12, r, g, b, a);
+            drawBillboard(mat, glowVc, cam, (float) bubble.x, (float) bubble.y, (float) bubble.z, rad * 2.2f, r, g, b, Math.round(a * 0.7f));
         }
     }
 
@@ -1155,6 +1265,204 @@ public final class WorldVisualsRenderer {
         vc.addVertex(mat, x2, y2, z1).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y2, z2).setColor(r, g, b, a);
         vc.addVertex(mat, x2, y1, z2).setColor(r, g, b, a);
+    }
+
+    private static void drawBillboard(Matrix4f mat, VertexConsumer vc, Camera cam,
+                                      float cx, float cy, float cz, float size, int r, int g, int b, int a) {
+        if (a <= 2 || size <= 0.001f) return;
+        Vector3fc left = cam.leftVector();
+        Vector3fc up = cam.upVector();
+        float rx = -left.x() * size, ry = -left.y() * size, rz = -left.z() * size;
+        float ux = up.x() * size, uy = up.y() * size, uz = up.z() * size;
+
+        vc.addVertex(mat, cx - rx - ux, cy - ry - uy, cz - rz - uz).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx - rx + ux, cy - ry + uy, cz - rz + uz).setColor(r, g, b, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx + rx + ux, cy + ry + uy, cz + rz + uz).setColor(r, g, b, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx + rx - ux, cy + ry - uy, cz + rz - uz).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+    }
+
+    private static void drawGroundDecal(Matrix4f mat, VertexConsumer vc, float cx, float cy, float cz,
+                                        float radius, float angleRad, int r, int g, int b, int a) {
+        if (a <= 2 || radius <= 0.001f) return;
+        float cos = (float) Math.cos(angleRad) * radius;
+        float sin = (float) Math.sin(angleRad) * radius;
+        vc.addVertex(mat, cx - cos + sin, cy, cz - sin - cos).setColor(r, g, b, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx - cos - sin, cy, cz - sin + cos).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx + cos - sin, cy, cz + sin + cos).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, cx + cos + sin, cy, cz + sin - cos).setColor(r, g, b, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+    }
+
+    private static void drawSphere3D(Matrix4f mat, VertexConsumer vc, float cx, float cy, float cz,
+                                     float rad, int stacks, int slices, int r, int g, int b, int a) {
+        for (int i = 0; i < stacks; i++) {
+            double phi1 = Math.PI * i / stacks;
+            double phi2 = Math.PI * (i + 1) / stacks;
+            float y1 = cy + (float) Math.cos(phi1) * rad;
+            float y2 = cy + (float) Math.cos(phi2) * rad;
+            float r1 = (float) Math.sin(phi1) * rad;
+            float r2 = (float) Math.sin(phi2) * rad;
+            for (int j = 0; j < slices; j++) {
+                double th1 = 2.0 * Math.PI * j / slices;
+                double th2 = 2.0 * Math.PI * (j + 1) / slices;
+                float c1 = (float) Math.cos(th1), s1 = (float) Math.sin(th1);
+                float c2 = (float) Math.cos(th2), s2 = (float) Math.sin(th2);
+                vc.addVertex(mat, cx + c1 * r1, y1, cz + s1 * r1).setColor(r, g, b, a);
+                vc.addVertex(mat, cx + c1 * r2, y2, cz + s1 * r2).setColor(r, g, b, a);
+                vc.addVertex(mat, cx + c2 * r2, y2, cz + s2 * r2).setColor(r, g, b, a);
+                vc.addVertex(mat, cx + c2 * r1, y1, cz + s2 * r1).setColor(r, g, b, a);
+            }
+        }
+    }
+
+    private static void drawOctahedron(Matrix4f mat, VertexConsumer vc, float cx, float cy, float cz,
+                                       float rad, float halfH, int r, int g, int b, int a) {
+        float[][] dirs = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int i = 0; i < 4; i++) {
+            float[] d1 = dirs[i], d2 = dirs[(i + 1) % 4];
+            vc.addVertex(mat, cx, cy + halfH, cz).setColor(240, 249, 255, a);
+            vc.addVertex(mat, cx + d1[0] * rad, cy, cz + d1[1] * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx + d2[0] * rad, cy, cz + d2[1] * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx, cy + halfH, cz).setColor(240, 249, 255, a);
+
+            vc.addVertex(mat, cx, cy - halfH, cz).setColor(r / 2, g / 2, b / 2, a);
+            vc.addVertex(mat, cx + d2[0] * rad, cy, cz + d2[1] * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx + d1[0] * rad, cy, cz + d1[1] * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx, cy - halfH, cz).setColor(r / 2, g / 2, b / 2, a);
+        }
+    }
+
+    private static void drawCone3D(Matrix4f mat, VertexConsumer vc, float cx, float baseY, float cz,
+                                   float rad, float height, int segs, int r, int g, int b, int a) {
+        float tipY = baseY + height;
+        for (int i = 0; i < segs; i++) {
+            double a1 = (Math.PI * 2.0 * i) / segs;
+            double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
+            vc.addVertex(mat, cx, tipY, cz).setColor(240, 249, 255, a);
+            vc.addVertex(mat, cx + (float) Math.cos(a1) * rad, baseY, cz + (float) Math.sin(a1) * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx + (float) Math.cos(a2) * rad, baseY, cz + (float) Math.sin(a2) * rad).setColor(r, g, b, a);
+            vc.addVertex(mat, cx, tipY, cz).setColor(240, 249, 255, a);
+        }
+    }
+
+    private static void drawTiltedRing3D(Matrix4f mat, VertexConsumer vc, float cx, float cy, float cz,
+                                         float innerR, float outerR, float tiltX, float rotY, int r, int g, int b, int a) {
+        int segs = 36;
+        float cosT = (float) Math.cos(tiltX), sinT = (float) Math.sin(tiltX);
+        float cosR = (float) Math.cos(rotY), sinR = (float) Math.sin(rotY);
+        for (int i = 0; i < segs; i++) {
+            double a1 = (Math.PI * 2.0 * i) / segs;
+            double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
+            float[] p1i = tiltPt((float) Math.cos(a1) * innerR, (float) Math.sin(a1) * innerR, cosT, sinT, cosR, sinR);
+            float[] p1o = tiltPt((float) Math.cos(a1) * outerR, (float) Math.sin(a1) * outerR, cosT, sinT, cosR, sinR);
+            float[] p2o = tiltPt((float) Math.cos(a2) * outerR, (float) Math.sin(a2) * outerR, cosT, sinT, cosR, sinR);
+            float[] p2i = tiltPt((float) Math.cos(a2) * innerR, (float) Math.sin(a2) * innerR, cosT, sinT, cosR, sinR);
+            vc.addVertex(mat, cx + p1i[0], cy + p1i[1], cz + p1i[2]).setColor(r, g, b, a);
+            vc.addVertex(mat, cx + p1o[0], cy + p1o[1], cz + p1o[2]).setColor(240, 249, 255, a);
+            vc.addVertex(mat, cx + p2o[0], cy + p2o[1], cz + p2o[2]).setColor(240, 249, 255, a);
+            vc.addVertex(mat, cx + p2i[0], cy + p2i[1], cz + p2i[2]).setColor(r, g, b, a);
+        }
+    }
+
+    private static float[] tiltPt(float x, float z, float cosT, float sinT, float cosR, float sinR) {
+        float y1 = z * sinT;
+        float z1 = z * cosT;
+        return new float[]{x * cosR - z1 * sinR, y1, x * sinR + z1 * cosR};
+    }
+
+    private static void drawShahedModel(Matrix4f mat, VertexConsumer vc, float cx, float cy, float cz,
+                                        float dx, float dy, float dz, float sc, long now, int r, int g, int b) {
+        double len = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        float fx = (float) (dx / len), fy = (float) (dy / len), fz = (float) (dz / len);
+        // Right vector = normalize(forward x (0,1,0))
+        float rx = -fz, rz = fx;
+        double rLen = Math.max(0.001, Math.sqrt(rx * rx + rz * rz));
+        rx /= (float) rLen;
+        rz /= (float) rLen;
+        // Up vector = right x forward
+        float ux = rz * fy, uy = -(rz * fx - rx * fz), uz = -rx * fy;
+
+        // 3D fuselage nose & body
+        float noseX = cx + fx * 0.72f * sc, noseY = cy + fy * 0.72f * sc, noseZ = cz + fz * 0.72f * sc;
+        float tailX = cx - fx * 0.65f * sc, tailY = cy - fy * 0.65f * sc, tailZ = cz - fz * 0.65f * sc;
+        float bodyW = 0.11f * sc;
+        // Fuselage 4 sides
+        for (int s = 0; s < 4; s++) {
+            float a1 = s == 0 ? 1 : (s == 2 ? -1 : 0);
+            float b1 = s == 1 ? 1 : (s == 3 ? -1 : 0);
+            int ns = (s + 1) % 4;
+            float a2 = ns == 0 ? 1 : (ns == 2 ? -1 : 0);
+            float b2 = ns == 1 ? 1 : (ns == 3 ? -1 : 0);
+            vc.addVertex(mat, noseX, noseY, noseZ).setColor(235, 240, 248, 255);
+            vc.addVertex(mat, tailX + (rx * a1 + ux * b1) * bodyW, tailY + (ux * b1) * bodyW, tailZ + (rz * a1 + uz * b1) * bodyW).setColor(85, 92, 108, 255);
+            vc.addVertex(mat, tailX + (rx * a2 + ux * b2) * bodyW, tailY + (ux * b2) * bodyW, tailZ + (rz * a2 + uz * b2) * bodyW).setColor(85, 92, 108, 255);
+            vc.addVertex(mat, noseX, noseY, noseZ).setColor(235, 240, 248, 255);
+        }
+
+        // Delta wings (left & right with thickness)
+        float wingSpan = 0.92f * sc;
+        float wingMidX = cx + fx * 0.15f * sc, wingMidY = cy + fy * 0.15f * sc, wingMidZ = cz + fz * 0.15f * sc;
+        for (int side = -1; side <= 1; side += 2) {
+            float tipX = tailX + rx * side * wingSpan, tipY = tailY, tipZ = tailZ + rz * side * wingSpan;
+            float inX = tailX + rx * side * bodyW, inY = tailY, inZ = tailZ + rz * side * bodyW;
+            vc.addVertex(mat, wingMidX, wingMidY, wingMidZ).setColor(160, 170, 185, 255);
+            vc.addVertex(mat, tipX, tipY, tipZ).setColor(r, g, b, 255);
+            vc.addVertex(mat, inX, inY, inZ).setColor(70, 76, 90, 255);
+            vc.addVertex(mat, wingMidX, wingMidY, wingMidZ).setColor(160, 170, 185, 255);
+        }
+
+        // Vertical tail fin
+        vc.addVertex(mat, cx - fx * 0.25f * sc, cy - fy * 0.25f * sc, cz - fz * 0.25f * sc).setColor(150, 160, 175, 255);
+        vc.addVertex(mat, tailX + ux * 0.34f * sc, tailY + uy * 0.34f * sc, tailZ + uz * 0.34f * sc).setColor(r, g, b, 255);
+        vc.addVertex(mat, tailX, tailY, tailZ).setColor(60, 65, 78, 255);
+        vc.addVertex(mat, cx - fx * 0.25f * sc, cy - fy * 0.25f * sc, cz - fz * 0.25f * sc).setColor(150, 160, 175, 255);
+
+        // Spinning rear propeller
+        double propAng = now * 0.045;
+        float px = (float) Math.cos(propAng) * 0.26f * sc;
+        float py = (float) Math.sin(propAng) * 0.26f * sc;
+        float bw = 0.03f * sc;
+        vc.addVertex(mat, tailX - rx * px - ux * py - ux * bw, tailY - uy * py - uy * bw, tailZ - rz * px - uz * py - uz * bw).setColor(240, 249, 255, 230);
+        vc.addVertex(mat, tailX + rx * px + ux * py - ux * bw, tailY + uy * py - uy * bw, tailZ + rz * px + uz * py - uz * bw).setColor(240, 249, 255, 230);
+        vc.addVertex(mat, tailX + rx * px + ux * py + ux * bw, tailY + uy * py + uy * bw, tailZ + rz * px + uz * py + uz * bw).setColor(240, 249, 255, 230);
+        vc.addVertex(mat, tailX - rx * px - ux * py + ux * bw, tailY - uy * py + uy * bw, tailZ - rz * px - uz * py + uz * bw).setColor(240, 249, 255, 230);
+    }
+
+    private static void drawLightningBolt3D(Matrix4f mat, VertexConsumer vc, float x1, float y1, float z1,
+                                            float x2, float y2, float z2, float sc, int r, int g, int b, int a) {
+        int segs = 10;
+        float px = x2, py = y2, pz = z2;
+        for (int i = 1; i <= segs; i++) {
+            float f = (float) i / segs;
+            float jx = i == segs ? 0f : (float) Math.sin(i * 4.7) * 0.65f * sc;
+            float jz = i == segs ? 0f : (float) Math.cos(i * 6.3) * 0.65f * sc;
+            float nx = x2 + (x1 - x2) * f + jx;
+            float ny = y2 + (y1 - y2) * f;
+            float nz = z2 + (z1 - z2) * f + jz;
+            drawBoltSeg(mat, vc, px, py, pz, nx, ny, nz, 0.055f * sc, 255, 255, 255, a);
+            drawBoltSeg(mat, vc, px, py, pz, nx, ny, nz, 0.13f * sc, r, g, b, a / 2);
+            if (i % 3 == 0 && i < segs) {
+                float bx = nx + (float) Math.cos(i * 2.1) * 1.4f * sc;
+                float by = ny - 1.5f * sc;
+                float bz = nz + (float) Math.sin(i * 2.1) * 1.4f * sc;
+                drawBoltSeg(mat, vc, nx, ny, nz, bx, by, bz, 0.04f * sc, r, g, b, a);
+            }
+            px = nx;
+            py = ny;
+            pz = nz;
+        }
+    }
+
+    private static void drawBoltSeg(Matrix4f mat, VertexConsumer vc, float x1, float y1, float z1,
+                                    float x2, float y2, float z2, float w, int r, int g, int b, int a) {
+        vc.addVertex(mat, x1 - w, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(mat, x1 + w, y1, z1).setColor(r, g, b, a);
+        vc.addVertex(mat, x2 + w, y2, z2).setColor(r, g, b, a);
+        vc.addVertex(mat, x2 - w, y2, z2).setColor(r, g, b, a);
+
+        vc.addVertex(mat, x1, y1, z1 - w).setColor(r, g, b, a);
+        vc.addVertex(mat, x1, y1, z1 + w).setColor(r, g, b, a);
+        vc.addVertex(mat, x2, y2, z2 + w).setColor(r, g, b, a);
+        vc.addVertex(mat, x2, y2, z2 - w).setColor(r, g, b, a);
     }
 
     private record JumpCircle(double x, double y, double z, long time) {

@@ -417,7 +417,7 @@ public final class VisualModules {
 
     public static final class KillEffect extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Эффект", "Анимация устранения цели", "Хашед", "Хашед", "Star Glow", "Взрыв частиц")
+                new Setting.ModeSetting("Эффект", "3D-эффект при убийстве цели", "Шахед", "Шахед", "Молния", "Сингулярность", "Столб света", "Кристаллы", "Супернова")
         );
         public final Setting.SliderSetting size = addSetting(
                 new Setting.SliderSetting("Размер", "Масштаб взрыва и осколков", 1.2, 0.5, 2.5, 0.1)
@@ -436,7 +436,7 @@ public final class VisualModules {
         );
 
         public KillEffect() {
-            super("kill_effect", "Kill Effect", "Хашед (подрыв и разлёт осколков) и Star Glow", "❄", Category.COMBAT, true);
+            super("kill_effect", "Kill Effect", "Шахед, Молния, Сингулярность, Кристаллы и др.", "❄", Category.COMBAT, true);
         }
     }
 
