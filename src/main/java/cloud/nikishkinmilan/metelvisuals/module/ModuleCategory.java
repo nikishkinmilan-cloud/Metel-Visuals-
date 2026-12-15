@@ -5,6 +5,8 @@ package cloud.nikishkinmilan.metelvisuals.module;
  */
 public enum ModuleCategory {
     RENDER("Render"),
+    MOVEMENT("Movement"),
+    COMBAT("Combat"),
     MISC("Misc");
 
     private final String displayName;

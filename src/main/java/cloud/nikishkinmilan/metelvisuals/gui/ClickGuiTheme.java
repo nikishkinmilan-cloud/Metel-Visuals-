@@ -16,6 +16,9 @@ public final class ClickGuiTheme {
     public static final int TEXT_PRIMARY = 0xFFFFFFFF;
     public static final int TEXT_DIM = 0xFFAFC6DC;
     public static final int SNOWFLAKE = 0xB9FFFFFF;
+    public static final int SETTING_BACKGROUND = 0xFF0E1926;
+    public static final int SLIDER_TRACK = 0xFF0A121C;
+    public static final int BIND_CAPTURE = 0xFF3A2A50;
 
     private ClickGuiTheme() {
     }
