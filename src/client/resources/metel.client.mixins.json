@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.metel.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererMixin",
+    "ClientLevelDataMixin",
+    "ItemInHandRendererMixin",
+    "AtmosphericFogEnvironmentMixin",
+    "MinecraftScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

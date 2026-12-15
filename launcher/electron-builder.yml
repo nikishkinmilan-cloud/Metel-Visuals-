@@ -1,0 +1,29 @@
+appId: com.metel.launcher
+productName: Metel Visuals
+copyright: Copyright © 2026 Metel Team
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**/*
+  - config.json
+  - package.json
+extraResources:
+  - from: resources/mod
+    to: mod
+    filter:
+      - "*.jar"
+linux:
+  target:
+    - target: deb
+      arch:
+        - x64
+  category: Game
+  icon: build/icon.png
+  maintainer: Metel Team <support@metel-visuals.local>
+  synopsis: Metel Visuals Minecraft 1.21.11 Launcher
+  description: Premium winter-themed Minecraft 1.21.11 visual client launcher with embedded Fabric mod and auto-updates.
+publish:
+  provider: github
+  owner: nikishkinmilan-cloud
+  repo: Metel-Visuals-

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "metel",
+  "version": "${version}",
+  "name": "Metel Visuals",
+  "description": "Premium winter-themed visual client for Minecraft 1.21.11 with custom bitmap typography.",
+  "authors": [
+    "Metel Team"
+  ],
+  "contact": {
+    "homepage": "https://github.com/nikishkinmilan-cloud/Metel-Visuals-"
+  },
+  "license": "MIT",
+  "icon": "assets/metel/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.metel.visuals.MetelClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "metel.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
