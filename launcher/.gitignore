@@ -1,0 +1,6 @@
+node_modules/
+dist/
+
+# Private signing key must never be committed.
+keys/private_key.pem
+keys/*.local.pem

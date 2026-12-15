@@ -1,0 +1,23 @@
+{
+  "name": "metel-visuals-launcher",
+  "productName": "Metel Visuals",
+  "version": "0.1.0",
+  "description": "Winter-themed Electron launcher for the Metel Visuals Minecraft client",
+  "main": "main/main.js",
+  "license": "MIT",
+  "author": "Milan Nikishkin <nikishkinmilan@gmail.com>",
+  "homepage": "https://github.com/nikishkinmilan-cloud/Metel-Visuals-",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/",
+    "package": "electron-builder --linux deb --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

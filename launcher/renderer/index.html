@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>Metel Visuals</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Falling snow + ice backdrop, in the style of the in-game ClickGUI -->
+  <canvas id="snow-canvas"></canvas>
+
+  <main class="shell">
+    <header class="brand">
+      <h1>❄ Metel Visuals</h1>
+      <p class="tagline">Premium winter visuals for Minecraft</p>
+    </header>
+
+    <!-- Screen 1: license key entry -->
+    <section id="screen-key" class="screen">
+      <h2>Enter your license key</h2>
+      <p class="hint">Paste the key you received after purchase.</p>
+      <textarea id="license-input" rows="4"
+                placeholder="eyJ...license payload...signature"></textarea>
+      <p id="key-error" class="error" role="alert" hidden></p>
+      <button id="validate-btn" class="primary">Validate</button>
+    </section>
+
+    <!-- Loading state while validating -->
+    <section id="screen-loading" class="screen" hidden>
+      <div class="spinner" aria-label="Validating license"></div>
+      <p>Validating your license…</p>
+    </section>
+
+    <!-- Screen 2: main, shown when the license is valid -->
+    <section id="screen-main" class="screen" hidden>
+      <div class="license-card">
+        <h2>License active</h2>
+        <dl class="license-grid">
+          <dt>Plan</dt><dd id="license-plan"></dd>
+          <dt>Owner</dt><dd id="license-owner"></dd>
+          <dt>Expires</dt><dd id="license-expires"></dd>
+          <dt>Days left</dt><dd id="license-days"></dd>
+        </dl>
+      </div>
+      <button id="launch-btn" class="primary big">Launch</button>
+      <p id="launch-message" class="hint"></p>
+      <button id="reset-btn" class="ghost">Use a different key</button>
+    </section>
+
+    <!-- Error states: invalid / expired / offline -->
+    <section id="screen-error" class="screen" hidden>
+      <div class="error-card">
+        <h2 id="error-title"></h2>
+        <p id="error-detail" role="alert"></p>
+        <div class="error-actions">
+          <button id="retry-btn" class="primary">Try again</button>
+          <button id="error-reset-btn" class="ghost">Enter another key</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

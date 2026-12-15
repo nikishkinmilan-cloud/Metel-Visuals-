@@ -1,0 +1,27 @@
+appId: cloud.nikishkinmilan.metelvisuals
+productName: Metel Visuals
+copyright: Copyright © 2026 Milan Nikishkin
+
+directories:
+  output: dist
+  buildResources: assets
+
+# Application code only; node_modules are bundled automatically and dev
+# dependencies (electron itself) are excluded from the asar.
+files:
+  - main/**/*
+  - renderer/**/*
+  - shared/**/*
+  - keys/public_key.pem
+  - package.json
+
+linux:
+  icon: assets/icon.png
+  category: Game
+  maintainer: Milan Nikishkin <nikishkinmilan@gmail.com>
+  target:
+    - deb
+
+deb:
+  packageName: metel-visuals
+  artifactName: metel-visuals-${version}-${arch}.deb
