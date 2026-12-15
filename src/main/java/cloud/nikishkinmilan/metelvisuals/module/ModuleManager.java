@@ -5,21 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import cloud.nikishkinmilan.metelvisuals.module.modules.combat.AutoTotemModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.combat.CriticalsModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.combat.KillAuraModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.combat.TriggerBotModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.misc.ArrayListModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.misc.FpsCounterModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.misc.FullbrightModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.misc.NotificationsModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.misc.WatermarkModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.movement.FlyModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.movement.NoFallModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.movement.NoSlowModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.movement.SprintModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.movement.SpeedModule;
-import cloud.nikishkinmilan.metelvisuals.module.modules.movement.VelocityModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.render.ItemEspModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.render.NametagsModule;
 import cloud.nikishkinmilan.metelvisuals.module.modules.render.PlayerEspModule;
@@ -42,16 +33,6 @@ public final class ModuleManager {
         register(new ItemEspModule());
         // Movement
         register(new SprintModule());
-        register(new FlyModule());
-        register(new SpeedModule());
-        register(new NoFallModule());
-        register(new NoSlowModule());
-        register(new VelocityModule());
-        // Combat
-        register(new KillAuraModule());
-        register(new CriticalsModule());
-        register(new TriggerBotModule());
-        register(new AutoTotemModule());
         // Misc / HUD
         register(new WatermarkModule());
         register(new FpsCounterModule());
@@ -76,11 +57,6 @@ public final class ModuleManager {
 
     public Optional<Module> byName(String name) {
         return modules.stream().filter(module -> module.name().equalsIgnoreCase(name)).findFirst();
-    }
-
-    /** Convenience check for mixins that gate vanilla behavior on a module. */
-    public boolean isEnabled(String name) {
-        return byName(name).filter(Module::isEnabled).isPresent();
     }
 
     /** Delivers toggle notifications to HUD listeners (ArrayList, toasts). */
