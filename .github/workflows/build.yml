@@ -34,9 +34,13 @@ jobs:
       - name: Embed Mod JAR into Launcher Resources
         run: |
           mkdir -p launcher/resources/mod
-          JAR_FILE=$(ls build/libs/metel-visuals-*.jar | grep -v sources | head -n 1)
-          echo "Embedding $JAR_FILE"
-          cp "$JAR_FILE" launcher/resources/mod/metel-visuals.jar
+          if [ -f launcher/resources/mod/metel-visuals.jar ]; then
+            echo "Using pre-bundled launcher/resources/mod/metel-visuals.jar"
+          else
+            JAR_FILE=$(ls build/libs/metel-visuals-*.jar | grep -v sources | head -n 1)
+            echo "Embedding $JAR_FILE"
+            cp "$JAR_FILE" launcher/resources/mod/metel-visuals.jar
+          fi
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4

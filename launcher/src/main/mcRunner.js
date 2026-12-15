@@ -237,7 +237,7 @@ function offlineUuid(username) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-async function ensureFabricApi(mcDir, mcVer, emit) {
+async function ensureFabricApi(mcDir, mcVer, embeddedModPath, emit) {
   const modsDir = path.join(mcDir, 'mods');
   fs.mkdirSync(modsDir, { recursive: true });
 
@@ -249,6 +249,18 @@ async function ensureFabricApi(mcDir, mcVer, emit) {
   const existing = fs.readdirSync(modsDir);
   if (existing.some((f) => f.toLowerCase().includes('fabric-api') && f.endsWith('.jar'))) {
     return;
+  }
+
+  if (embeddedModPath) {
+    const modDir = path.dirname(embeddedModPath);
+    if (fs.existsSync(modDir)) {
+      const bundledApi = fs.readdirSync(modDir).find((f) => f.toLowerCase().includes('fabric-api') && f.endsWith('.jar'));
+      if (bundledApi) {
+        emit('Проверка Fabric API', 18, `Установка встроенного ${bundledApi}...`);
+        fs.copyFileSync(path.join(modDir, bundledApi), path.join(modsDir, bundledApi));
+        return;
+      }
+    }
   }
 
   emit('Проверка Fabric API', 18, 'Скачивание Fabric API для 1.21.11...');
@@ -329,7 +341,7 @@ async function launchMinecraft({ settings, embeddedModPath, onProgress, onExit }
   }
 
   // 2. Fabric API
-  await ensureFabricApi(mcDir, mcVer, emit);
+  await ensureFabricApi(mcDir, mcVer, embeddedModPath, emit);
 
   // 3. Client JAR
   const clientJarPath = path.join(mcDir, 'versions', mcVer, `${mcVer}.jar`);

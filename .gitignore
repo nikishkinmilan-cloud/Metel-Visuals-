@@ -7,4 +7,3 @@ out/
 .vscode/
 launcher/node_modules/
 launcher/dist/
-launcher/resources/mod/*.jar
