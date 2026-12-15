@@ -1,0 +1,8 @@
+{
+  "cellWidth": 8,
+  "cellHeight": 12,
+  "columns": 16,
+  "firstChar": 32,
+  "lastChar": 126,
+  "atlas": "128x72"
+}

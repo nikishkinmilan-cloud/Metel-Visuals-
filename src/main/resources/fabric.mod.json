@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "metelvisuals",
+  "version": "${version}",
+  "name": "Metel Visuals",
+  "description": "Winter-themed visual client for Minecraft with a custom ClickGUI and a self-rendered bitmap font.",
+  "authors": [
+    "Milan Nikishkin"
+  ],
+  "license": "MIT",
+  "icon": "assets/metelvisuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "cloud.nikishkinmilan.metelvisuals.MetelVisualsClient"
+    ]
+  },
+  "mixins": [
+    "metelvisuals.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
