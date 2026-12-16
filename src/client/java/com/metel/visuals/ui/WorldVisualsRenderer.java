@@ -62,6 +62,7 @@ public final class WorldVisualsRenderer {
     private static final Identifier TEX_TARGET_CROSS = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_cross.png");
     private static final Identifier TEX_TARGET_RING = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_ring.png");
     private static final Identifier TEX_TARGET_BLADES = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_blades.png");
+    private static final Identifier TEX_TARGET_SHARP_CORNERS = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_sharp_corners.png");
 
     private static boolean wasOnGround = true;
     private static LivingEntity lastTarget = null;
@@ -351,35 +352,60 @@ public final class WorldVisualsRenderer {
 
         Vec3 camPos = mc.gameRenderer.getMainCamera().position();
         poseStack.pushPose();
-        poseStack.translate(-camPos.x, -camPos.y, -camPos.z);
-        Matrix4f mat = poseStack.last().pose();
+        try {
+            poseStack.translate(-camPos.x, -camPos.y, -camPos.z);
+            Matrix4f mat = poseStack.last().pose();
 
-        Camera cam = mc.gameRenderer.getMainCamera();
+            Camera cam = mc.gameRenderer.getMainCamera();
 
-        renderWorldCustomizer(mat, consumers, cam, camPos);
-        renderJumpCircles(mat, consumers);
-        renderTrails(mat, consumers, cam);
-        renderTargetEsp(mat, consumers, cam);
-        renderKillBursts(mat, consumers, cam);
-        renderNimb(mat, consumers, cam, mc);
-        renderCosmetics(mat, consumers, cam, mc);
-        renderWorldParticles(mat, consumers, cam);
-        renderCustomWeather(mat, consumers, cam, mc);
-        renderHitParticles(mat, consumers, cam);
-        renderHitBubbles(mat, consumers, cam);
+            renderWorldCustomizer(mat, consumers, cam, camPos);
+            renderJumpCircles(mat, consumers);
+            renderTrails(mat, consumers, cam);
+            renderTargetEsp(mat, consumers, cam);
+            renderKillBursts(mat, consumers, cam);
+            renderNimb(mat, consumers, cam, mc);
+            renderCosmetics(mat, consumers, cam, mc);
+            renderWorldParticles(mat, consumers, cam);
+            renderCustomWeather(mat, consumers, cam, mc);
+            renderHitParticles(mat, consumers, cam);
+            renderHitBubbles(mat, consumers, cam);
 
-        VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
-        renderHitColor(mat, quads);
-        renderHitRange(mat, quads, mc);
-        renderChinaHat(mat, quads, mc);
-        renderAngelWings(mat, quads, mc);
-        renderBodyGlow(mat, quads, mc);
-        renderBlockHighlight(mat, quads, mc);
-        renderPredictions(mat, quads, mc);
-        renderFtHelper(mat, quads, mc);
-        renderTntTimer(mat, quads, mc);
+            if (hasAnyQuadModuleEnabled()) {
+                VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
+                renderHitColor(mat, quads);
+                renderHitRange(mat, quads, mc);
+                renderChinaHat(mat, quads, mc);
+                renderAngelWings(mat, quads, mc);
+                renderBodyGlow(mat, quads, mc);
+                renderBlockHighlight(mat, quads, mc);
+                renderPredictions(mat, quads, mc);
+                renderFtHelper(mat, quads, mc);
+                renderTntTimer(mat, quads, mc);
+            }
+        } catch (Throwable ignored) {
+            // Guard against Sodium/Fabric Rendering buffer state exceptions
+        } finally {
+            poseStack.popPose();
+        }
+    }
 
-        poseStack.popPose();
+
+    private static boolean hasAnyQuadModuleEnabled() {
+        ModuleManager mm = ModuleManager.get();
+        return isModOn(mm, VisualModules.HitColor.class)
+                || isModOn(mm, VisualModules.HitRange.class)
+                || isModOn(mm, VisualModules.ChinaHat.class)
+                || isModOn(mm, VisualModules.AngelWings.class)
+                || isModOn(mm, VisualModules.BodyGlow.class)
+                || isModOn(mm, VisualModules.BlockHighlight.class)
+                || isModOn(mm, VisualModules.Predictions.class)
+                || isModOn(mm, VisualModules.FtHelper.class)
+                || isModOn(mm, VisualModules.TntTimer.class);
+    }
+
+    private static boolean isModOn(ModuleManager mm, Class<? extends com.metel.visuals.module.Module> cls) {
+        var m = mm.getModule(cls);
+        return m != null && m.isEnabled();
     }
 
     private static void renderWorldCustomizer(Matrix4f mat, MultiBufferSource consumers, Camera cam, Vec3 camPos) {
@@ -890,11 +916,17 @@ public final class WorldVisualsRenderer {
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CORNERS)), cam,
                     (float) tx, cy, (float) tz, markerSz, rot, r, g, b, mainAlpha);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CROSS)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 0.85f, 0f, 190, 235, 255, mainAlpha);
+                    (float) tx, cy, (float) tz, markerSz * 0.85f, -rot * 0.35f, 190, 235, 255, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
                     (float) tx, cy, (float) tz, markerSz * 1.35f, r, g, b, Math.round(95 * targetEspAlpha));
+        } else if ("Острые уголки".equals(mode)) {
+            float rot = (float) (t * 1.35);
+            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_SHARP_CORNERS)), cam,
+                    (float) tx, cy, (float) tz, markerSz * 1.02f, rot, r, g, b, mainAlpha);
+            drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
+                    (float) tx, cy, (float) tz, markerSz * 1.3f, r, g, b, Math.round(95 * targetEspAlpha));
         } else if ("Кольцо".equals(mode)) {
-            float rot = (float) (t * 0.45);
+            float rot = (float) (t * 0.65);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_RING)), cam,
                     (float) tx, cy, (float) tz, markerSz * 1.08f, rot, r, g, b, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
@@ -905,6 +937,53 @@ public final class WorldVisualsRenderer {
                     (float) tx, cy, (float) tz, markerSz * 1.05f, rot, r, g, b, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
                     (float) tx, cy, (float) tz, markerSz * 1.3f, r, g, b, Math.round(105 * targetEspAlpha));
+        } else if ("Аура".equals(mode)) {
+            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
+            float auraR = rad * 1.06f;
+            float baseY = (float) (ty + 0.06);
+            float topY = (float) (ty + h * 0.72);
+            int segs = 36;
+            for (int i = 0; i < segs; i++) {
+                double a1 = (Math.PI * 2.0 * i) / segs;
+                double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
+                float x1 = (float) (tx + Math.cos(a1) * auraR);
+                float z1 = (float) (tz + Math.sin(a1) * auraR);
+                float x2 = (float) (tx + Math.cos(a2) * auraR);
+                float z2 = (float) (tz + Math.sin(a2) * auraR);
+                int aBot = Math.round(145 * targetEspAlpha);
+                quadVc.addVertex(mat, x1, baseY, z1).setColor(r, g, b, aBot);
+                quadVc.addVertex(mat, x2, baseY, z2).setColor(r, g, b, aBot);
+                quadVc.addVertex(mat, x2, topY, z2).setColor(r, g, b, 0);
+                quadVc.addVertex(mat, x1, topY, z1).setColor(r, g, b, 0);
+            }
+            drawTorus3D(mat, quadVc, (float) tx, baseY, (float) tz, auraR, 0.018f, 36, 6, 0f, 0f, 235, 248, 255, Math.round(220 * targetEspAlpha));
+        } else if ("Кристаллы".equals(mode)) {
+            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
+            VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+            int count = 10;
+            for (int i = 0; i < count; i++) {
+                double phase = (Math.PI * 2.0 * i) / count;
+                double ang = t * 1.25 + phase;
+                float cr = rad * (1.05f + 0.14f * (float) Math.sin(t * 2.0 + i));
+                float px = (float) (tx + Math.cos(ang) * cr);
+                float pz = (float) (tz + Math.sin(ang) * cr);
+                float py = (float) (ty + h * (0.14 + 0.74 * ((i + 0.5) / count) + 0.08 * Math.sin(t * 2.5 + phase)));
+                int crCol = (i % 2 == 0) ? 255 : r;
+                int cgCol = (i % 2 == 0) ? 248 : g;
+                int cbCol = (i % 2 == 0) ? 210 : b;
+                drawOctahedron(mat, quadVc, px, py, pz, 0.068f * esp.size.getValue().floatValue(), 0.115f * esp.size.getValue().floatValue(), crCol, cgCol, cbCol, Math.round(235 * targetEspAlpha));
+                drawBillboard(mat, glowVc, cam, px, py, pz, 0.22f * esp.size.getValue().floatValue(), crCol, cgCol, cbCol, Math.round(125 * targetEspAlpha));
+            }
+        } else if ("Нимб".equals(mode)) {
+            float scanY = (float) (ty + h * (0.35 + 0.35 * (Math.sin(t * 1.8) * 0.5 + 0.5)));
+            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
+            drawTorus3D(mat, quadVc, (float) tx, scanY, (float) tz, rad * 1.08f, 0.036f, 40, 8, 0f, 0f, 240, 249, 255, Math.round(235 * targetEspAlpha));
+            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), (float) tx, scanY, (float) tz, rad * 1.35f, (float) t, r, g, b, Math.round(150 * targetEspAlpha));
+        } else if ("Круг у ног".equals(mode)) {
+            float feetY = (float) (ty + 0.04);
+            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
+            drawTorus3D(mat, quadVc, (float) tx, feetY, (float) tz, rad * 1.12f, 0.032f, 40, 8, 0f, 0f, 245, 252, 255, Math.round(240 * targetEspAlpha));
+            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), (float) tx, feetY, (float) tz, rad * 1.45f, (float) t * 1.2f, r, g, b, Math.round(170 * targetEspAlpha));
         } else if ("Цепи".equals(mode)) {
             VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
             VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));

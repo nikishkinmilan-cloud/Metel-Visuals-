@@ -416,7 +416,9 @@ public final class VisualModules {
 
     public static final class TargetEsp extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Уголки", "Уголки", "Кольцо", "Сюрикен", "Цепи", "Призраки")
+                new Setting.ModeSetting("Режим", "Вид подсветки цели", "Уголки",
+                        "Уголки", "Острые уголки", "Сюрикен", "Кольцо",
+                        "Аура", "Кристаллы", "Нимб", "Круг у ног", "Цепи", "Призраки")
         );
         public final Setting.BooleanSetting onlyOnAim = addSetting(
                 new Setting.BooleanSetting("При наведении", "Показывать только при наведении прицела", true)
