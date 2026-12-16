@@ -370,10 +370,6 @@ public final class WorldVisualsRenderer {
         renderChinaHat(mat, quads, mc);
         renderAngelWings(mat, quads, mc);
         renderBodyGlow(mat, quads, mc);
-        renderTracerLines(mat, quads, mc);
-        renderEntityHitboxes(mat, quads, mc);
-        renderItemEsp(mat, quads, consumers, cam, mc);
-        renderPlayerEsp(mat, quads, mc);
         renderBlockHighlight(mat, quads, mc);
         renderPredictions(mat, quads, mc);
         renderFtHelper(mat, quads, mc);

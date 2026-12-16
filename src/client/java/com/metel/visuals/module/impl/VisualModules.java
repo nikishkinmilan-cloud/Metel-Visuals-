@@ -13,67 +13,9 @@ public final class VisualModules {
     }
 
     public static void registerAll(ModuleManager manager) {
-        // Visuals (World & Camera)
-        manager.register(new WorldCustomizer());
-        manager.register(new WorldParticles());
-        manager.register(new Trails());
-        manager.register(new CustomHand());
-        manager.register(new Animations());
-        manager.register(new AspectRatio());
-        manager.register(new BodyGlow());
-        manager.register(new JumpCircles());
-        manager.register(new HitBubbles());
-        manager.register(new EntityHitboxes());
-        manager.register(new BlockHighlight());
-        manager.register(new FullBright());
-        manager.register(new TimeChanger());
-        manager.register(new NoHurtCam());
-        manager.register(new OpticalZoom());
-        manager.register(new TracerLines());
-        manager.register(new ItemEsp());
-        manager.register(new PlayerEsp());
-        manager.register(new CustomWeather());
-        manager.register(new MotionBlur());
-        manager.register(new Bloom());
-
-        // Combat / PvP
-        manager.register(new HitParticles());
-        manager.register(new KillEffect());
+        // Only Target ESP and GUI theme settings for now (waiting for user reference photos)
         manager.register(new TargetEsp());
-        manager.register(new HitColor());
-        manager.register(new HitSound());
-        manager.register(new LowHpEffect());
-
-        // HUD
-        manager.register(new WatermarkHud());
-        manager.register(new TargetHud());
-        manager.register(new ArrayListHud());
-        manager.register(new CooldownsHud());
-        manager.register(new CoordsHud());
-        manager.register(new RingCrosshair());
-        manager.register(new KeystrokesHud());
-        manager.register(new ArmorPotionsHud());
-        manager.register(new InventoryHud());
-        manager.register(new TotemBarHud());
-        manager.register(new SnowfallEffect());
-        manager.register(new DamageNumbers());
-        manager.register(new NotificationsHud());
-        manager.register(new CustomHotbarHud());
-
-        // Utility
-        manager.register(new ShulkerPreview());
-        manager.register(new TotemTracker());
-        manager.register(new Predictions());
-        manager.register(new StreamerMode());
         manager.register(new GuiThemeSettings());
-
-        // Cosmetics
-        manager.register(new Nimb());
-        manager.register(new AngelWings());
-        manager.register(new ChinaHat());
-        manager.register(new Backpacks());
-        manager.register(new Pets());
-        manager.register(new Capes());
     }
 
     // ==================== VISUALS ====================
