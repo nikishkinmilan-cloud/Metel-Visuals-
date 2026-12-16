@@ -30,6 +30,11 @@ public final class VisualModules {
         manager.register(new NoHurtCam());
         manager.register(new OpticalZoom());
         manager.register(new TracerLines());
+        manager.register(new ItemEsp());
+        manager.register(new PlayerEsp());
+        manager.register(new CustomWeather());
+        manager.register(new MotionBlur());
+        manager.register(new Bloom());
 
         // Combat / PvP
         manager.register(new HitParticles());
@@ -52,6 +57,8 @@ public final class VisualModules {
         manager.register(new TotemBarHud());
         manager.register(new SnowfallEffect());
         manager.register(new DamageNumbers());
+        manager.register(new NotificationsHud());
+        manager.register(new CustomHotbarHud());
 
         // Utility
         manager.register(new ShulkerPreview());
@@ -602,7 +609,7 @@ public final class VisualModules {
 
     public static final class TargetHud extends Module {
         public final Setting.ModeSetting style = addSetting(
-                new Setting.ModeSetting("Стиль", "Вид карточки цели", "Obsidian", "Obsidian", "Compact")
+                new Setting.ModeSetting("Стиль", "Вид карточки цели", "Obsidian", "Obsidian", "Compact", "Pulse")
         );
         public final Setting.BooleanSetting showArmor = addSetting(
                 new Setting.BooleanSetting("Броня", "Показывать броню цели", true)
@@ -937,4 +944,92 @@ public final class VisualModules {
             super("capes", "Capes", "Светящийся кастомный 3D-плащ за спиной", "◆", Category.COSMETICS, false);
         }
     }
+
+    public static final class ItemEsp extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Вид подсветки предметов", "Уголки", "Уголки", "Рамка")
+        );
+        public final Setting.SliderSetting range = addSetting(
+                new Setting.SliderSetting("Дистанция", "Радиус поиска предметов", 24.0, 8.0, 48.0, 2.0)
+        );
+        public final Setting.BooleanSetting showLabel = addSetting(
+                new Setting.BooleanSetting("Подпись", "Показывать количество над предметом", true)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет подсветки предметов", 0xFF38BDF8)
+        );
+
+        public ItemEsp() {
+            super("item_esp", "Item ESP", "Аккуратная рамка вокруг лежащих предметов", "◈", Category.VISUALS, false);
+        }
+    }
+
+    public static final class PlayerEsp extends Module {
+        public final Setting.ModeSetting style = addSetting(
+                new Setting.ModeSetting("Стиль", "Форма рамки вокруг игрока", "Уголки", "Уголки", "Рамка")
+        );
+        public final Setting.SliderSetting range = addSetting(
+                new Setting.SliderSetting("Дистанция", "Дальность отображения", 32.0, 8.0, 64.0, 2.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Цвет рамки видимых игроков", 0xFF38BDF8)
+        );
+
+        public PlayerEsp() {
+            super("player_esp", "Player ESP", "Визуальная рамка вокруг видимых игроков", "◈", Category.VISUALS, false);
+        }
+    }
+
+    public static final class CustomWeather extends Module {
+        public final Setting.ModeSetting mode = addSetting(
+                new Setting.ModeSetting("Погода", "Визуальный тип погоды", "Метель", "Метель", "Снег", "Ясно")
+        );
+        public final Setting.SliderSetting intensity = addSetting(
+                new Setting.SliderSetting("Сила", "Интенсивность частиц (%)", 75.0, 20.0, 100.0, 5.0)
+        );
+
+        public CustomWeather() {
+            super("custom_weather", "Custom Weather", "Зимняя метель, мягкий снег или ясное небо", "❄", Category.VISUALS, false);
+        }
+    }
+
+    public static final class MotionBlur extends Module {
+        public final Setting.SliderSetting strength = addSetting(
+                new Setting.SliderSetting("Сила", "Интенсивность смазывания (%)", 55.0, 15.0, 100.0, 5.0)
+        );
+
+        public MotionBlur() {
+            super("motion_blur", "Motion Blur", "Мягкий эффект скорости при быстром повороте", "⚡", Category.VISUALS, false);
+        }
+    }
+
+    public static final class Bloom extends Module {
+        public final Setting.SliderSetting intensity = addSetting(
+                new Setting.SliderSetting("Яркость", "Сила ледяного свечения (%)", 45.0, 15.0, 100.0, 5.0)
+        );
+        public final Setting.ColorSetting color = addSetting(
+                new Setting.ColorSetting("Цвет", "Оттенок экранного свечения", 0xFF38BDF8)
+        );
+
+        public Bloom() {
+            super("bloom", "Bloom", "Мягкое атмосферное свечение экрана", "★", Category.VISUALS, false);
+        }
+    }
+
+    public static final class NotificationsHud extends Module {
+        public NotificationsHud() {
+            super("notifications", "Notifications", "Плавные уведомления при переключении функций", "◆", Category.HUD, true);
+        }
+    }
+
+    public static final class CustomHotbarHud extends Module {
+        public final Setting.BooleanSetting smoothSelector = addSetting(
+                new Setting.BooleanSetting("Плавный выбор", "Плавное скольжение активного слота", true)
+        );
+
+        public CustomHotbarHud() {
+            super("custom_hotbar", "Custom Hotbar", "Стильная зимняя подсветка хотбара", "◆", Category.HUD, false);
+        }
+    }
+
 }

@@ -34,13 +34,9 @@ jobs:
       - name: Embed Mod JAR into Launcher Resources
         run: |
           mkdir -p launcher/resources/mod
-          if [ -f launcher/resources/mod/metel-visuals.jar ]; then
-            echo "Using pre-bundled launcher/resources/mod/metel-visuals.jar"
-          else
-            JAR_FILE=$(ls build/libs/metel-visuals-*.jar | grep -v sources | head -n 1)
-            echo "Embedding $JAR_FILE"
-            cp "$JAR_FILE" launcher/resources/mod/metel-visuals.jar
-          fi
+          JAR_FILE=$(ls build/libs/metel-visuals-*.jar | grep -v sources | head -n 1)
+          echo "Embedding $JAR_FILE"
+          cp "$JAR_FILE" launcher/resources/mod/metel-visuals.jar
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -64,13 +60,42 @@ jobs:
             launcher/dist/*.deb
           if-no-files-found: error
 
-      - name: Publish GitHub Release on Tag or Main
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: softprops/action-gh-release@v2
+  build-windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Built Mod JAR
+        uses: actions/download-artifact@v4
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Metel Visuals v1.0.${{ github.run_number }}
-          files: |
-            build/libs/metel-visuals-*.jar
-            launcher/dist/*.deb
-          generate_release_notes: true
+          name: metel-visuals-linux-build
+          path: ci-artifacts
+
+      - name: Embed Mod JAR into Launcher Resources
+        shell: bash
+        run: |
+          mkdir -p launcher/resources/mod
+          JAR_FILE=$(ls ci-artifacts/build/libs/metel-visuals-*.jar 2>/dev/null || ls ci-artifacts/metel-visuals-*.jar | grep -v sources | head -n 1)
+          cp "$JAR_FILE" launcher/resources/mod/metel-visuals.jar
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Launcher Dependencies
+        working-directory: launcher
+        run: npm install
+
+      - name: Build Electron Launcher (.exe)
+        working-directory: launcher
+        run: npm run dist:win
+
+      - name: Upload Windows Artifact (.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: metel-visuals-windows-build
+          path: launcher/dist/*.exe
+          if-no-files-found: error

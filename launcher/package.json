@@ -6,7 +6,8 @@
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "dist:linux": "electron-builder --linux deb --publish never"
+    "dist:linux": "electron-builder --linux deb --publish never",
+    "dist:win": "electron-builder --win nsis --publish never"
   },
   "author": "Metel Team",
   "license": "MIT",

@@ -9,6 +9,7 @@ import com.metel.visuals.module.Module;
 import com.metel.visuals.module.ModuleManager;
 import com.metel.visuals.module.Setting;
 import com.metel.visuals.ui.HudLayout;
+import com.metel.visuals.ui.NotificationManager;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -100,6 +101,7 @@ public final class ModuleConfig {
             for (Module m : ModuleManager.get().getModules()) {
                 JsonObject mObj = new JsonObject();
                 mObj.addProperty("enabled", m.isEnabled());
+                mObj.addProperty("favorite", m.isFavorite());
 
                 JsonObject settingsObj = new JsonObject();
                 for (Setting<?> s : m.getSettings()) {
@@ -131,6 +133,7 @@ public final class ModuleConfig {
     }
 
     private static void loadFromFile(Path path) {
+        NotificationManager.setSuppressed(true);
         try {
             String raw = Files.readString(path, StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
@@ -142,6 +145,9 @@ public final class ModuleConfig {
                 JsonObject mObj = modulesObj.getAsJsonObject(m.getId());
                 if (mObj.has("enabled")) {
                     m.setEnabled(mObj.get("enabled").getAsBoolean());
+                }
+                if (mObj.has("favorite")) {
+                    m.setFavorite(mObj.get("favorite").getAsBoolean());
                 }
                 if (mObj.has("settings")) {
                     JsonObject settingsObj = mObj.getAsJsonObject("settings");
@@ -171,6 +177,8 @@ public final class ModuleConfig {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            NotificationManager.setSuppressed(false);
         }
     }
 

@@ -449,8 +449,20 @@ public class ClickGuiScreen extends Screen {
         Module mod = selectedModule;
 
         // Clean header with integrated switch
-        font.drawString(g, font.trimToWidth(mod.getName(), w - 70f, 14f), x + 16f, y + 16f, 14f, 0xFFF8FAFC);
+        font.drawString(g, font.trimToWidth(mod.getName(), w - 92f, 14f), x + 16f, y + 16f, 14f, 0xFFF8FAFC);
+        float favX = x + w - 68f;
+        float favY = y + 14f;
+        boolean favHov = Render2D.isHovered(pmx, pmy, favX - 2f, favY - 2f, 18f, 18f);
+        font.drawCenteredString(g, "★", favX + 7f, favY + 2f, 13f, mod.isFavorite() ? 0xFFFBBF24 : (favHov ? 0xFF94A3B8 : 0xFF475569));
 
+        float favX = x + w - 68f;
+        float favY = y + 14f;
+        if (Render2D.isHovered(pmx, pmy, favX - 2f, favY - 2f, 18f, 18f)) {
+            mod.toggleFavorite();
+            cachedModules = null;
+            ModuleConfig.saveDefault();
+            return;
+        }
         if (!(mod instanceof VisualModules.GuiThemeSettings)) {
             float swW = 30f, swH = 15f;
             float swX = x + w - swW - 14f;
@@ -630,7 +642,7 @@ public class ClickGuiScreen extends Screen {
                 ? ModuleManager.get().getByCategory(activeCategory)
                 : ModuleManager.get().getModules();
         if (q.isEmpty()) {
-            cachedModules = all;
+            cachedModules = all.stream().sorted((a, b) -> Boolean.compare(b.isFavorite(), a.isFavorite())).toList();
         } else {
             cachedModules = all.stream()
                     .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q)
@@ -796,6 +808,12 @@ public class ClickGuiScreen extends Screen {
                 float swW = 26f;
                 float swX = cx + cardW - swW - 10f;
                 boolean clickedSwitch = Render2D.isHovered(pmx, pmy, swX - 4f, cy + 8f, swW + 8f, 32f);
+                if (button == 2) {
+                    m.toggleFavorite();
+                    cachedModules = null;
+                    ModuleConfig.saveDefault();
+                    return true;
+                }
                 if (button == 1 || clickedSwitch || m.getSettings().isEmpty()) {
                     m.toggle();
                     ModuleConfig.saveDefault();
@@ -815,6 +833,14 @@ public class ClickGuiScreen extends Screen {
         if (selectedModule == null) return;
         Module mod = selectedModule;
 
+        float favX = x + w - 68f;
+        float favY = y + 14f;
+        if (Render2D.isHovered(pmx, pmy, favX - 2f, favY - 2f, 18f, 18f)) {
+            mod.toggleFavorite();
+            cachedModules = null;
+            ModuleConfig.saveDefault();
+            return;
+        }
         if (!(mod instanceof VisualModules.GuiThemeSettings)) {
             float swW = 30f, swH = 15f;
             float swX = x + w - swW - 14f;

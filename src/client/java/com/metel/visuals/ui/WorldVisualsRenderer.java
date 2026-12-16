@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import org.joml.Vector3fc;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
@@ -359,6 +360,7 @@ public final class WorldVisualsRenderer {
         renderNimb(mat, consumers, cam, mc);
         renderCosmetics(mat, consumers, cam, mc);
         renderWorldParticles(mat, consumers, cam);
+        renderCustomWeather(mat, consumers, cam, mc);
         renderHitParticles(mat, consumers, cam);
         renderHitBubbles(mat, consumers, cam);
 
@@ -370,6 +372,8 @@ public final class WorldVisualsRenderer {
         renderBodyGlow(mat, quads, mc);
         renderTracerLines(mat, quads, mc);
         renderEntityHitboxes(mat, quads, mc);
+        renderItemEsp(mat, quads, consumers, cam, mc);
+        renderPlayerEsp(mat, quads, mc);
         renderBlockHighlight(mat, quads, mc);
         renderPredictions(mat, quads, mc);
         renderFtHelper(mat, quads, mc);
@@ -2113,4 +2117,65 @@ public final class WorldVisualsRenderer {
                              long detonateDelayMs, long durationMs, boolean trails, long spawnTime,
                              List<KillShard> shards) {
     }
+
+    private static void renderItemEsp(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam, Minecraft mc) {
+        VisualModules.ItemEsp esp = ModuleManager.get().getModule(VisualModules.ItemEsp.class);
+        if (esp == null || !esp.isEnabled() || mc.level == null || mc.player == null) return;
+        double maxDist = esp.range.getValue();
+        double maxDistSq = maxDist * maxDist;
+        int col = esp.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        float lenFrac = "Рамка".equals(esp.style.getValue()) ? 0.5f : 0.28f;
+        VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof ItemEntity item)) continue;
+            if (item.distanceToSqr(mc.player) > maxDistSq) continue;
+            if (!mc.player.hasLineOfSight(item)) continue;
+            AABB box = item.getBoundingBox().inflate(0.06);
+            drawCornerBrackets(mat, vc, box, 0.015f, lenFrac, r, g, b, 220);
+            drawBillboard(mat, glowVc, cam, (float) item.getX(), (float) (item.getY() + 0.22), (float) item.getZ(), 0.36f, r, g, b, 90);
+        }
+    }
+
+    private static void renderPlayerEsp(Matrix4f mat, VertexConsumer vc, Minecraft mc) {
+        VisualModules.PlayerEsp esp = ModuleManager.get().getModule(VisualModules.PlayerEsp.class);
+        if (esp == null || !esp.isEnabled() || mc.level == null || mc.player == null) return;
+        double maxDist = esp.range.getValue();
+        double maxDistSq = maxDist * maxDist;
+        int col = esp.color.getValue();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        float lenFrac = "Рамка".equals(esp.style.getValue()) ? 0.5f : 0.26f;
+        for (Player p : mc.level.players()) {
+            if (p == mc.player || !p.isAlive()) continue;
+            if (p.distanceToSqr(mc.player) > maxDistSq) continue;
+            if (!mc.player.hasLineOfSight(p)) continue;
+            AABB box = p.getBoundingBox().inflate(0.08);
+            drawCornerBrackets(mat, vc, box, 0.020f, lenFrac, r, g, b, 225);
+        }
+    }
+
+    private static void renderCustomWeather(Matrix4f mat, MultiBufferSource consumers, Camera cam, Minecraft mc) {
+        VisualModules.CustomWeather cw = ModuleManager.get().getModule(VisualModules.CustomWeather.class);
+        if (cw == null || !cw.isEnabled() || mc.player == null) return;
+        String mode = cw.mode.getValue();
+        if ("Ясно".equals(mode)) return;
+        boolean blizzard = "Метель".equals(mode);
+        int count = Math.round((cw.intensity.getValue().floatValue() / 100f) * (blizzard ? 55f : 32f));
+        double t = System.currentTimeMillis() * 0.001;
+        double px = mc.player.getX();
+        double py = mc.player.getY();
+        double pz = mc.player.getZ();
+        VertexConsumer snowVc = consumers.getBuffer(RenderTypes.eyes(TEX_SNOW));
+        for (int i = 0; i < count; i++) {
+            double seed = i * 17.31;
+            double speed = blizzard ? 3.2 : 1.5;
+            double fall = ((t * speed + seed) % 12.0);
+            double x = px + Math.sin(seed * 2.1) * 9.0 + (blizzard ? (t * 2.4 + i) % 8.0 - 4.0 : Math.sin(t + seed) * 0.7);
+            double y = py + 8.0 - fall;
+            double z = pz + Math.cos(seed * 3.7) * 9.0;
+            float sz = blizzard ? 0.14f : 0.11f;
+            drawBillboard(mat, snowVc, cam, (float) x, (float) y, (float) z, sz, 225, 245, 255, blizzard ? 200 : 165);
+        }
+    }
+
 }

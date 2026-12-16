@@ -1,5 +1,7 @@
 package com.metel.visuals.module;
 
+import com.metel.visuals.ui.NotificationManager;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +14,7 @@ public abstract class Module {
     private final List<Setting<?>> settings = new ArrayList<>();
 
     private boolean enabled;
+    private boolean favorite;
     private float toggleAnim;
     private float hoverAnim;
 
@@ -37,6 +40,7 @@ public abstract class Module {
     public void setEnabled(boolean enabled) {
         if (this.enabled == enabled) return;
         this.enabled = enabled;
+        NotificationManager.push(name, enabled);
         if (enabled) {
             onEnable();
         } else {
@@ -94,5 +98,17 @@ public abstract class Module {
 
     public float getHoverAnim() {
         return hoverAnim;
+    }
+
+    public boolean isFavorite() {
+        return favorite;
+    }
+
+    public void setFavorite(boolean favorite) {
+        this.favorite = favorite;
+    }
+
+    public void toggleFavorite() {
+        this.favorite = !this.favorite;
     }
 }
