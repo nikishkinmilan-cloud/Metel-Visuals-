@@ -216,10 +216,14 @@ input[type="text"]:focus, input[type="url"]:focus {
 .app-grid {
   padding: 14px;
   gap: 12px;
+  -webkit-app-region: no-drag;
+}
+
+.top-bar {
   -webkit-app-region: drag;
 }
 
-.app-grid button, .app-grid input, .app-grid .skins-grid, .app-grid .catalog-list {
+.top-bar button, .top-bar input, .win-controls, .win-btn {
   -webkit-app-region: no-drag;
 }
 

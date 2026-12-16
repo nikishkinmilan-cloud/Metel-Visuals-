@@ -171,7 +171,7 @@ function startSnow() {
   resize();
   window.addEventListener('resize', resize);
 
-  const flakes = Array.from({ length: 55 }, () => ({
+  const flakes = Array.from({ length: 28 }, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * canvas.height,
     r: 1 + Math.random() * 2.1,
@@ -181,6 +181,10 @@ function startSnow() {
   }));
 
   function tick() {
+    if (document.hidden) {
+      setTimeout(() => requestAnimationFrame(tick), 250);
+      return;
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const f of flakes) {
       f.y += f.vy;

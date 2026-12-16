@@ -205,7 +205,7 @@ public class ClickGuiScreen extends Screen {
 
         // Subtle falling snow inside window
         g.enableScissor(Math.round(wx), Math.round(wy), Math.round(wx + winW), Math.round(wy + winH));
-        Render2D.renderSnowfall(g, physW, physH, 38, 0.35f * openAnim);
+        Render2D.renderSnowfall(g, physW, physH, 24, 0.32f * openAnim);
         g.disableScissor();
 
         MetelFontRenderer font = MetelFontRenderer.get();
@@ -278,7 +278,7 @@ public class ClickGuiScreen extends Screen {
         float cy = wy + 18f;
 
         font.drawString(g, NAV_LABELS[activeNavIdx], cx + 4f, cy + 4f, 21.8f, 0xFFF8FAFC, false);
-        font.drawString(g, "Настройте внешний вид игры", cx + 4f, cy + 28f, 13.3f, 0xFF94A3B8, false);
+        font.drawString(g, "ЛКМ — вкл/выкл  •  ПКМ или > — выбор стиля и настройки", cx + 4f, cy + 28f, 12.2f, 0xFF94A3B8, false);
 
         // Theme toggle pill at top-right of center
         float togX = cx + cw - 52f;

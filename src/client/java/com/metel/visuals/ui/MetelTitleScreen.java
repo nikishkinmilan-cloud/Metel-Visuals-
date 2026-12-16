@@ -98,7 +98,7 @@ public class MetelTitleScreen extends Screen {
         g.fillGradient(0, 0, iw, ih, 0xFF030712, 0xFF0B1933);
 
         // 2. Animated Northern Lights (Aurora Borealis) ribbons in upper sky
-        int auroraBands = 28;
+        int auroraBands = 10;
         float bandW = pw / auroraBands;
         for (int i = 0; i < auroraBands; i++) {
             float wave = (float) Math.sin(time * 0.65 + i * 0.34);
@@ -117,7 +117,7 @@ public class MetelTitleScreen extends Screen {
         g.fillGradient(0, Math.round(ph * 0.88f), iw, ih, 0x0012284A, 0x66244C7A);
 
         // 4. Multi-depth Winter Snowfall
-        Render2D.renderSnowfall(g, iw, ih, 95, 0.92f * openAnim);
+        Render2D.renderSnowfall(g, iw, ih, 45, 0.90f * openAnim);
 
         // 5. Center Frosted Ice Glass Card
         float cardW = Math.min(420f, pw - 48f);
@@ -210,7 +210,7 @@ public class MetelTitleScreen extends Screen {
     }
 
     private static void drawMountainLayer(GuiGraphics g, float pw, float ph, float baseY, float amp, float freq, int color) {
-        int cols = 48;
+        int cols = 24;
         float colW = pw / cols;
         int ih = Math.round(ph);
         for (int i = 0; i < cols; i++) {
