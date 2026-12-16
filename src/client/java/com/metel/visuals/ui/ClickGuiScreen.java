@@ -218,8 +218,8 @@ public class ClickGuiScreen extends Screen {
         boolean closeHov = Render2D.isHovered(pmx, pmy, closeX, ctrlY, 22f, 22f);
         Render2D.fillRoundedRect(g, minX, ctrlY, 22f, 22f, 11f, minHov ? 0x558B5CF6 : 0x3322194A);
         Render2D.fillRoundedRect(g, closeX, ctrlY, 22f, 22f, 11f, closeHov ? 0xCCEF4444 : 0x3322194A);
-        font.drawCenteredText(g, "—", minX + 11f, ctrlY + 4f, 0.78f, 0xFFE2E8F0);
-        font.drawCenteredText(g, "✕", closeX + 11f, ctrlY + 4f, 0.78f, 0xFFE2E8F0);
+        font.drawCenteredString(g, "—", minX + 11f, ctrlY + 4f, 13.3f, 0xFFE2E8F0);
+        font.drawCenteredString(g, "✕", closeX + 11f, ctrlY + 4f, 13.3f, 0xFFE2E8F0);
 
         renderSidebar(g, font, wx, wy, winH, pmx, pmy);
         renderCenterPanel(g, font, wx, wy, winW, winH, pmx, pmy);
@@ -238,9 +238,9 @@ public class ClickGuiScreen extends Screen {
         float by = wy + 22f;
         Render2D.fillRoundedRect(g, bx, by, 34f, 34f, 10f, 0x448B5CF6);
         Render2D.drawRoundedOutline(g, bx, by, 34f, 34f, 10f, 1f, 0x88A78BFA);
-        font.drawCenteredText(g, "❄", bx + 17f, by + 6f, 1.05f, 0xFFE9D5FF);
-        font.drawText(g, "Metel", bx + 42f, by + 2f, 0.92f, 0xFFF8FAFC, false);
-        font.drawText(g, "Visuals", bx + 42f, by + 17f, 0.88f, 0xFFA78BFA, false);
+        font.drawCenteredString(g, "❄", bx + 17f, by + 6f, 17.9f, 0xFFE9D5FF);
+        font.drawString(g, "Metel", bx + 42f, by + 2f, 15.6f, 0xFFF8FAFC, false);
+        font.drawString(g, "Visuals", bx + 42f, by + 17f, 15.0f, 0xFFA78BFA, false);
 
         // Nav items
         float navY = wy + 78f;
@@ -261,15 +261,15 @@ public class ClickGuiScreen extends Screen {
                 Render2D.fillRoundedRect(g, wx + 18f, iy, SIDEBAR_W - 32f, itemH, 11f, 0x2A8B5CF6);
             }
             int col = active ? 0xFFFFFFFF : (hov ? 0xFFE9D5FF : 0xFF9B95C2);
-            font.drawText(g, icons[i], wx + 29f, iy + 11f, 0.85f, col, false);
-            font.drawText(g, NAV_LABELS[i], wx + 50f, iy + 11f, 0.86f, col, false);
+            font.drawString(g, icons[i], wx + 29f, iy + 11f, 0.85f, col, false);
+            font.drawString(g, NAV_LABELS[i], wx + 50f, iy + 11f, 0.86f, col, false);
         }
 
         // Bottom snowy mountain art inside sidebar
         float artY = wy + winH - 92f;
         Render2D.fillRoundedGradientVertical(g, wx + 12f, artY, SIDEBAR_W - 20f, 80f, 12f, 0x00181238, 0xAA3B2378);
-        font.drawCenteredText(g, "❄  ▲  ▲  ❄", wx + SIDEBAR_W * 0.5f, artY + 34f, 0.95f, 0x66C4B5FD);
-        font.drawCenteredText(g, "Зимний клиент 1.21.11", wx + SIDEBAR_W * 0.5f, artY + 56f, 0.65f, 0xAA9B95C2);
+        font.drawCenteredString(g, "❄  ▲  ▲  ❄", wx + SIDEBAR_W * 0.5f, artY + 34f, 16.1f, 0x66C4B5FD);
+        font.drawCenteredString(g, "Зимний клиент 1.21.11", wx + SIDEBAR_W * 0.5f, artY + 56f, 11.1f, 0xAA9B95C2);
     }
 
     private void renderCenterPanel(GuiGraphics g, MetelFontRenderer font, float wx, float wy, float winW, float winH, double pmx, double pmy) {
@@ -277,8 +277,8 @@ public class ClickGuiScreen extends Screen {
         float cw = winW - SIDEBAR_W - RIGHT_W - 24f;
         float cy = wy + 18f;
 
-        font.drawText(g, NAV_LABELS[activeNavIdx], cx + 4f, cy + 4f, 1.28f, 0xFFF8FAFC, false);
-        font.drawText(g, "Настройте внешний вид игры", cx + 4f, cy + 28f, 0.78f, 0xFF9B95C2, false);
+        font.drawString(g, NAV_LABELS[activeNavIdx], cx + 4f, cy + 4f, 21.8f, 0xFFF8FAFC, false);
+        font.drawString(g, "Настройте внешний вид игры", cx + 4f, cy + 28f, 13.3f, 0xFF9B95C2, false);
 
         // Theme toggle pill at top-right of center
         float togX = cx + cw - 52f;
@@ -333,22 +333,22 @@ public class ClickGuiScreen extends Screen {
                     enabled ? 0xCC7C3AED : 0x662E1F5E,
                     enabled ? 0xCC4C1D95 : 0x661B123A);
             Render2D.drawRoundedOutline(g, iconX, iconY, 46f, 46f, 11f, 1f, enabled ? 0xAAC4B5FD : 0x448B5CF6);
-            font.drawCenteredText(g, enabled ? "✦" : "◈", iconX + 23f, iconY + 12f, 1.15f, enabled ? 0xFFFFFFFF : 0xFFC4B5FD);
+            font.drawCenteredString(g, enabled ? "✦" : "◈", iconX + 23f, iconY + 12f, 1.15f, enabled ? 0xFFFFFFFF : 0xFFC4B5FD);
 
             // Title & description
             float textX = iconX + 56f;
             float textMaxW = cardW - 104f;
-            font.drawText(g, font.trimToWidth(m.getName(), 0.90f, textMaxW), textX, my + 16f, 0.90f, 0xFFF8FAFC, false);
-            font.drawText(g, font.trimToWidth(m.getDescription(), 0.68f, textMaxW), textX, my + 34f, 0.68f, 0xFF9B95C2, false);
+            font.drawString(g, font.trimToWidth(m.getName(), textMaxW, 15.5f), textX, my + 16f, 15.3f, 0xFFF8FAFC, false);
+            font.drawString(g, font.trimToWidth(m.getDescription(), textMaxW, 12.0f), textX, my + 34f, 11.6f, 0xFF9B95C2, false);
             String stateLabel = enabled ? "Включено" : "Выключено";
-            font.drawText(g, stateLabel, textX, my + 50f, 0.64f, enabled ? 0xFFC084FC : 0xFF6B6594, false);
+            font.drawString(g, stateLabel, textX, my + 50f, 0.64f, enabled ? 0xFFC084FC : 0xFF6B6594, false);
 
             // Right '>' arrow button
             float arrX = mx + cardW - 32f;
             float arrY = my + 24f;
             boolean arrHov = Render2D.isHovered(pmx, pmy, arrX, arrY, 22f, 22f);
             Render2D.fillRoundedRect(g, arrX, arrY, 22f, 22f, 11f, arrHov ? 0xAA8B5CF6 : 0x443B2378);
-            font.drawCenteredText(g, ">", arrX + 11f, arrY + 4f, 0.78f, 0xFFE9D5FF);
+            font.drawCenteredString(g, ">", arrX + 11f, arrY + 4f, 13.3f, 0xFFE9D5FF);
         }
         g.disableScissor();
     }
@@ -356,13 +356,13 @@ public class ClickGuiScreen extends Screen {
     private void renderProfilesTab(GuiGraphics g, MetelFontRenderer font, float cx, float cy, float cw, float ch, double pmx, double pmy) {
         Render2D.fillRoundedRect(g, cx, cy, cw, 54f, 13f, 0xAA161133);
         Render2D.drawRoundedOutline(g, cx, cy, cw, 54f, 13f, 1f, profileInputFocused ? 0xFFA855F7 : 0x448B5CF6);
-        font.drawText(g, newProfileName + (profileInputFocused ? "_" : ""), cx + 14f, cy + 18f, 0.85f, 0xFFF8FAFC, false);
+        font.drawString(g, newProfileName + (profileInputFocused ? "_" : ""), cx + 14f, cy + 18f, 14.4f, 0xFFF8FAFC, false);
 
         float saveBtnX = cx + cw - 116f;
         boolean saveHov = Render2D.isHovered(pmx, pmy, saveBtnX, cy + 11f, 102f, 32f);
         Render2D.fillRoundedGradientVertical(g, saveBtnX, cy + 11f, 102f, 32f, 10f,
                 saveHov ? 0xFFA855F7 : 0xFF8B5CF6, 0xFF6D28D9);
-        font.drawCenteredText(g, "Сохранить", saveBtnX + 51f, cy + 19f, 0.76f, 0xFFFFFFFF);
+        font.drawCenteredString(g, "Сохранить", saveBtnX + 51f, cy + 19f, 12.9f, 0xFFFFFFFF);
 
         List<String> profiles = ModuleConfig.listProfiles();
         float py = cy + 68f;
@@ -370,12 +370,12 @@ public class ClickGuiScreen extends Screen {
             if (py + 44f > cy + ch) break;
             Render2D.fillRoundedRect(g, cx, py, cw, 44f, 12f, 0x99161133);
             Render2D.drawRoundedOutline(g, cx, py, cw, 44f, 12f, 1f, 0x338B5CF6);
-            font.drawText(g, "★ " + name, cx + 14f, py + 14f, 0.84f, 0xFFE9D5FF, false);
+            font.drawString(g, "★ " + name, cx + 14f, py + 14f, 14.3f, 0xFFE9D5FF, false);
 
             float loadX = cx + cw - 92f;
             boolean loadHov = Render2D.isHovered(pmx, pmy, loadX, py + 8f, 80f, 28f);
             Render2D.fillRoundedRect(g, loadX, py + 8f, 80f, 28f, 8f, loadHov ? 0xCC8B5CF6 : 0x664C1D95);
-            font.drawCenteredText(g, "Загрузить", loadX + 40f, py + 14f, 0.72f, 0xFFFFFFFF);
+            font.drawCenteredString(g, "Загрузить", loadX + 40f, py + 14f, 12.2f, 0xFFFFFFFF);
             py += 52f;
         }
     }
@@ -398,12 +398,12 @@ public class ClickGuiScreen extends Screen {
 
     private void renderWardrobePanel(GuiGraphics g, MetelFontRenderer font, float rx, float ry, float rw, float rh, double pmx, double pmy) {
         // Header: Примерочная + settings switch icon
-        font.drawText(g, "✦  Примерочная", rx + 16f, ry + 15f, 0.90f, 0xFFF8FAFC, false);
+        font.drawString(g, "✦  Примерочная", rx + 16f, ry + 15f, 15.3f, 0xFFF8FAFC, false);
         if (selectedModule != null) {
             float gearX = rx + rw - 38f;
             boolean gearHov = Render2D.isHovered(pmx, pmy, gearX, ry + 11f, 26f, 24f);
             Render2D.fillRoundedRect(g, gearX, ry + 11f, 26f, 24f, 8f, gearHov ? 0x668B5CF6 : 0x332B1E57);
-            font.drawCenteredText(g, "⚙", gearX + 13f, ry + 15f, 0.78f, 0xFFC4B5FD);
+            font.drawCenteredString(g, "⚙", gearX + 13f, ry + 15f, 13.3f, 0xFFC4B5FD);
         }
 
         // Glowing purple ring pedestal & stylized 2.5D character
@@ -445,7 +445,7 @@ public class ClickGuiScreen extends Screen {
         // Torso
         Render2D.fillRoundedRect(g, cx - 23f, py + 48f, 46f, 62f, 4f, hoodie);
         // Snowflake / emblem on chest
-        font.drawCenteredText(g, "❄", cx, py + 66f, 1.35f, accent);
+        font.drawCenteredString(g, "❄", cx, py + 66f, 1.35f, accent);
 
         // Arms
         Render2D.fillRoundedRect(g, cx - 41f, py + 48f, 16f, 56f, 3f, hoodie);
@@ -460,15 +460,15 @@ public class ClickGuiScreen extends Screen {
         Render2D.fillRoundedRect(g, cx + 2f, py + 154f, 20f, 10f, 2f, 0xFFE2E8F0);
 
         // Floating snowflakes around model
-        font.drawCenteredText(g, "❄", cx - 64f, py + 26f + (float) Math.sin(time) * 5f, 0.95f, 0xBBC4B5FD);
-        font.drawCenteredText(g, "❄", cx + 64f, py + 84f + (float) Math.cos(time) * 5f, 0.85f, 0xBBC4B5FD);
+        font.drawCenteredString(g, "❄", cx - 64f, py + 26f + (float) Math.sin(time) * 5f, 16.1f, 0xBBC4B5FD);
+        font.drawCenteredString(g, "❄", cx + 64f, py + 84f + (float) Math.cos(time) * 5f, 14.4f, 0xBBC4B5FD);
 
         // Outfit name label
         String label = WARDROBE_NAMES[previewWardrobeIdx];
         if (System.currentTimeMillis() < appliedToastUntilMs) {
             label = "Применено ✓";
         }
-        font.drawCenteredText(g, label, cx, pedY + 22f, 0.78f, 0xFFD8B4FE);
+        font.drawCenteredString(g, label, cx, pedY + 22f, 13.3f, 0xFFD8B4FE);
 
         // Bottom controls: <  [Применить]  >
         float btnY = ry + rh - 50f;
@@ -483,22 +483,22 @@ public class ClickGuiScreen extends Screen {
 
         Render2D.fillRoundedRect(g, prevX, btnY, 32f, 34f, 10f, prevHov ? 0x668B5CF6 : 0x332B1E57);
         Render2D.fillRoundedRect(g, nextX, btnY, 32f, 34f, 10f, nextHov ? 0x668B5CF6 : 0x332B1E57);
-        font.drawCenteredText(g, "<", prevX + 16f, btnY + 9f, 0.90f, 0xFFE9D5FF);
-        font.drawCenteredText(g, ">", nextX + 16f, btnY + 9f, 0.90f, 0xFFE9D5FF);
+        font.drawCenteredString(g, "<", prevX + 16f, btnY + 9f, 15.3f, 0xFFE9D5FF);
+        font.drawCenteredString(g, ">", nextX + 16f, btnY + 9f, 15.3f, 0xFFE9D5FF);
 
         Render2D.fillRoundedGradientVertical(g, applyX, btnY, applyW, 34f, 11f,
                 applyHov ? 0xFFA855F7 : 0xFF8B5CF6, 0xFF6D28D9);
         Render2D.drawRoundedOutline(g, applyX, btnY, applyW, 34f, 11f, 1f, 0x88DDD6FE);
-        font.drawCenteredText(g, "Применить", applyX + applyW * 0.5f, btnY + 9f, 0.84f, 0xFFFFFFFF);
+        font.drawCenteredString(g, "Применить", applyX + applyW * 0.5f, btnY + 9f, 14.3f, 0xFFFFFFFF);
     }
 
     private void renderSettingsInspector(GuiGraphics g, MetelFontRenderer font, float rx, float ry, float rw, float rh, double pmx, double pmy) {
         // Header with back to Примерочная button
         boolean backHov = Render2D.isHovered(pmx, pmy, rx + 12f, ry + 10f, 110f, 24f);
         Render2D.fillRoundedRect(g, rx + 12f, ry + 10f, 110f, 24f, 8f, backHov ? 0x668B5CF6 : 0x332B1E57);
-        font.drawText(g, "← Примерочная", rx + 18f, ry + 15f, 0.72f, 0xFFE9D5FF, false);
+        font.drawString(g, "← Примерочная", rx + 18f, ry + 15f, 12.2f, 0xFFE9D5FF, false);
 
-        font.drawText(g, selectedModule.getName(), rx + 14f, ry + 42f, 0.98f, 0xFFF8FAFC, false);
+        font.drawString(g, selectedModule.getName(), rx + 14f, ry + 42f, 16.7f, 0xFFF8FAFC, false);
 
         float listY = ry + 68f;
         float listH = rh - 78f;
@@ -507,11 +507,11 @@ public class ClickGuiScreen extends Screen {
         float sy = listY - settingsScroll;
         float totalH = 0f;
         for (Setting<?> s : selectedModule.getSettings()) {
-            float itemH = getSettingHeight(s);
+            float sh = getSettingHeight(s);
             if (sy + itemH >= listY && sy <= listY + listH) {
                 renderSettingItem(g, font, s, rx + 14f, sy, rw - 28f, pmx, pmy);
             }
-            sy += itemH + 8f;
+            sy += sh + 8f;
             totalH += itemH + 8f;
         }
         maxSettingsScroll = Math.max(0f, totalH - listH);
@@ -530,7 +530,7 @@ public class ClickGuiScreen extends Screen {
     private void renderSettingItem(GuiGraphics g, MetelFontRenderer font, Setting<?> s, float x, float y, float w, double pmx, double pmy) {
         if (s instanceof Setting.BooleanSetting b) {
             Render2D.fillRoundedRect(g, x, y, w, 32f, 9f, 0x551F1742);
-            font.drawText(g, b.getName(), x + 10f, y + 9f, 0.76f, 0xFFE2E8F0, false);
+            font.drawString(g, b.getName(), x + 10f, y + 9f, 12.9f, 0xFFE2E8F0, false);
             float anim = boolAnims.getOrDefault(b, b.getValue() ? 1f : 0f);
             anim = Render2D.lerp(anim, b.getValue() ? 1f : 0f, frameDeltaStep);
             boolAnims.put(b, anim);
@@ -542,9 +542,9 @@ public class ClickGuiScreen extends Screen {
             Render2D.drawCircle(g, swX + 9f + anim * 16f, swY + 9f, 6f, 0xFFFFFFFF);
         } else if (s instanceof Setting.SliderSetting sl) {
             Render2D.fillRoundedRect(g, x, y, w, 44f, 9f, 0x551F1742);
-            font.drawText(g, sl.getName(), x + 10f, y + 6f, 0.74f, 0xFFE2E8F0, false);
+            font.drawString(g, sl.getName(), x + 10f, y + 6f, 12.6f, 0xFFE2E8F0, false);
             String val = String.format(java.util.Locale.ROOT, "%.2f", sl.getValue());
-            font.drawText(g, val, x + w - font.getWidth(val, 0.72f) - 10f, y + 6f, 0.72f, 0xFFC084FC, false);
+            font.drawString(g, val, x + w - font.getWidth(val, 12.2f) - 10f, y + 6f, 12.2f, 0xFFC084FC, false);
 
             float tx = x + 10f;
             float tw = w - 20f;
@@ -555,11 +555,11 @@ public class ClickGuiScreen extends Screen {
             Render2D.drawCircle(g, tx + tw * frac, ty + 2.5f, 5.5f, 0xFFFFFFFF);
         } else if (s instanceof Setting.ModeSetting m) {
             Render2D.fillRoundedRect(g, x, y, w, 44f, 9f, 0x551F1742);
-            font.drawText(g, m.getName(), x + 10f, y + 6f, 0.74f, 0xFF9B95C2, false);
-            font.drawText(g, "<  " + m.getValue() + "  >", x + 10f, y + 23f, 0.78f, 0xFFE9D5FF, false);
+            font.drawString(g, m.getName(), x + 10f, y + 6f, 12.6f, 0xFF9B95C2, false);
+            font.drawString(g, "<  " + m.getValue() + "  >", x + 10f, y + 23f, 13.3f, 0xFFE9D5FF, false);
         } else if (s instanceof Setting.ColorSetting c) {
             Render2D.fillRoundedRect(g, x, y, w, 48f, 9f, 0x551F1742);
-            font.drawText(g, c.getName(), x + 10f, y + 6f, 0.74f, 0xFFE2E8F0, false);
+            font.drawString(g, c.getName(), x + 10f, y + 6f, 12.6f, 0xFFE2E8F0, false);
             int[] palette = {0xFFE0F2FE, 0xFF8B5CF6, 0xFF38BDF8, 0xFFA855F7, 0xFFEC4899, 0xFF22C55E, 0xFFFACC15};
             for (int i = 0; i < palette.length; i++) {
                 float sx = x + 10f + i * 28f;
@@ -708,12 +708,12 @@ public class ClickGuiScreen extends Screen {
                 }
                 float sy = ry + 68f - settingsScroll;
                 for (Setting<?> s : selectedModule.getSettings()) {
-                    float itemH = getSettingHeight(s);
-                    if (Render2D.isHovered(pmx, pmy, rx + 14f, sy, rw - 28f, itemH)) {
+                    float sh = getSettingHeight(s);
+                    if (Render2D.isHovered(pmx, pmy, rx + 14f, sy, rw - 28f, sh)) {
                         if (s instanceof Setting.BooleanSetting b) {
                             b.setValue(!b.getValue());
                         } else if (s instanceof Setting.ModeSetting m) {
-                            if (button == 1) m.cycleBackward(); else m.cycleForward();
+                            if (button == 1) m.cycleBackward(); else m.cycle();
                         } else if (s instanceof Setting.SliderSetting sl) {
                             draggingSlider = sl;
                             sliderTrackX = rx + 24f;
@@ -731,7 +731,7 @@ public class ClickGuiScreen extends Screen {
                         }
                         return true;
                     }
-                    sy += itemH + 8f;
+                    sy += sh + 8f;
                 }
             }
         }

@@ -400,7 +400,7 @@ public final class WorldVisualsRenderer {
                 || isModOn(mm, VisualModules.BlockHighlight.class)
                 || isModOn(mm, VisualModules.Predictions.class)
                 || isModOn(mm, VisualModules.FtHelper.class)
-                || isModOn(mm, VisualModules.TntTimer.class);
+;
     }
 
     private static boolean isModOn(ModuleManager mm, Class<? extends com.metel.visuals.module.Module> cls) {
