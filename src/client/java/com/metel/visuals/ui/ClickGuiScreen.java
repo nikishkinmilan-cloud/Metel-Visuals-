@@ -455,14 +455,6 @@ public class ClickGuiScreen extends Screen {
         boolean favHov = Render2D.isHovered(pmx, pmy, favX - 2f, favY - 2f, 18f, 18f);
         font.drawCenteredString(g, "★", favX + 7f, favY + 2f, 13f, mod.isFavorite() ? 0xFFFBBF24 : (favHov ? 0xFF94A3B8 : 0xFF475569));
 
-        float favX = x + w - 68f;
-        float favY = y + 14f;
-        if (Render2D.isHovered(pmx, pmy, favX - 2f, favY - 2f, 18f, 18f)) {
-            mod.toggleFavorite();
-            cachedModules = null;
-            ModuleConfig.saveDefault();
-            return;
-        }
         if (!(mod instanceof VisualModules.GuiThemeSettings)) {
             float swW = 30f, swH = 15f;
             float swX = x + w - swW - 14f;
