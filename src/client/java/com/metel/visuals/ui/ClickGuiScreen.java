@@ -508,11 +508,11 @@ public class ClickGuiScreen extends Screen {
         float totalH = 0f;
         for (Setting<?> s : selectedModule.getSettings()) {
             float sh = getSettingHeight(s);
-            if (sy + itemH >= listY && sy <= listY + listH) {
+            if (sy + sh >= listY && sy <= listY + listH) {
                 renderSettingItem(g, font, s, rx + 14f, sy, rw - 28f, pmx, pmy);
             }
             sy += sh + 8f;
-            totalH += itemH + 8f;
+            totalH += sh + 8f;
         }
         maxSettingsScroll = Math.max(0f, totalH - listH);
         targetSettingsScroll = Math.max(0f, Math.min(maxSettingsScroll, targetSettingsScroll));
