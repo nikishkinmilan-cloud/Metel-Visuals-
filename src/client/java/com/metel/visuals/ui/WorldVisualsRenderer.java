@@ -879,6 +879,9 @@ public final class WorldVisualsRenderer {
         }
         LivingEntity target = getTargetEspTarget(esp.onlyOnAim.getValue());
         if (target == null) {
+            target = getAimedLivingEntity(Minecraft.getInstance(), 12.0);
+        }
+        if (target == null) {
             targetEspAlpha = 0f;
             targetEspLastId = -1;
             return;
@@ -908,35 +911,42 @@ public final class WorldVisualsRenderer {
 
         String mode = esp.style.getValue();
         float cy = (float) (ty + h * 0.52);
-        float markerSz = (0.58f + (float) Math.sin(t * 2.2) * 0.025f) * esp.size.getValue().floatValue() * scaleIn;
-        int mainAlpha = Math.round(245 * targetEspAlpha);
+        Vec3 cPos = cam.position();
+        double cdx = cPos.x - tx, cdy = cPos.y - cy, cdz = cPos.z - tz;
+        double cdist = Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz);
+        float pull = cdist > 0.05 ? Math.min(0.65f, (float) (cdist * 0.35)) : 0f;
+        float bx = cdist > 0.05 ? (float) (tx + (cdx / cdist) * pull) : (float) tx;
+        float by = cdist > 0.05 ? (float) (cy + (cdy / cdist) * pull) : cy;
+        float bz = cdist > 0.05 ? (float) (tz + (cdz / cdist) * pull) : (float) tz;
+        float markerSz = (0.62f + (float) Math.sin(t * 2.2) * 0.025f) * esp.size.getValue().floatValue() * scaleIn;
+        int mainAlpha = Math.round(250 * targetEspAlpha);
 
         if ("Уголки".equals(mode)) {
             float rot = (float) (t * 1.15);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CORNERS)), cam,
-                    (float) tx, cy, (float) tz, markerSz, rot, r, g, b, mainAlpha);
+                    bx, by, bz, markerSz, rot, r, g, b, mainAlpha);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CROSS)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 0.85f, -rot * 0.35f, 190, 235, 255, mainAlpha);
+                    bx, by, bz, markerSz * 0.85f, -rot * 0.35f, 190, 235, 255, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.35f, r, g, b, Math.round(95 * targetEspAlpha));
+                    bx, by, bz, markerSz * 1.35f, r, g, b, Math.round(95 * targetEspAlpha));
         } else if ("Острые уголки".equals(mode)) {
             float rot = (float) (t * 1.35);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_SHARP_CORNERS)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.02f, rot, r, g, b, mainAlpha);
+                    bx, by, bz, markerSz * 1.02f, rot, r, g, b, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.3f, r, g, b, Math.round(95 * targetEspAlpha));
+                    bx, by, bz, markerSz * 1.3f, r, g, b, Math.round(95 * targetEspAlpha));
         } else if ("Кольцо".equals(mode)) {
             float rot = (float) (t * 0.65);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_RING)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.08f, rot, r, g, b, mainAlpha);
+                    bx, by, bz, markerSz * 1.08f, rot, r, g, b, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.4f, r, g, b, Math.round(90 * targetEspAlpha));
+                    bx, by, bz, markerSz * 1.4f, r, g, b, Math.round(90 * targetEspAlpha));
         } else if ("Сюрикен".equals(mode)) {
             float rot = (float) (t * 1.55);
             drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_BLADES)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.05f, rot, r, g, b, mainAlpha);
+                    bx, by, bz, markerSz * 1.05f, rot, r, g, b, mainAlpha);
             drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    (float) tx, cy, (float) tz, markerSz * 1.3f, r, g, b, Math.round(105 * targetEspAlpha));
+                    bx, by, bz, markerSz * 1.3f, r, g, b, Math.round(105 * targetEspAlpha));
         } else if ("Аура".equals(mode)) {
             VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
             float auraR = rad * 1.06f;

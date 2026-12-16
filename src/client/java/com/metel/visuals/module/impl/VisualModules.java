@@ -421,7 +421,7 @@ public final class VisualModules {
                         "Аура", "Кристаллы", "Нимб", "Круг у ног", "Цепи", "Призраки")
         );
         public final Setting.BooleanSetting onlyOnAim = addSetting(
-                new Setting.BooleanSetting("При наведении", "Показывать только при наведении прицела", true)
+                new Setting.BooleanSetting("При наведении", "Показывать только при наведении прицела", false)
         );
         public final Setting.BooleanSetting hurtFlash = addSetting(
                 new Setting.BooleanSetting("Вспышка удара", "Светящийся импульс при уроне цели", true)

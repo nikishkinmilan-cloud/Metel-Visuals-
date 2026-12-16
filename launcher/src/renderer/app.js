@@ -190,7 +190,7 @@ function startSnow() {
       if (f.x > canvas.width) f.x = 0;
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(216, 180, 254, ${f.a})`;
+      ctx.fillStyle = `rgba(224, 242, 254, ${f.a})`;
       ctx.fill();
     }
     requestAnimationFrame(tick);
