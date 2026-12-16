@@ -921,34 +921,91 @@ public final class WorldVisualsRenderer {
         float markerSz = (0.62f + (float) Math.sin(t * 2.2) * 0.025f) * esp.size.getValue().floatValue() * scaleIn;
         int mainAlpha = Math.round(250 * targetEspAlpha);
 
+        VertexConsumer vc = consumers.getBuffer(RenderTypes.debugQuads());
+        Vector3fc camLeft = cam.leftVector();
+        Vector3fc camUp = cam.upVector();
+        float rxBase = -camLeft.x(), ryBase = -camLeft.y(), rzBase = -camLeft.z();
+        float uxBase = camUp.x(), uyBase = camUp.y(), uzBase = camUp.z();
+
         if ("Уголки".equals(mode)) {
             float rot = (float) (t * 1.15);
-            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CORNERS)), cam,
-                    bx, by, bz, markerSz, rot, r, g, b, mainAlpha);
-            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_CROSS)), cam,
-                    bx, by, bz, markerSz * 0.85f, -rot * 0.35f, 190, 235, 255, mainAlpha);
-            drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    bx, by, bz, markerSz * 1.35f, r, g, b, Math.round(95 * targetEspAlpha));
+            float cos = (float) Math.cos(rot), sin = (float) Math.sin(rot);
+            float s = markerSz * 0.68f;
+            float arm = s * 0.42f;
+            float thick = s * 0.11f;
+            for (int c = 0; c < 4; c++) {
+                float sx = (c == 0 || c == 3) ? -s : s;
+                float sy = (c < 2) ? s : -s;
+                float dx = -Math.signum(sx) * arm;
+                float dy = -Math.signum(sy) * arm;
+                // Outer glow + bright core for horizontal & vertical bracket arms
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx + dx, sy, thick * 2.1f, r, g, b, Math.round(90 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx, sy + dy, thick * 2.1f, r, g, b, Math.round(90 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx + dx, sy, thick, 255, 255, 255, mainAlpha);
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx, sy + dy, thick, 255, 255, 255, mainAlpha);
+            }
+            // Inner cyan crosshair
+            float cr = s * 0.34f;
+            float ct = s * 0.045f;
+            drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, -sin * 0.3f, -cr, 0f, cr, 0f, ct, 125, 211, 252, mainAlpha);
+            drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, -sin * 0.3f, 0f, -cr, 0f, cr, ct, 125, 211, 252, mainAlpha);
         } else if ("Острые уголки".equals(mode)) {
             float rot = (float) (t * 1.35);
-            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_SHARP_CORNERS)), cam,
-                    bx, by, bz, markerSz * 1.02f, rot, r, g, b, mainAlpha);
-            drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    bx, by, bz, markerSz * 1.3f, r, g, b, Math.round(95 * targetEspAlpha));
-        } else if ("Кольцо".equals(mode)) {
-            float rot = (float) (t * 0.65);
-            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_RING)), cam,
-                    bx, by, bz, markerSz * 1.08f, rot, r, g, b, mainAlpha);
-            drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    bx, by, bz, markerSz * 1.4f, r, g, b, Math.round(90 * targetEspAlpha));
+            float cos = (float) Math.cos(rot), sin = (float) Math.sin(rot);
+            float s = markerSz * 0.64f;
+            float arm = s * 0.48f;
+            float thick = s * 0.095f;
+            for (int c = 0; c < 4; c++) {
+                float sx = (c == 0 || c == 3) ? -s : s;
+                float sy = (c < 2) ? s : -s;
+                float dx = -Math.signum(sx) * arm;
+                float dy = -Math.signum(sy) * arm;
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx + dx, sy - Math.signum(sy) * arm * 0.22f, thick * 2.0f, r, g, b, Math.round(95 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx - Math.signum(sx) * arm * 0.22f, sy + dy, thick * 2.0f, r, g, b, Math.round(95 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx + dx, sy - Math.signum(sy) * arm * 0.22f, thick, 255, 255, 255, mainAlpha);
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, sx, sy, sx - Math.signum(sx) * arm * 0.22f, sy + dy, thick, 255, 255, 255, mainAlpha);
+            }
         } else if ("Сюрикен".equals(mode)) {
             float rot = (float) (t * 1.55);
-            drawRotatedBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_BLADES)), cam,
-                    bx, by, bz, markerSz * 1.05f, rot, r, g, b, mainAlpha);
-            drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam,
-                    bx, by, bz, markerSz * 1.3f, r, g, b, Math.round(105 * targetEspAlpha));
+            float s = markerSz * 0.68f;
+            float thick = s * 0.115f;
+            for (int c = 0; c < 4; c++) {
+                float baseAng = rot + (float) (c * Math.PI * 0.5);
+                float cos = (float) Math.cos(baseAng), sin = (float) Math.sin(baseAng);
+                // Curved boomerang blade: tip at (0, s), outer wing at (s*0.55, s*0.38), inner tail at (s*0.28, -s*0.05)
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, -s * 0.35f, s * 0.52f, s * 0.18f, s * 0.85f, thick * 2.0f, r, g, b, Math.round(105 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, s * 0.18f, s * 0.85f, s * 0.58f, s * 0.18f, thick * 2.0f, r, g, b, Math.round(105 * targetEspAlpha));
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, -s * 0.35f, s * 0.52f, s * 0.18f, s * 0.85f, thick, 255, 255, 255, mainAlpha);
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, s * 0.18f, s * 0.85f, s * 0.58f, s * 0.18f, thick, 255, 255, 255, mainAlpha);
+            }
+        } else if ("Кольцо".equals(mode)) {
+            float rot = (float) (t * 0.65);
+            float outerR = markerSz * 0.72f;
+            float innerR = markerSz * 0.54f;
+            int segs = 36;
+            for (int i = 0; i < segs; i++) {
+                double a1 = rot + (Math.PI * 2.0 * i) / segs;
+                double a2 = rot + (Math.PI * 2.0 * (i + 1)) / segs;
+                float x1 = (float) Math.cos(a1), y1 = (float) Math.sin(a1);
+                float x2 = (float) Math.cos(a2), y2 = (float) Math.sin(a2);
+                // Thin outer ring
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, 1f, 0f, x1 * outerR, y1 * outerR, x2 * outerR, y2 * outerR, outerR * 0.03f, 186, 230, 253, Math.round(180 * targetEspAlpha));
+                // 4 bright arc segments
+                if ((i % 9) < 5) {
+                    drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, 1f, 0f, x1 * innerR, y1 * innerR, x2 * innerR, y2 * innerR, innerR * 0.13f, r, g, b, Math.round(110 * targetEspAlpha));
+                    drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, 1f, 0f, x1 * innerR, y1 * innerR, x2 * innerR, y2 * innerR, innerR * 0.065f, 255, 255, 255, mainAlpha);
+                }
+            }
+            // Inner dots
+            int dots = 16;
+            float dotR = markerSz * 0.40f;
+            for (int i = 0; i < dots; i++) {
+                double a = -rot * 0.5 + (Math.PI * 2.0 * i) / dots;
+                float dx = (float) Math.cos(a) * dotR;
+                float dy = (float) Math.sin(a) * dotR;
+                drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, 1f, 0f, dx - 0.012f, dy, dx + 0.012f, dy, 0.024f, 224, 242, 254, mainAlpha);
+            }
         } else if ("Аура".equals(mode)) {
-            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
             float auraR = rad * 1.06f;
             float baseY = (float) (ty + 0.06);
             float topY = (float) (ty + h * 0.72);
@@ -960,16 +1017,14 @@ public final class WorldVisualsRenderer {
                 float z1 = (float) (tz + Math.sin(a1) * auraR);
                 float x2 = (float) (tx + Math.cos(a2) * auraR);
                 float z2 = (float) (tz + Math.sin(a2) * auraR);
-                int aBot = Math.round(145 * targetEspAlpha);
-                quadVc.addVertex(mat, x1, baseY, z1).setColor(r, g, b, aBot);
-                quadVc.addVertex(mat, x2, baseY, z2).setColor(r, g, b, aBot);
-                quadVc.addVertex(mat, x2, topY, z2).setColor(r, g, b, 0);
-                quadVc.addVertex(mat, x1, topY, z1).setColor(r, g, b, 0);
+                int aBot = Math.round(155 * targetEspAlpha);
+                vc.addVertex(mat, x1, baseY, z1).setColor(r, g, b, aBot);
+                vc.addVertex(mat, x2, baseY, z2).setColor(r, g, b, aBot);
+                vc.addVertex(mat, x2, topY, z2).setColor(r, g, b, 0);
+                vc.addVertex(mat, x1, topY, z1).setColor(r, g, b, 0);
             }
-            drawTorus3D(mat, quadVc, (float) tx, baseY, (float) tz, auraR, 0.018f, 36, 6, 0f, 0f, 235, 248, 255, Math.round(220 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, baseY, (float) tz, auraR, 0.022f, 36, 6, 0f, 0f, 235, 248, 255, Math.round(230 * targetEspAlpha));
         } else if ("Кристаллы".equals(mode)) {
-            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
-            VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
             int count = 10;
             for (int i = 0; i < count; i++) {
                 double phase = (Math.PI * 2.0 * i) / count;
@@ -981,22 +1036,17 @@ public final class WorldVisualsRenderer {
                 int crCol = (i % 2 == 0) ? 255 : r;
                 int cgCol = (i % 2 == 0) ? 248 : g;
                 int cbCol = (i % 2 == 0) ? 210 : b;
-                drawOctahedron(mat, quadVc, px, py, pz, 0.068f * esp.size.getValue().floatValue(), 0.115f * esp.size.getValue().floatValue(), crCol, cgCol, cbCol, Math.round(235 * targetEspAlpha));
-                drawBillboard(mat, glowVc, cam, px, py, pz, 0.22f * esp.size.getValue().floatValue(), crCol, cgCol, cbCol, Math.round(125 * targetEspAlpha));
+                drawOctahedron(mat, vc, px, py, pz, 0.075f * esp.size.getValue().floatValue(), 0.125f * esp.size.getValue().floatValue(), crCol, cgCol, cbCol, Math.round(240 * targetEspAlpha));
             }
         } else if ("Нимб".equals(mode)) {
             float scanY = (float) (ty + h * (0.35 + 0.35 * (Math.sin(t * 1.8) * 0.5 + 0.5)));
-            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
-            drawTorus3D(mat, quadVc, (float) tx, scanY, (float) tz, rad * 1.08f, 0.036f, 40, 8, 0f, 0f, 240, 249, 255, Math.round(235 * targetEspAlpha));
-            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), (float) tx, scanY, (float) tz, rad * 1.35f, (float) t, r, g, b, Math.round(150 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, scanY, (float) tz, rad * 1.10f, 0.038f, 40, 8, 0f, 0f, 240, 249, 255, Math.round(240 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, scanY, (float) tz, rad * 1.15f, 0.068f, 36, 6, 0f, 0f, r, g, b, Math.round(90 * targetEspAlpha));
         } else if ("Круг у ног".equals(mode)) {
             float feetY = (float) (ty + 0.04);
-            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
-            drawTorus3D(mat, quadVc, (float) tx, feetY, (float) tz, rad * 1.12f, 0.032f, 40, 8, 0f, 0f, 245, 252, 255, Math.round(240 * targetEspAlpha));
-            drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), (float) tx, feetY, (float) tz, rad * 1.45f, (float) t * 1.2f, r, g, b, Math.round(170 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, feetY, (float) tz, rad * 1.12f, 0.034f, 40, 8, 0f, 0f, 245, 252, 255, Math.round(240 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, feetY, (float) tz, rad * 1.18f, 0.070f, 36, 6, 0f, 0f, r, g, b, Math.round(95 * targetEspAlpha));
         } else if ("Цепи".equals(mode)) {
-            VertexConsumer quadVc = consumers.getBuffer(RenderTypes.debugQuads());
-            VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
             int links = 14;
             for (int chain = 0; chain < 2; chain++) {
                 float tilt = chain == 0 ? 0.42f : -0.42f;
@@ -1011,42 +1061,67 @@ public final class WorldVisualsRenderer {
                     int cr = (i % 2 == 0) ? r : 225;
                     int cg = (i % 2 == 0) ? g : 245;
                     int cb = (i % 2 == 0) ? b : 255;
-                    drawTorus3D(mat, quadVc, lx, ly, lz, 0.085f, 0.018f, 10, 5, linkTilt, (float) ang, cr, cg, cb, Math.round(230 * targetEspAlpha));
-                    if (i % 2 == 0) {
-                        drawBillboard(mat, glowVc, cam, lx, ly, lz, 0.18f, r, g, b, Math.round(95 * targetEspAlpha));
-                    }
+                    drawTorus3D(mat, vc, lx, ly, lz, 0.088f, 0.020f, 10, 5, linkTilt, (float) ang, cr, cg, cb, Math.round(235 * targetEspAlpha));
                 }
             }
         } else {
-            // Призраки
+            // Призраки (pure 3D glowing orbs + fading trail spheres)
             int ghosts = 3;
-            int trailSteps = 22;
-            VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+            int trailSteps = 16;
             for (int gIdx = 0; gIdx < ghosts; gIdx++) {
                 double phase = (Math.PI * 2.0 * gIdx) / ghosts;
                 for (int step = trailSteps; step >= 0; step--) {
-                    double ts = t - step * 0.065;
+                    double ts = t - step * 0.07;
                     double ang = ts * 1.75 + phase;
                     double gy = ty + h * (0.18 + 0.66 * (Math.sin(ts * 1.9 + phase) * 0.5 + 0.5));
                     double gx = tx + Math.cos(ang) * rad;
                     double gz = tz + Math.sin(ang) * rad;
                     float frac = 1f - (float) step / (trailSteps + 1);
-                    float radOrb = (0.10f + 0.24f * frac) * esp.size.getValue().floatValue();
-                    int alpha = Math.round(220 * frac * frac * targetEspAlpha);
-                    drawBillboard(mat, glowVc, cam, (float) gx, (float) gy, (float) gz, radOrb,
+                    float radOrb = (0.032f + 0.068f * frac) * esp.size.getValue().floatValue();
+                    int alpha = Math.round(235 * frac * frac * targetEspAlpha);
+                    drawOctahedron(mat, vc, (float) gx, (float) gy, (float) gz, radOrb, radOrb * 1.1f,
                             step <= 1 ? 245 : r, step <= 1 ? 250 : g, step <= 1 ? 255 : b, alpha);
                 }
             }
-            VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
-            for (int gIdx = 0; gIdx < ghosts; gIdx++) {
-                double phase = (Math.PI * 2.0 * gIdx) / ghosts;
-                double ang = t * 1.75 + phase;
-                double gy = ty + h * (0.18 + 0.66 * (Math.sin(t * 1.9 + phase) * 0.5 + 0.5));
-                double gx = tx + Math.cos(ang) * rad;
-                double gz = tz + Math.sin(ang) * rad;
-                drawBillboard(mat, starVc, cam, (float) gx, (float) gy, (float) gz, 0.28f * esp.size.getValue().floatValue(), 255, 255, 255, Math.round(240 * targetEspAlpha));
-            }
         }
+    }
+
+    private static void drawCamLine(Matrix4f mat, VertexConsumer vc,
+                                    float bx, float by, float bz,
+                                    float rx, float ry, float rz,
+                                    float ux, float uy, float uz,
+                                    float cos, float sin,
+                                    float x1, float y1, float x2, float y2, float thickness,
+                                    int r, int g, int b, int a) {
+        if (a <= 2) return;
+        float rx1 = x1 * cos - y1 * sin, ry1 = x1 * sin + y1 * cos;
+        float rx2 = x2 * cos - y2 * sin, ry2 = x2 * sin + y2 * cos;
+        float dx = rx2 - rx1, dy = ry2 - ry1;
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-4f) return;
+        float px = (-dy / len) * thickness * 0.5f;
+        float py = (dx / len) * thickness * 0.5f;
+
+        float ax = bx + (rx1 - px) * rx + (ry1 - py) * ux;
+        float ay = by + (rx1 - px) * ry + (ry1 - py) * uy;
+        float az = bz + (rx1 - px) * rz + (ry1 - py) * uz;
+
+        float bx2 = bx + (rx1 + px) * rx + (ry1 + py) * ux;
+        float by2 = by + (rx1 + px) * ry + (ry1 + py) * uy;
+        float bz2 = bz + (rx1 + px) * rz + (ry1 + py) * uz;
+
+        float cx2 = bx + (rx2 + px) * rx + (ry2 + py) * ux;
+        float cy2 = by + (rx2 + px) * ry + (ry2 + py) * uy;
+        float cz2 = bz + (rx2 + px) * rz + (ry2 + py) * uz;
+
+        float dx2 = bx + (rx2 - px) * rx + (ry2 - py) * ux;
+        float dy2 = by + (rx2 - px) * ry + (ry2 - py) * uy;
+        float dz2 = bz + (rx2 - px) * rz + (ry2 - py) * uz;
+
+        vc.addVertex(mat, ax, ay, az).setColor(r, g, b, a);
+        vc.addVertex(mat, bx2, by2, bz2).setColor(r, g, b, a);
+        vc.addVertex(mat, cx2, cy2, cz2).setColor(r, g, b, a);
+        vc.addVertex(mat, dx2, dy2, dz2).setColor(r, g, b, a);
     }
 
     private static void renderChinaHat(Matrix4f mat, VertexConsumer vc, Minecraft mc) {

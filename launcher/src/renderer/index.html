@@ -10,29 +10,36 @@
     <div class="bg-aurora" aria-hidden="true"></div>
     <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
-    <!-- Floating window controls -->
-    <div class="win-controls">
-      <button id="minBtn" class="win-btn" title="Свернуть">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/></svg>
-      </button>
-      <button id="closeBtn" class="win-btn close" title="Закрыть">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
+    <!-- Slim Top Drag Bar -->
+    <header class="titlebar">
+      <div class="titlebar-brand">
+        <span class="titlebar-dot"></span>
+        <span>METEL VISUALS</span>
+        <span class="titlebar-ver">1.21.11 Fabric</span>
+      </div>
+      <div class="win-controls">
+        <button id="minBtn" class="win-btn" title="Свернуть" type="button">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="closeBtn" class="win-btn close" title="Закрыть" type="button">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
 
     <!-- Login View -->
     <main id="loginView" class="view">
       <div class="login-card">
         <div class="login-brand">
           <div class="snowflake-badge lg">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
               <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
             </svg>
           </div>
           <div>
             <h1>Metel <span>Visuals</span></h1>
-            <p>Minecraft 1.21.11 • Fabric Visual Client</p>
+            <p>Minecraft 1.21.11 • Winter Visual Client</p>
           </div>
         </div>
 
@@ -50,167 +57,127 @@
         <div id="loginError" class="notice error hidden"></div>
 
         <div class="login-actions">
-          <button id="loginBtn" class="btn-purple">Войти</button>
-          <button id="demoLoginBtn" class="btn-glass">Демо-режим</button>
+          <button id="loginBtn" class="btn-accent" type="button">Войти</button>
+          <button id="demoLoginBtn" class="btn-glass" type="button">Демо-режим</button>
         </div>
       </div>
     </main>
 
-    <!-- Main Dashboard View -->
-    <main id="dashboardView" class="view app-grid">
-      <!-- Left Sidebar -->
-      <aside class="panel left-sidebar">
-        <div class="brand-header">
+    <!-- Main Dashboard View (2-column Pulse/macOS layout) -->
+    <main id="dashboardView" class="view app-shell">
+      <aside class="sidebar">
+        <div class="brand-card">
           <div class="snowflake-badge">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
               <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
             </svg>
           </div>
-          <div class="brand-text">
+          <div>
             <div class="brand-title">Metel</div>
-            <div class="brand-sub">Visuals</div>
+            <div class="brand-sub">Winter Edition</div>
           </div>
         </div>
 
         <nav class="nav-list">
-          <button class="nav-item active" data-tab="home">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span>Главная</span>
+          <button class="nav-item active" data-tab="home" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Играть</span>
           </button>
-          <button class="nav-item" data-tab="skins">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-            <span>Скины</span>
-          </button>
-          <button class="nav-item" data-tab="mods">
+          <button class="nav-item" data-tab="mods" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
             <span>Моды</span>
           </button>
-          <button class="nav-item" data-tab="settings">
+          <button class="nav-item" data-tab="settings" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
             <span>Настройки</span>
           </button>
-          <button class="nav-item" data-tab="about">
+          <button class="nav-item" data-tab="about" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>О нас</span>
+            <span>О клиенте</span>
           </button>
         </nav>
 
-        <div class="sidebar-art">
-          <svg class="winter-pines" viewBox="0 0 220 150" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#0a162c" stop-opacity="0"/>
-                <stop offset="100%" stop-color="#0e3a5f" stop-opacity="0.45"/>
-              </linearGradient>
-            </defs>
-            <rect width="220" height="150" fill="url(#skyG)"/>
-            <path d="M0 128 Q55 104 115 118 T220 110 L220 150 L0 150 Z" fill="#071124"/>
-            <path d="M22 128 L38 76 L54 128 Z" fill="#0c2344"/>
-            <path d="M26 108 L38 66 L50 108 Z" fill="#154478"/>
-            <path d="M58 130 L78 58 L98 130 Z" fill="#0a1b36"/>
-            <path d="M63 102 L78 46 L93 102 Z" fill="#1d5894"/>
-            <path d="M150 132 L172 68 L194 132 Z" fill="#0d2547"/>
-            <path d="M156 106 L172 56 L188 106 Z" fill="#184b82"/>
-          </svg>
-          <div class="sidebar-quote">
-            <div>Играйте красиво.</div>
-            <div>С Metel Visuals ♡</div>
+        <div class="sidebar-footer">
+          <div class="user-card">
+            <div class="user-avatar" id="userAvatarLetter">M</div>
+            <div class="user-meta">
+              <div class="user-name" id="userName">milan4ck</div>
+              <div class="user-role"><span class="status-dot"></span>Онлайн</div>
+            </div>
           </div>
         </div>
       </aside>
 
-      <!-- Center Workspace -->
-      <section class="panel center-main">
-        <!-- Top Welcome Header -->
-        <header class="top-bar">
-          <div class="user-greet">
-            <canvas id="avatarHeadCanvas" class="avatar-head" width="44" height="44"></canvas>
-            <div>
-              <div class="greet-title">Привет, <span id="userName">milan4ck</span>!</div>
-              <div class="greet-sub">Готов к новым приключениям?</div>
-            </div>
-          </div>
-          <div class="top-badges">
-            <span class="premium-pill" id="userLicense">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
-              Премиум
-            </span>
-          </div>
-        </header>
-
-        <!-- Tab: Главная -->
+      <section class="workspace">
+        <!-- Tab: Играть -->
         <div id="tab-home" class="tab-page active">
-          <div class="hero-banner">
-            <div class="hero-scene" aria-hidden="true">
-              <div class="hero-glow"></div>
-              <svg class="hero-mountains" viewBox="0 0 600 220" preserveAspectRatio="none">
-                <path d="M0 190 L110 95 L195 160 L310 65 L430 155 L525 88 L600 140 L600 220 L0 220 Z" fill="rgba(54, 34, 112, 0.55)"/>
-                <path d="M0 205 Q150 165 320 185 T600 175 L600 220 L0 220 Z" fill="rgba(27, 18, 62, 0.85)"/>
-              </svg>
-              <canvas id="heroCharCanvas" class="hero-char" width="130" height="165"></canvas>
+          <div class="hero-card">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <div class="hero-top">
+              <span class="pill">Fabric 1.21.11</span>
+              <span class="pill soft" id="heroModPill">Target ESP • CS-GUI</span>
             </div>
-            <div class="hero-content">
-              <h2 id="heroTitle">Metel <span>Visuals</span></h2>
-              <p id="heroDesc">Погружайся в мир с комфортом</p>
-              <div class="hero-actions">
-                <button id="heroPlayBtn" class="btn-purple">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                  Играть
-                </button>
+            <h1>Metel <span>Visuals</span></h1>
+            <p class="hero-subtitle">Минималистичный зимний визуальный клиент с полной совместимостью с Sodium и плавным Pulse-интерфейсом.</p>
+            <div class="hero-stats">
+              <div class="stat-chip">
+                <span class="stat-label">Стили Target ESP</span>
+                <span class="stat-val">10 режимов</span>
               </div>
-              <div class="hero-dots">
-                <button class="dot active" data-slide="0"></button>
-                <button class="dot" data-slide="1"></button>
-                <button class="dot" data-slide="2"></button>
+              <div class="stat-chip">
+                <span class="stat-label">Меню в игре</span>
+                <span class="stat-val">Right Shift</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-label">ОЗУ</span>
+                <span class="stat-val" id="ramQuickBadge">4096 MB</span>
               </div>
             </div>
           </div>
 
-          <div class="section-head">
-            <div class="section-title">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
-              <span>Последние новости</span>
+          <div class="quick-controls">
+            <div class="control-card">
+              <label for="quickNickInput">Игровой никнейм</label>
+              <input id="quickNickInput" type="text" maxlength="16" placeholder="milan4ck" />
             </div>
-            <button id="allNewsBtn" class="text-action">Все новости →</button>
+            <div class="control-card">
+              <div class="row-between">
+                <label for="quickRamSlider">Выделение ОЗУ</label>
+                <span class="accent-val" id="quickRamLabel">4096 MB</span>
+              </div>
+              <input id="quickRamSlider" type="range" min="1024" max="16384" step="512" value="4096" />
+            </div>
           </div>
 
-          <div class="news-card">
-            <div class="news-thumb">
-              <svg viewBox="0 0 180 100" preserveAspectRatio="none">
-                <rect width="180" height="100" fill="#09172e"/>
-                <circle cx="90" cy="48" r="34" fill="rgba(56,189,248,0.28)"/>
-                <path d="M90 16 L108 54 L97 54 L112 78 L68 78 L83 54 L72 54 Z" fill="#38bdf8"/>
-                <path d="M0 84 Q90 68 180 84 L180 100 L0 100 Z" fill="#0f2d56"/>
-              </svg>
+          <div id="launchStatusWrap" class="launch-progress hidden">
+            <div class="row-between">
+              <span id="launchStatusText" class="launch-status-text">Подготовка к запуску...</span>
             </div>
-            <div class="news-body">
-              <div class="news-title">Добро пожаловать в Metel Visuals!</div>
-              <div class="news-text">Спасибо, что выбрали наш лаунчер. Наслаждайтесь игрой с обновлёнными Target ESP и Примерочной!</div>
-              <div class="news-date">16.12.2026</div>
-            </div>
+            <div class="progress-track"><div id="launchProgressFill" class="progress-fill"></div></div>
           </div>
-        </div>
 
-        <!-- Tab: Скины (expanded view) -->
-        <div id="tab-skins" class="tab-page">
-          <div class="page-head">
-            <h3>Гардероб и Скины</h3>
-            <p>Выберите скин для игры или загрузите свой PNG-файл</p>
+          <div class="launch-footer">
+            <button id="launchBtn" class="launch-main-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>Запустить Minecraft</span>
+            </button>
+            <button id="homeOpenFolderBtn" class="btn-glass icon-only" title="Открыть папку игры" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
           </div>
-          <div class="skins-large-grid" id="skinsLargeGrid"></div>
         </div>
 
         <!-- Tab: Моды -->
         <div id="tab-mods" class="tab-page">
           <div class="page-head row-between">
             <div>
-              <h3>Моды Modrinth (1.21.11 Fabric)</h3>
-              <p>Установлено модов: <strong id="modsCountLabel">0</strong> • Паков: <strong id="packsCountLabel">0</strong></p>
+              <h3>Моды Modrinth</h3>
+              <p>1.21.11 Fabric • Модов: <strong id="modsCountLabel">0</strong> • Паков: <strong id="packsCountLabel">0</strong></p>
             </div>
             <div class="search-row">
-              <input id="modSearchInput" type="text" placeholder="Поиск модов (Sodium, Iris...)" />
-              <button id="modSearchBtn" class="btn-purple sm">Найти</button>
+              <input id="modSearchInput" type="text" placeholder="Поиск (Sodium, Iris, Lithium...)" />
+              <button id="modSearchBtn" class="btn-accent sm" type="button">Найти</button>
             </div>
           </div>
           <div id="modsCatalogList" class="catalog-list"></div>
@@ -220,7 +187,7 @@
         <div id="tab-settings" class="tab-page">
           <div class="page-head">
             <h3>Настройки запуска</h3>
-            <p>Параметры Minecraft 1.21.11, памяти и папки игры</p>
+            <p>Параметры Minecraft 1.21.11, памяти и пути к Java 21</p>
           </div>
           <div class="settings-grid">
             <div class="setting-box">
@@ -238,14 +205,14 @@
               <label>Папка Minecraft</label>
               <div class="path-row">
                 <span id="mcDirLabel" class="path-txt">~/.minecraft</span>
-                <button id="browseDirBtn" class="btn-glass sm">Обзор</button>
+                <button id="browseDirBtn" class="btn-glass sm" type="button">Обзор</button>
               </div>
             </div>
             <div class="setting-box">
-              <label for="javaPathInput">Путь к Java 21 (опционально)</label>
+              <label for="javaPathInput">Путь к Java 21</label>
               <div class="path-row">
                 <input id="javaPathInput" type="text" placeholder="Автоопределение" />
-                <button id="browseJavaBtn" class="btn-glass sm">Выбрать</button>
+                <button id="browseJavaBtn" class="btn-glass sm" type="button">Выбрать</button>
               </div>
             </div>
             <div class="setting-box full">
@@ -254,73 +221,29 @@
             </div>
           </div>
           <div class="settings-actions">
-            <button id="saveSettingsBtn" class="btn-purple">Сохранить настройки</button>
-            <button id="openMcFolderBtn" class="btn-glass">Открыть папку</button>
-            <button id="checkUpdateBtn" class="btn-glass">Проверить обновления</button>
-            <button id="logoutBtn" class="btn-glass danger">Выйти</button>
+            <button id="saveSettingsBtn" class="btn-accent" type="button">Сохранить</button>
+            <button id="openMcFolderBtn" class="btn-glass" type="button">Открыть папку</button>
+            <button id="checkUpdateBtn" class="btn-glass" type="button">Обновления</button>
+            <button id="logoutBtn" class="btn-glass danger" type="button">Выйти</button>
           </div>
           <div id="settingsSavedNotice" class="notice ok hidden">Настройки сохранены</div>
         </div>
 
-        <!-- Tab: О нас -->
+        <!-- Tab: О клиенте -->
         <div id="tab-about" class="tab-page">
           <div class="page-head">
             <h3>О Metel Visuals</h3>
-            <p>Зимний визуальный клиент для Minecraft 1.21.11 Fabric</p>
+            <p>Информация о сборке и установленных компонентах</p>
           </div>
           <div class="about-card">
             <div class="about-row"><span>Версия лаунчера</span><strong id="updateStatusLabel">v1.0.0</strong></div>
             <div class="about-row"><span>Версия Minecraft</span><strong id="mcVersionBadge">1.21.11 Fabric</strong></div>
             <div class="about-row"><span>Статус мода</span><strong id="modStatusBadge">Готов</strong></div>
             <div class="about-row"><span>Java</span><strong id="javaStatusBadge">Java 21</strong></div>
-            <div class="about-row"><span>RAM</span><strong id="ramQuickBadge">4096 MB</strong></div>
+            <div class="about-row"><span>Управление меню</span><strong>Right Shift</strong></div>
           </div>
         </div>
-
-        <!-- Launch Progress Toast -->
-        <div id="launchStatusWrap" class="launch-toast hidden">
-          <div id="launchStatusText" class="launch-status-text">Подготовка...</div>
-          <div class="progress-track"><div id="launchProgressFill" class="progress-fill"></div></div>
-        </div>
-
-        <!-- Bottom Launch Bar -->
-        <footer class="launch-bar">
-          <button id="quickModsBtn" class="bar-icon-btn" title="Моды">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          </button>
-
-          <button id="launchBtn" class="launch-main-btn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Запустить Minecraft</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
-
-          <button id="launchSettingsToggle" class="bar-icon-btn" title="Быстрые настройки">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-        </footer>
       </section>
-
-      <!-- Right Sidebar: Skins -->
-      <aside class="panel right-skins">
-        <div class="skins-header">
-          <div class="skins-title">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
-            <span>Скины</span>
-          </div>
-          <button id="addSkinBtn" class="add-skin-btn">+ Добавить скин</button>
-          <input id="skinFileInput" type="file" accept="image/png" class="hidden" />
-        </div>
-
-        <div id="skinsGrid" class="skins-grid"></div>
-
-        <button id="selectSkinBtn" class="select-skin-btn">Выбрать скин</button>
-
-        <div class="server-status">
-          <span class="status-dot"></span>
-          <span>Серверы: Онлайн</span>
-        </div>
-      </aside>
     </main>
   </div>
 
