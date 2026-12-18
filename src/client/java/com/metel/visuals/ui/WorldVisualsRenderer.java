@@ -755,11 +755,9 @@ public final class WorldVisualsRenderer {
                 // Expanding glowing ground sinkhole/portal ring & frost decal
                 float portalR = (0.38f + Math.min(1f, postFrac * 2.2f) * 0.95f) * kb.scale;
                 int portalA = Math.max(0, Math.round(220 * (1f - Math.max(0f, (postFrac - 0.72f) / 0.28f))));
-                VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
-                VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
                 drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_RUNE)), tx, groundY + 0.02f, tz,
                         portalR * 1.35f, postFrac * 1.8f, r, g, b, Math.round(portalA * 0.85f));
-                drawGroundDecal(mat, glowVc, tx, groundY + 0.015f, tz, portalR * 1.8f, 0f, r, g, b, Math.round(portalA * 0.55f));
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), tx, groundY + 0.015f, tz, portalR * 1.8f, 0f, r, g, b, Math.round(portalA * 0.55f));
                 drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + 0.03f, tz,
                         portalR * 0.85f, 0.028f * kb.scale, 36, 6, 0f, 0f, 210, 240, 255, portalA);
 
@@ -775,10 +773,11 @@ public final class WorldVisualsRenderer {
                 // Soft additive vertical glow column (NO ugly opaque grey pipe!)
                 float beamFade = (1f - sinkEase * 0.65f) * (1f - Math.max(0f, (postFrac - 0.70f) / 0.30f));
                 int beamA = Math.max(0, Math.round(92 * beamFade));
+                VertexConsumer beamVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
                 for (int bi = 0; bi < 10; bi++) {
                     float by = groundY + 0.25f + bi * 0.52f * kb.scale;
                     float bs = (1.55f - bi * 0.08f) * kb.scale;
-                    drawBillboard(mat, glowVc, cam, tx, by, tz, bs, r, g, b, Math.max(0, beamA - bi * 6));
+                    drawBillboard(mat, beamVc, cam, tx, by, tz, bs, r, g, b, Math.max(0, beamA - bi * 6));
                 }
 
                 // Rising thin halo above bowed head while visible
@@ -801,6 +800,7 @@ public final class WorldVisualsRenderer {
                 }
 
                 // Soft rising soul/frost wisps from the ground ring
+                VertexConsumer wispVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
                 for (int wi = 0; wi < 12; wi++) {
                     double ang = wi * 0.55 + postFrac * 3.8;
                     float wr = (0.28f + (wi % 3) * 0.18f) * kb.scale;
@@ -808,14 +808,11 @@ public final class WorldVisualsRenderer {
                     float wz = tz + (float) Math.sin(ang) * wr;
                     float wy = groundY + ((postFrac * 2.2f + wi * 0.19f) % 1.0f) * 2.2f * kb.scale;
                     int wa = Math.max(0, Math.round(190 * (1f - postFrac)));
-                    drawBillboard(mat, starVc, cam, wx, wy, wz, 0.16f * kb.scale, 220, 244, 255, wa);
+                    drawBillboard(mat, wispVc, cam, wx, wy, wz, 0.16f * kb.scale, 220, 244, 255, wa);
                 }
             } else if ("Сгорание".equals(mode)) {
                 // Freeze in place -> char & glow incandescent -> disintegrate into drifting ash & embers
                 float groundY = ty - kb.bbHeight * 0.5f;
-                VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
-                VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
-
                 // Body silhouette freezes, heats up & chars, then dissolves away as ash takes over
                 float charProg = Math.min(1f, postFrac / 0.38f);
                 float dissolveProg = postFrac < 0.24f ? 0f : Math.min(1f, (postFrac - 0.24f) / 0.50f);
@@ -840,13 +837,13 @@ public final class WorldVisualsRenderer {
                             1f - dissolveProg * 0.12f, br, bg, bb, bodyA);
                     // Subtle burning rim glow around the frozen torso (additive, no opaque plastic dome!)
                     float glowHeat = (1f - dissolveProg) * (0.4f + 0.6f * (float) Math.sin(charProg * Math.PI));
-                    drawBillboard(mat, glowVc, cam, tx, groundY + kb.bbHeight * 0.55f, tz,
+                    drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam, tx, groundY + kb.bbHeight * 0.55f, tz,
                             2.1f * kb.scale, 255, 130, 30, Math.round(145 * glowHeat));
                 }
 
                 // Scorch mark & fading ember ring on the ground
                 int ringA = Math.max(0, Math.round(190 * (1f - postFrac)));
-                drawGroundDecal(mat, glowVc, tx, groundY + 0.02f, tz, (0.95f + postFrac * 0.85f) * kb.scale, 0f, 255, 110, 25, Math.round(ringA * 0.6f));
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), tx, groundY + 0.02f, tz, (0.95f + postFrac * 0.85f) * kb.scale, 0f, 255, 110, 25, Math.round(ringA * 0.6f));
                 drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + 0.025f, tz,
                         (0.45f + postFrac * 1.1f) * kb.scale, 0.024f * kb.scale, 32, 6, 0f, 0f, 255, 120, 25, ringA);
 
@@ -862,7 +859,7 @@ public final class WorldVisualsRenderer {
                         int er = 255;
                         int eg = Math.round(195 * (1f - life * 0.82f));
                         int eb = Math.round(70 * (1f - life * 0.90f));
-                        drawBillboard(mat, starVc, cam, (float) s.x, (float) s.y, (float) s.z,
+                        drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_STAR)), cam, (float) s.x, (float) s.y, (float) s.z,
                                 (0.11f - life * 0.045f) * kb.scale, er, eg, eb, ea);
                     } else {
                         int sa = Math.max(0, Math.round(205 * ashFade));
@@ -2634,12 +2631,22 @@ public final class WorldVisualsRenderer {
                                       double halfThick, int r, int g, int b, int a) {
         float x1 = (float) (bx + lx1 * cosY - lz1 * sinY), y1 = (float) (by + ly1), z1 = (float) (bz + lx1 * sinY + lz1 * cosY);
         float x2 = (float) (bx + lx2 * cosY - lz2 * sinY), y2 = (float) (by + ly2), z2 = (float) (bz + lx2 * sinY + lz2 * cosY);
+        // Use true feather-direction perpendicular basis so left & right wings are 100% symmetrical!
+        float fdx = x2 - x1, fdy = y2 - y1, fdz = z2 - z1;
+        float flen = (float) Math.max(0.001, Math.sqrt(fdx * fdx + fdy * fdy + fdz * fdz));
+        float ux = fdx / flen, uy = fdy / flen, uz = fdz / flen;
+        // Side vector = cross(dir, up(0,1,0)) = (-uz, 0, ux)
+        float sxRaw = -uz, szRaw = ux;
+        float sLen = (float) Math.max(0.001, Math.sqrt(sxRaw * sxRaw + szRaw * szRaw));
+        sxRaw /= sLen; szRaw /= sLen;
+        // Front/normal vector = cross(side, dir)
+        float nx = -uy * szRaw, ny = uz * sxRaw - ux * szRaw, nz = uy * sxRaw;
         float t = (float) halfThick;
-        float tTip = t * 0.35f;
-        float sx = (float) cosY * t, sz = (float) sinY * t;
-        float stx = (float) cosY * tTip, stz = (float) sinY * tTip;
-        float fx = (float) (-sinY * t * 0.7f), fz = (float) (cosY * t * 0.7f);
-        float ftx = (float) (-sinY * tTip * 0.7f), ftz = (float) (cosY * tTip * 0.7f);
+        float tTip = t * 0.38f;
+        float sx = sxRaw * t, sz = szRaw * t;
+        float stx = sxRaw * tTip, stz = szRaw * tTip;
+        float fx = nx * t * 0.65f, fz = nz * t * 0.65f;
+        float ftx = nx * tTip * 0.65f, ftz = nz * tTip * 0.65f;
 
         // Double-sided 4-face diamond-profile 3D crystalline feather blade (prevents one wing from backface culling!)
         drawShadedQuad(mat, vc, x1 + fx, y1, z1 + fz, x2 + ftx, y2, z2 + ftz, x2 + stx, y2 - tTip, z2 + stz, x1 + sx, y1 - t, z1 + sz, r, g, b, a);

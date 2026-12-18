@@ -56,13 +56,13 @@ public class AltManagerScreen extends Screen {
         float cardW = 290f;
         float cardH = 190f;
         float cx = (this.width - cardW) * 0.5f;
-        float cy = (this.height - cardH) * 0.5f + 16f;
+        float cy = (this.height - cardH) * 0.5f + 30f;
 
         // Soft floating logo above the glass card
-        int logoW = 136;
-        int logoH = 82;
+        int logoW = 122;
+        int logoH = 74;
         g.blit(RenderPipelines.GUI_TEXTURED, METEL_LOGO,
-                Math.round(this.width * 0.5f - logoW * 0.5f), Math.round(cy - logoH + 4f),
+                Math.round(this.width * 0.5f - logoW * 0.5f), Math.round(Math.max(4f, cy - logoH + 2f)),
                 0f, 0f, logoW, logoH, 640, 387, 640, 387);
 
         // Soft ambient shadow + glass card
@@ -119,7 +119,7 @@ public class AltManagerScreen extends Screen {
         double mx = event.x();
         double my = event.y();
         float cardH = 190f;
-        float cy = (this.height - cardH) * 0.5f + 16f;
+        float cy = (this.height - cardH) * 0.5f + 30f;
         float boxW = 234f;
         float boxH = 26f;
         float bx = (this.width - boxW) * 0.5f;
