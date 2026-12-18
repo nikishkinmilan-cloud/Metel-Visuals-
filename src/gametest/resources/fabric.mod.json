@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "metel-gametest",
+  "version": "1.0.0",
+  "name": "Metel Visuals Screenshot GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.metel.visuals.gametest.MetelClientGameTest"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "fabric-api": "*",
+    "metel": "*"
+  }
+}

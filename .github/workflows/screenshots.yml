@@ -1,0 +1,60 @@
+name: Metel Screenshots (Client GameTest)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Xvfb and Mesa software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
+
+      - name: Run Fabric Client GameTest with Xvfb
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" \
+            ./gradlew runClientGameTest --no-daemon \
+            -Dfabric.client.gametest.disableNetworkSynchronizer=true
+
+      - name: Collect screenshots and push to metel-shots
+        if: always()
+        run: |
+          rm -rf shots
+          mkdir -p shots
+          find run build -type f -name "*.png" -exec cp {} shots/ \; 2>/dev/null || true
+          LOG_FILE=$(find run build -type f -name "latest.log" | head -n 1 || true)
+          if [ -n "$LOG_FILE" ]; then
+            cp "$LOG_FILE" shots/latest.log
+          fi
+          ls -la shots/
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan metel-shots
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f shots/
+          git commit -m "Metel Visuals screenshots (${GITHUB_SHA::7})"
+          git push -f origin metel-shots
