@@ -983,7 +983,7 @@ public final class WorldVisualsRenderer {
         float uxBase = camUp.x(), uyBase = camUp.y(), uzBase = camUp.z();
 
         if ("Кокон".equals(mode)) {
-            float halfW = (float) (activeTarget.getBbWidth() * 0.56f) * esp.size.getValue().floatValue();
+            float halfW = rad * 0.82f;
             float cocoonH = h * 1.03f;
             int iceA = Math.round(78 * targetEspAlpha);
             // Smooth translucent ice shell wrapping target + subtle rim rings
