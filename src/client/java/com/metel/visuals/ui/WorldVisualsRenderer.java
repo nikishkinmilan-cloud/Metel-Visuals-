@@ -290,13 +290,17 @@ public final class WorldVisualsRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         Vec3 look = mc.player.getLookAngle();
-        Vec3 targetPos = mc.player.position().add(look.x * 11.0, 0.8, look.z * 11.0);
+        Vec3 flatLook = new Vec3(look.x, 0, look.z);
+        if (flatLook.lengthSqr() < 0.001) flatLook = new Vec3(0, 0, 1);
+        else flatLook = flatLook.normalize();
+        Vec3 targetPos = mc.player.position().add(flatLook.x * 4.6, 0.1, flatLook.z * 4.6);
         VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
-        float sc = ke != null ? ke.size.getValue().floatValue() : 1.15f;
-        int col = ke != null ? ke.color.getValue() : 0xFFF97316;
+        String mode = ke != null ? ke.style.getValue() : "Колени";
+        float sc = ke != null ? ke.size.getValue().floatValue() : 1.2f;
+        int col = ke != null ? ke.color.getValue() : 0xFF7DD3FC;
         boolean trails = ke == null || ke.trails.getValue();
         double durSec = ke != null ? ke.duration.getValue() : 1.6;
-        spawnKillBurstWithMode(mc.player.position().add(0, 1.2, 0), targetPos, "Шахед", col, sc, durSec, trails);
+        spawnKillBurstWithMode(mc.player.position().add(0, 1.2, 0), targetPos, mode, col, sc, durSec, trails);
     }
 
     private static void spawnKillBurst(Vec3 from, Vec3 targetPos, VisualModules.KillEffect ke) {

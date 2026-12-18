@@ -13,7 +13,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -27,7 +29,8 @@ import java.util.Locale;
  * expandable settings drawer on RMB / chevron click (with keybind & preview trigger).
  */
 public class ClickGuiScreen extends Screen {
-    private static final int BG_WIN = 0xEA0B1525;
+    private static final Identifier METEL_LOGO = Identifier.fromNamespaceAndPath("metel", "textures/gui/metel_logo.png");
+    private static final int BG_WIN = 0xE20A1322;
     private static final int BG_SIDEBAR = 0xF208101E;
     private static final int BG_CARD = 0xD9101E33;
     private static final int BG_CARD_HOVER = 0xEA152742;
@@ -141,11 +144,10 @@ public class ClickGuiScreen extends Screen {
         g.fill(Math.round(wx + sideW - 1), Math.round(wy + 12), Math.round(wx + sideW), Math.round(wy + wh - 12), 0x227DD3FC);
 
         MetelFontRenderer mf = MetelFontRenderer.get();
-        mf.drawString(g, "METEL", wx + 22f, wy + 20f, 22f, 0xFF7DD3FC);
-        mf.drawString(g, "VISUALS • 1.21.11", wx + 22f, wy + 44f, 10.5f, TEXT_MUTED);
+        g.blit(RenderPipelines.GUI_TEXTURED, METEL_LOGO, Math.round(wx + 22f), Math.round(wy + 8f), 0f, 0f, 118, 71, 640, 387, 640, 387);
 
         // Sidebar tabs
-        float navY = wy + 72f;
+        float navY = wy + 84f;
         for (Category cat : Category.MENU_TABS) {
             boolean active = (cat == activeCategory);
             boolean hover = mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f;
@@ -402,7 +404,7 @@ public class ClickGuiScreen extends Screen {
         }
 
         // Sidebar category clicks
-        float navY = wy + 72f;
+        float navY = wy + 84f;
         for (Category cat : Category.MENU_TABS) {
             if (mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f) {
                 activeCategory = cat;

@@ -20,6 +20,10 @@ public class MetelClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        // Ensure crisp 1280x720 resolution for screenshots
+        ctx.runOnClient(mc -> mc.getWindow().setWindowed(1280, 720));
+        ctx.waitTicks(4);
+
         // 1. Custom Main Menu
         ctx.runOnClient(mc -> mc.setScreen(new MetelTitleScreen()));
         ctx.waitFor(mc -> mc.screen instanceof MetelTitleScreen);

@@ -155,45 +155,25 @@ public final class HudOverlay {
             Render2D.renderSnowfall(g, sw, sh, snow.density.getValue().intValue(), 0.65f);
         }
 
-        // Watermark HUD (Sleek pill with glowing METEL badge)
+        // Watermark HUD (Minimal sleek pill matching reference: ❄ Metel Visuals • FPS • Nick)
         VisualModules.WatermarkHud wm = mm.getModule(VisualModules.WatermarkHud.class);
         if (wm != null && wm.isEnabled()) {
-            String brand = "METEL";
-            StringBuilder stats = new StringBuilder();
-            if (wm.showFps.getValue()) stats.append(mc.getFps()).append(" FPS");
-            if (wm.showPing.getValue() && mc.getConnection() != null && mc.player != null) {
-                var playerInfo = mc.getConnection().getPlayerInfo(mc.player.getUUID());
-                if (playerInfo != null) {
-                    if (!stats.isEmpty()) stats.append("  •  ");
-                    stats.append(playerInfo.getLatency()).append(" ms");
-                }
+            StringBuilder line = new StringBuilder("❄ Metel Visuals");
+            if (wm.showFps.getValue()) line.append(" • ").append(mc.getFps()).append(" FPS");
+            if (!streamerOn && mc.player != null) {
+                line.append(" • ").append(mc.getUser().getName());
             }
-            if (wm.showTime.getValue()) {
-                if (!stats.isEmpty()) stats.append("  •  ");
-                stats.append(LocalTime.now().format(TIME_FMT));
-            }
-            if (wm.showServer.getValue() && !streamerOn && mc.getCurrentServer() != null) {
-                if (!stats.isEmpty()) stats.append("  •  ");
-                stats.append(mc.getCurrentServer().ip);
-            }
-            String statStr = stats.toString();
-            float brandW = font.getWidth(brand, 9.5f) + 14f;
-            float statW = statStr.isEmpty() ? 0f : (font.getWidth(statStr, 9f) + 14f);
-            float boxW = brandW + statW + 6f;
-            float boxH = 20f;
-            HudLayout.WidgetPos wp = HudLayout.get("watermark");
-            float x = wp.nx * sw;
-            float y = wp.ny * sh;
+            String wmStr = line.toString();
+            float boxW = font.getWidth(wmStr, 8.8f) + 16f;
+            float boxH = 18f;
+            float x = 8f;
+            float y = 8f;
             HudLayout.updateBounds("watermark", x, y, boxW, boxH);
             if (wm.showBg.getValue()) {
-                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 10f, 0xDC0A0B12);
-                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 10f, 1f, 0x1EFFFFFF);
-                Render2D.fillRoundedRect(g, x + 2f, y + 2f, brandW, boxH - 4f, 8f, Render2D.withAlpha(accent, 215));
+                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 6f, 0xC8091426);
+                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 6f, 1f, Render2D.withAlpha(accent, 110));
             }
-            font.drawCenteredString(g, brand, x + 2f + brandW * 0.5f, y + 5.5f, 9.5f, 0xFFFFFFFF);
-            if (!statStr.isEmpty()) {
-                font.drawStringWithShadow(g, statStr, x + brandW + 9f, y + 5.5f, 9f, 0xFFE2E8F0);
-            }
+            font.drawString(g, wmStr, x + 8f, y + 4.8f, 8.8f, 0xFFE0F2FE);
         }
 
         // Motion Blur (camera angular velocity edge streaks)
@@ -505,7 +485,7 @@ public final class HudOverlay {
         if (arr != null && arr.isEnabled()) {
             float px = 8.8f;
             List<Module> active = mm.getModules().stream()
-                    .filter(Module::isEnabled)
+                    .filter(m -> m.getKeyBind() > 0)
                     .sorted(Comparator.comparingDouble((Module m) -> -font.getWidth(m.getName(), px)))
                     .limit(12)
                     .toList();
@@ -785,17 +765,16 @@ public final class HudOverlay {
         // Potion Effects HUD
         VisualModules.PotionEffectsHud potHud = mm.getModule(VisualModules.PotionEffectsHud.class);
         if (potHud != null && potHud.isEnabled() && !mc.player.getActiveEffects().isEmpty()) {
-            float px = sw - 132f;
-            float py = 12f;
+            float py = 32f;
             for (MobEffectInstance eff : mc.player.getActiveEffects()) {
                 int sec = Math.max(0, eff.getDuration() / 20);
                 String tStr = String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60);
                 String name = eff.getEffect().value().getDisplayName().getString() + " " + tStr;
-                float lw = Math.max(118f, font.getWidth(name, 8.5f) + 14f);
-                Render2D.fillRoundedRect(g, sw - 12f - lw, py, lw, 17f, 5f, 0xC80B1525);
-                Render2D.drawRoundedOutline(g, sw - 12f - lw, py, lw, 17f, 5f, 1f, Render2D.withAlpha(accent, 95));
-                font.drawString(g, name, sw - 12f - lw + 7f, py + 4.5f, 8.5f, 0xFFE0F2FE);
-                py += 20f;
+                float lw = Math.max(106f, font.getWidth(name, 8.2f) + 14f);
+                Render2D.fillRoundedRect(g, 8f, py, lw, 16f, 5f, 0xC8091426);
+                Render2D.drawRoundedOutline(g, 8f, py, lw, 16f, 5f, 1f, Render2D.withAlpha(accent, 95));
+                font.drawString(g, name, 15f, py + 4f, 8.2f, 0xFFE0F2FE);
+                py += 19f;
             }
         }
 
