@@ -135,7 +135,8 @@ public class ClickGuiScreen extends Screen {
         float wh = win[3];
         float sideW = 186f;
 
-        // Window body
+        // Window ambient shadow & body
+        Render2D.drawSoftShadow(g, wx, wy, ww, wh, 16f, 6, 175);
         Render2D.fillRoundedRect(g, wx, wy, ww, wh, 14f, BG_WIN);
         Render2D.drawRoundedOutline(g, wx, wy, ww, wh, 14f, 1.3f, 0x4D7DD3FC);
 
@@ -152,7 +153,9 @@ public class ClickGuiScreen extends Screen {
             boolean active = (cat == activeCategory);
             boolean hover = mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f;
             if (active) {
-                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x441E4A73);
+                Render2D.drawGlow(g, wx + 14f, navY + 17f, 24f, 0x3838BDF8);
+                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x551E4A73);
+                Render2D.drawRoundedOutline(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 1f, 0x4438BDF8);
                 Render2D.fillRoundedRect(g, wx + 10f, navY + 8f, 3.5f, 18f, 2f, ACCENT);
             } else if (hover) {
                 Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x2238BDF8);
@@ -171,7 +174,7 @@ public class ClickGuiScreen extends Screen {
         mf.drawCenteredString(g, nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase(), wx + 33f, ubY + 16f, 13f, 0xFFE0F2FE);
         mf.drawString(g, nick, wx + 54f, ubY + 10f, 12f, 0xFFFFFFFF);
         Render2D.fillRoundedRect(g, wx + 54f, ubY + 26f, 52f, 12f, 5f, 0xFF0EA5E9);
-        mf.drawCenteredString(g, "PREMIUM", wx + 80f, ubY + 28.5f, 8f, 0xFFFFFFFF);
+        mf.drawCenteredString(g, "PREMIUM", wx + 80f, ubY + 28f, 9f, 0xFFFFFFFF);
 
         // Right Main Area Header
         float rx = wx + sideW + 20f;
@@ -179,7 +182,7 @@ public class ClickGuiScreen extends Screen {
         mf.drawString(g, activeCategory.getDisplayName(), rx, wy + 18f, 19f, TEXT_MAIN);
         mf.drawString(g, activeCategory == Category.PROFILES
                 ? "Сохранение и загрузка конфигов"
-                : "ЛКМ — вкл/выкл • ПКМ — настройки", rx, wy + 40f, 11f, TEXT_MUTED);
+                : "ЛКМ — вкл/выкл • ПКМ — настройки", rx, wy + 41f, 12f, 0xFFB8CBE0);
 
         // Search Bar
         float sbW = 190f;
@@ -188,7 +191,7 @@ public class ClickGuiScreen extends Screen {
         Render2D.fillRoundedRect(g, sbX, sbY, sbW, 28f, 8f, 0xBB0A1322);
         Render2D.drawRoundedOutline(g, sbX, sbY, sbW, 28f, 8f, 1f, searchFocused ? ACCENT : BORDER);
         String searchDisp = searchQuery.isEmpty() && !searchFocused ? "Поиск..." : searchQuery + (searchFocused ? "|" : "");
-        mf.drawString(g, searchDisp, sbX + 10f, sbY + 8.5f, 12f, searchQuery.isEmpty() ? TEXT_MUTED : TEXT_MAIN);
+        mf.drawString(g, searchDisp, sbX + 11f, sbY + 8f, 12.5f, searchQuery.isEmpty() ? 0xFFB8CBE0 : TEXT_MAIN);
 
         // Close button top-right
         float cx = wx + ww - 36f;
@@ -268,7 +271,7 @@ public class ClickGuiScreen extends Screen {
 
         // Chevron button for settings
         float chevX = x + w - 70f;
-        mf.drawCenteredString(g, exp ? "^" : "v", chevX, y + 15f, 11f, exp ? ACCENT : TEXT_MUTED);
+        mf.drawCenteredString(g, exp ? "▲" : "▼", chevX, y + 14.5f, 10.5f, exp ? ACCENT : 0xFFA4B8CF);
 
         // Toggle pill
         float swW = 38f;
@@ -276,6 +279,9 @@ public class ClickGuiScreen extends Screen {
         float swX = x + w - swW - 14f;
         float swY = y + (h - swH) * 0.5f;
         int pillBg = Render2D.lerpColor(0xFF1F2E46, ACCENT_DARK, m.getToggleAnim());
+        if (m.getToggleAnim() > 0.05f) {
+            Render2D.drawGlow(g, swX + swW * 0.5f, swY + swH * 0.5f, 22f, Render2D.withAlpha(0x38BDF8, Math.round(70 * m.getToggleAnim())));
+        }
         Render2D.fillRoundedRect(g, swX, swY, swW, swH, 10f, pillBg);
         float knobX = swX + 3f + m.getToggleAnim() * (swW - 20f);
         Render2D.fillRoundedRect(g, knobX, swY + 3f, 14f, 14f, 7f, 0xFFFFFFFF);
