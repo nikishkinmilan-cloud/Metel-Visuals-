@@ -251,7 +251,7 @@ public final class WorldVisualsRenderer {
                     s.prevY = s.y;
                     s.prevZ = s.z;
                     if (isBurnMode) {
-                        if (postP > 0.22f) {
+                        if (postP > 0.08f) {
                             double swirl = Math.sin(now * 0.0045 + si * 0.63) * 0.007;
                             s.vx += swirl;
                             s.vz += Math.cos(now * 0.0045 + si * 0.47) * 0.007;
@@ -356,7 +356,7 @@ public final class WorldVisualsRenderer {
         boolean isKneel = "Колени".equals(mode);
         boolean isFreeze = "Заморозка".equals(mode);
         long delay = isShahed ? 2400L : 0L;
-        double effectiveDur = (isKneel || isBurn) ? Math.max(durSec, 2.2) : durSec;
+        double effectiveDur = isKneel ? Math.max(durSec, 3.6) : (isBurn ? Math.max(durSec, 3.2) : durSec);
         long dur = (long) (effectiveDur * 1000.0) + delay;
         List<KillShard> shards;
         if (isBurn) {
@@ -822,18 +822,18 @@ public final class WorldVisualsRenderer {
                 int bodyA = Math.max(0, Math.round(240 * (1f - dissolveProg)));
                 if (bodyA > 8) {
                     int br, bg, bb;
-                    if (charProg < 0.45f) {
-                        // Incandescent orange-white ignition sweep
-                        float tHot = charProg / 0.45f;
-                        br = 255;
-                        bg = Math.round(215 - tHot * 95);
-                        bb = Math.round(125 - tHot * 90);
+                    if (charProg < 0.35f) {
+                        // Dark charcoal with hot glowing edge transition
+                        float tHot = charProg / 0.35f;
+                        br = Math.round(95 + tHot * 160);
+                        bg = Math.round(42 + tHot * 68);
+                        bb = Math.round(24 - tHot * 8);
                     } else {
-                        // Cooling into charred black charcoal
-                        float tChar = (charProg - 0.45f) / 0.55f;
-                        br = Math.round(255 - tChar * 225);
-                        bg = Math.round(120 - tChar * 98);
-                        bb = Math.round(35 - tChar * 18);
+                        // Cooling into deep black charred soot
+                        float tChar = (charProg - 0.35f) / 0.65f;
+                        br = Math.round(255 - tChar * 228);
+                        bg = Math.round(110 - tChar * 88);
+                        bb = Math.round(16 - tChar * 2);
                     }
                     drawStandingCharredBody3D(mat, consumers.getBuffer(RenderTypes.debugQuads()),
                             tx, groundY, tz, kb.bodyYaw, kb.bbHeight, kb.bbWidth,
@@ -851,7 +851,7 @@ public final class WorldVisualsRenderer {
                         (0.45f + postFrac * 1.1f) * kb.scale, 0.024f * kb.scale, 32, 6, 0f, 0f, 255, 120, 25, ringA);
 
                 // Drifting ash flakes (grey/charcoal) + glowing cooling embers (orange/gold -> red -> soot)
-                float ashFade = Math.min(1f, postFrac / 0.28f) * (1f - Math.max(0f, (postFrac - 0.68f) / 0.32f));
+                float ashFade = Math.min(1f, postFrac / 0.14f) * (1f - Math.max(0f, (postFrac - 0.72f) / 0.28f));
                 int ashCount = kb.shards.size();
                 for (int si = 0; si < ashCount; si++) {
                     KillShard s = kb.shards.get(si);
@@ -2641,11 +2641,18 @@ public final class WorldVisualsRenderer {
         float fx = (float) (-sinY * t * 0.7f), fz = (float) (cosY * t * 0.7f);
         float ftx = (float) (-sinY * tTip * 0.7f), ftz = (float) (cosY * tTip * 0.7f);
 
-        // 4-sided diamond-profile 3D feather blade
+        // Double-sided 4-face diamond-profile 3D crystalline feather blade (prevents one wing from backface culling!)
         drawShadedQuad(mat, vc, x1 + fx, y1, z1 + fz, x2 + ftx, y2, z2 + ftz, x2 + stx, y2 - tTip, z2 + stz, x1 + sx, y1 - t, z1 + sz, r, g, b, a);
-        drawShadedQuad(mat, vc, x1 + fx, y1, z1 + fz, x1 - sx, y1 + t, z1 - sz, x2 - stx, y2 + tTip, z2 - stz, x2 + ftx, y2, z2 + ftz, 245, 250, 255, a);
+        drawShadedQuad(mat, vc, x1 + sx, y1 - t, z1 + sz, x2 + stx, y2 - tTip, z2 + stz, x2 + ftx, y2, z2 + ftz, x1 + fx, y1, z1 + fz, r, g, b, a);
+
+        drawShadedQuad(mat, vc, x1 + fx, y1, z1 + fz, x1 - sx, y1 + t, z1 - sz, x2 - stx, y2 + tTip, z2 - stz, x2 + ftx, y2, z2 + ftz, 240, 249, 255, a);
+        drawShadedQuad(mat, vc, x2 + ftx, y2, z2 + ftz, x2 - stx, y2 + tTip, z2 - stz, x1 - sx, y1 + t, z1 - sz, x1 + fx, y1, z1 + fz, 240, 249, 255, a);
+
         drawShadedQuad(mat, vc, x1 - fx, y1, z1 - fz, x2 - ftx, y2, z2 - ftz, x2 - stx, y2 + tTip, z2 - stz, x1 - sx, y1 + t, z1 - sz, r, g, b, a);
+        drawShadedQuad(mat, vc, x1 - sx, y1 + t, z1 - sz, x2 - stx, y2 + tTip, z2 - stz, x2 - ftx, y2, z2 - ftz, x1 - fx, y1, z1 - fz, r, g, b, a);
+
         drawShadedQuad(mat, vc, x1 - fx, y1, z1 - fz, x1 + sx, y1 - t, z1 + sz, x2 + stx, y2 - tTip, z2 + stz, x2 - ftx, y2, z2 - ftz, r / 2, g / 2, b / 2, a);
+        drawShadedQuad(mat, vc, x2 - ftx, y2, z2 - ftz, x2 + stx, y2 - tTip, z2 + stz, x1 + sx, y1 - t, z1 + sz, x1 - fx, y1, z1 - fz, r / 2, g / 2, b / 2, a);
     }
 
     private static void drawChevronMarker3D(Matrix4f mat, VertexConsumer vc, Camera cam,

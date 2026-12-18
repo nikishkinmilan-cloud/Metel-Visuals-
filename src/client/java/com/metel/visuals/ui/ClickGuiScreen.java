@@ -264,7 +264,7 @@ public class ClickGuiScreen extends Screen {
         Render2D.drawRoundedOutline(g, x, y, w, h, 10f, 1f, exp ? ACCENT : (m.isEnabled() ? 0x4438BDF8 : 0x227DD3FC));
 
         if (m.isEnabled()) {
-            Render2D.fillRoundedRect(g, x + 2f, y + 11f, 3.5f, h - 22f, 2f, ACCENT);
+            Render2D.fillRoundedRect(g, x + 5f, y + 11f, 2.5f, h - 22f, 1.5f, ACCENT);
         }
 
         mf.drawString(g, m.getIcon() + "  " + m.getName(), x + 14f, y + 14f, 13f, m.isEnabled() ? 0xFFFFFFFF : 0xFFCBD5E1);

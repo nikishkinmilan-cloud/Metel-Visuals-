@@ -63,7 +63,7 @@ public class MetelClientGameTest implements FabricClientGameTest {
                 }
                 WorldVisualsRenderer.triggerShahedDemo();
             });
-            ctx.waitTicks(12);
+            ctx.waitTicks(4);
             ctx.takeScreenshot("05_kill_effect_koleni");
 
             // 6. KillEffects: Сгорание (frozen charring body disintegrating into ash)
@@ -76,7 +76,7 @@ public class MetelClientGameTest implements FabricClientGameTest {
                 }
                 WorldVisualsRenderer.triggerShahedDemo();
             });
-            ctx.waitTicks(11);
+            ctx.waitTicks(5);
             ctx.takeScreenshot("06_kill_effect_sgoranie");
 
             // 7. KillEffects: Шахед
