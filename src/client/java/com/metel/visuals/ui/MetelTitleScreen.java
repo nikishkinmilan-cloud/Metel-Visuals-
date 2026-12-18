@@ -34,6 +34,10 @@ public class MetelTitleScreen extends Screen {
         super(Component.literal("Metel Visuals"));
     }
 
+    public static void allowNextVanillaTitle() {
+        bypassOnce = true;
+    }
+
     public static boolean consumeBypass() {
         if (bypassOnce) {
             bypassOnce = false;

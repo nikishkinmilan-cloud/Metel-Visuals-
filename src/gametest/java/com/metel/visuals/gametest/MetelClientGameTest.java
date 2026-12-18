@@ -106,7 +106,10 @@ public class MetelClientGameTest implements FabricClientGameTest {
         }
 
         // Return to title screen so Fabric Client GameTest exits cleanly
-        ctx.runOnClient(mc -> mc.setScreen(new TitleScreen()));
+        ctx.runOnClient(mc -> {
+            MetelTitleScreen.allowNextVanillaTitle();
+            mc.setScreen(new TitleScreen());
+        });
         ctx.waitFor(mc -> mc.screen instanceof TitleScreen);
     }
 }
