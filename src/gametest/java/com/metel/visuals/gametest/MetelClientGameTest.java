@@ -33,8 +33,8 @@ public class MetelClientGameTest implements FabricClientGameTest {
 
         // 3. Enter singleplayer flat world for in-game visuals & ClickGUI
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
-            sp.getConnection().waitForChunksRender();
-            ctx.waitTicks(10);
+            ctx.waitFor(mc -> mc.level != null && mc.player != null);
+            ctx.waitTicks(30);
 
             // 3. ClickGUI (Visuals tab)
             ctx.runOnClient(mc -> mc.setScreen(new ClickGuiScreen()));
