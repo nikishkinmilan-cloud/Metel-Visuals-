@@ -17,6 +17,7 @@ public abstract class Module {
     private boolean favorite;
     private float toggleAnim;
     private float hoverAnim;
+    private int keyBind = -1;
 
     protected Module(String id, String name, String description, String icon, Category category, boolean defaultEnabled) {
         this.id = id;
@@ -110,5 +111,13 @@ public abstract class Module {
 
     public void toggleFavorite() {
         this.favorite = !this.favorite;
+    }
+
+    public int getKeyBind() {
+        return keyBind;
+    }
+
+    public void setKeyBind(int keyBind) {
+        this.keyBind = keyBind;
     }
 }

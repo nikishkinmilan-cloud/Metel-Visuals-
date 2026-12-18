@@ -102,6 +102,7 @@ public final class ModuleConfig {
                 JsonObject mObj = new JsonObject();
                 mObj.addProperty("enabled", m.isEnabled());
                 mObj.addProperty("favorite", m.isFavorite());
+                mObj.addProperty("keyBind", m.getKeyBind());
 
                 JsonObject settingsObj = new JsonObject();
                 for (Setting<?> s : m.getSettings()) {
@@ -148,6 +149,9 @@ public final class ModuleConfig {
                 }
                 if (mObj.has("favorite")) {
                     m.setFavorite(mObj.get("favorite").getAsBoolean());
+                }
+                if (mObj.has("keyBind")) {
+                    m.setKeyBind(mObj.get("keyBind").getAsInt());
                 }
                 if (mObj.has("settings")) {
                     JsonObject settingsObj = mObj.getAsJsonObject("settings");

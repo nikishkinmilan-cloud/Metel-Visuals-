@@ -4,35 +4,29 @@ import com.metel.visuals.font.MetelFontRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /**
- * Premium Arctic Winter TitleScreen for Metel Visuals.
- * Features animated aurora sky, layered winter mountains, multi-depth snowfall,
- * frosted glass card, and smooth hover animations.
+ * Custom Arctic Main Menu matching the Metel Visuals design:
+ * Aurora sky, snowy mountains & trees, snowfall, top-left user card,
+ * crystalline METEL VISUALS header, and frosted glass button panel.
  */
 public class MetelTitleScreen extends Screen {
     private static boolean bypassOnce = false;
 
     private static final String[] LABELS = {
-            "Одиночная игра",
-            "Сетевая игра",
+            "Одиночная",
+            "Сетевая",
+            "Alt Manager",
             "Настройки",
-            "Меню визуалов",
-            "Выйти из игры"
+            "Выход"
     };
 
-    private static final String[] ICONS = {"▶", "◈", "⚙", "✦", "✕"};
-
     private final float[] btnHover = new float[LABELS.length];
-    private float vanillaBtnHover = 0f;
     private float openAnim = 0f;
     private long lastFrameNs = 0L;
 
@@ -64,26 +58,18 @@ public class MetelTitleScreen extends Screen {
         return (float) Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
     }
 
-    private float getPhysW() {
-        return Minecraft.getInstance().getWindow().getWidth();
-    }
-
-    private float getPhysH() {
-        return Minecraft.getInstance().getWindow().getHeight();
-    }
-
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float scale = getGuiScale();
-        float pw = getPhysW();
-        float ph = getPhysH();
+        float pw = Minecraft.getInstance().getWindow().getWidth();
+        float ph = Minecraft.getInstance().getWindow().getHeight();
         float pmx = mouseX * scale;
         float pmy = mouseY * scale;
 
         long nowNs = System.nanoTime();
         float dt = lastFrameNs == 0L ? 0.016f : Math.min(0.05f, (nowNs - lastFrameNs) / 1_000_000_000f);
         lastFrameNs = nowNs;
-        float step = Math.min(1f, 1f - (float) Math.exp(-dt * 14f));
+        float step = Math.min(1f, 1f - (float) Math.exp(-dt * 12f));
         openAnim = Render2D.lerp(openAnim, 1f, step);
 
         double time = System.currentTimeMillis() * 0.001;
@@ -94,199 +80,155 @@ public class MetelTitleScreen extends Screen {
         int iw = Math.round(pw);
         int ih = Math.round(ph);
 
-        // 1. Deep Arctic Night Sky Gradient
-        g.fillGradient(0, 0, iw, ih, 0xFF030712, 0xFF0B1933);
+        // 1. Deep night winter sky
+        g.fillGradient(0, 0, iw, ih, 0xFF06101F, 0xFF10243E);
 
-        // 2. Animated Northern Lights (Aurora Borealis) ribbons in upper sky
-        int auroraBands = 10;
-        float bandW = pw / auroraBands;
-        for (int i = 0; i < auroraBands; i++) {
-            float wave = (float) Math.sin(time * 0.65 + i * 0.34);
-            int topY = Math.round(ph * 0.06f + wave * 24f);
-            int botY = Math.round(ph * 0.42f + wave * 34f);
-            int aCol = (i % 2 == 0) ? 0x1E38BDF8 : 0x1A6366F1;
+        // 2. Aurora ribbons
+        int bands = 12;
+        float bandW = pw / bands;
+        for (int i = 0; i < bands; i++) {
+            float wave = (float) Math.sin(time * 0.55 + i * 0.42);
+            int topY = Math.round(ph * 0.02f + wave * 20f);
+            int botY = Math.round(ph * 0.40f + wave * 30f);
+            int aCol = (i % 3 == 0) ? 0x2238BDF8 : (i % 3 == 1 ? 0x1E2DD4BF : 0x1A34D399);
             int bx1 = Math.round(i * bandW);
             int bx2 = Math.round((i + 1) * bandW + 1);
             g.fillGradient(bx1, topY, bx2, botY, 0x00000000, aCol);
             g.fillGradient(bx1, botY, bx2, Math.round(botY + ph * 0.16f), aCol, 0x00000000);
         }
 
-        // 3. Layered Snowy Mountain Silhouettes at bottom
-        drawMountainLayer(g, pw, ph, ph * 0.78f, 55f, 0.0032f, 0xFF0A1428);
-        drawMountainLayer(g, pw, ph, ph * 0.85f, 38f, 0.0048f, 0xFF0E1D38);
-        g.fillGradient(0, Math.round(ph * 0.88f), iw, ih, 0x0012284A, 0x66244C7A);
+        // 3. Snowy hills & taiga pines silhouettes
+        drawHillLayer(g, pw, ph, ph * 0.68f, 44f, 0.0028f, 0xFF0B1A2E);
+        drawHillLayer(g, pw, ph, ph * 0.78f, 28f, 0.0041f, 0xFF11263F);
+        // Frozen river shimmer
+        g.fillGradient(Math.round(pw * 0.25f), Math.round(ph * 0.80f), Math.round(pw * 0.72f), ih, 0x442563A8, 0x6638BDF8);
+        // Pines on left and right
+        drawPine(g, pw * 0.08f, ph * 0.86f, ph * 0.30f, 0xFF091727);
+        drawPine(g, pw * 0.16f, ph * 0.88f, ph * 0.22f, 0xFF0D2036);
+        drawPine(g, pw * 0.83f, ph * 0.87f, ph * 0.28f, 0xFF091727);
+        drawPine(g, pw * 0.91f, ph * 0.84f, ph * 0.34f, 0xFF071321);
 
-        // 4. Multi-depth Winter Snowfall
-        Render2D.renderSnowfall(g, iw, ih, 45, 0.90f * openAnim);
+        // 4. Gentle snowfall
+        Render2D.renderSnowfall(g, iw, ih, 48, 0.85f * openAnim);
 
-        // 5. Center Frosted Ice Glass Card
-        float cardW = Math.min(420f, pw - 48f);
-        float cardH = 416f;
-        float cx = (pw - cardW) * 0.5f;
-        float cy = (ph - cardH) * 0.5f + (1f - openAnim) * 14f;
+        MetelFontRenderer mf = MetelFontRenderer.get();
 
-        // Ambient icy glow behind card
-        Render2D.drawCircle(g, cx + cardW * 0.5f, cy + cardH * 0.42f, cardW * 0.58f,
-                Render2D.withAlpha(0x38BDF8, Math.round(22 * openAnim)));
-        Render2D.drawSoftShadow(g, cx, cy, cardW, cardH, 20f, 10, Math.round(135 * openAnim));
-        Render2D.fillRoundedGradientVertical(g, cx, cy, cardW, cardH, 20f,
-                Render2D.withAlpha(0x0B1426, Math.round(228 * openAnim)),
-                Render2D.withAlpha(0x070E1C, Math.round(238 * openAnim)));
-        Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 20f, 1.4f,
-                Render2D.withAlpha(0x7DD3FC, Math.round(72 * openAnim)));
+        // 5. Top-left User Card (matching screenshot)
+        float ucX = 24f;
+        float ucY = 22f;
+        float ucW = 220f;
+        float ucH = 60f;
+        Render2D.drawRoundedRect(g, ucX, ucY, ucW, ucH, 12f, 0x88132238);
+        Render2D.drawRoundedOutline(g, ucX, ucY, ucW, ucH, 12f, 1.2f, 0x447DD3FC);
+        // Avatar tile
+        Render2D.drawRoundedRect(g, ucX + 10f, ucY + 10f, 40f, 40f, 8f, 0xFF1E3A5F);
+        Render2D.drawRoundedOutline(g, ucX + 10f, ucY + 10f, 40f, 40f, 8f, 1f, 0x667DD3FC);
+        String nick = Minecraft.getInstance().getUser().getName();
+        String initial = nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase();
+        mf.drawCenteredString(g, initial, ucX + 30f, ucY + 21f, 18f, 0xFFE0F2FE);
+        // Online indicator dot
+        Render2D.drawRoundedRect(g, ucX + 41f, ucY + 41f, 10f, 10f, 5f, 0xFF22C55E);
+        mf.drawString(g, nick, ucX + 60f, ucY + 14f, 15f, 0xFFFFFFFF);
+        mf.drawString(g, "Client User", ucX + 60f, ucY + 34f, 11.5f, 0xFF94A3B8);
+        mf.drawString(g, "● Online", ucX + ucW - 62f, ucY + 12f, 10.5f, 0xFF4ADE80);
 
-        MetelFontRenderer font = MetelFontRenderer.get();
+        // 6. Crystalline title header centered above glass panel
+        float cardW = Math.min(400f, pw * 0.42f);
+        float btnH = 44f;
+        float btnGap = 10f;
+        float pad = 22f;
+        float cardH = pad * 2f + LABELS.length * btnH + (LABELS.length - 1) * btnGap;
+        float cardX = (pw - cardW) * 0.5f;
+        float cardY = ph * 0.52f - cardH * 0.44f + (1f - openAnim) * 18f;
 
-        // Brand emblem + title
-        float logoSize = 44f;
-        float logoX = cx + (cardW - logoSize) * 0.5f;
-        float logoY = cy + 26f;
-        Render2D.fillRoundedGradientVertical(g, logoX, logoY, logoSize, logoSize, 13f, 0xFF0EA5E9, 0xFF1D4ED8);
-        Render2D.drawRoundedOutline(g, logoX, logoY, logoSize, logoSize, 13f, 1.2f, 0xAABAE6FD);
-        drawSnowflakeMark(g, logoX + logoSize * 0.5f, logoY + logoSize * 0.5f, 10f, 0xFFFFFFFF);
+        float titleY = cardY - 82f;
+        mf.drawCenteredString(g, "◆", pw * 0.5f, titleY - 18f, 20f, 0xFF7DD3FC);
+        mf.drawCenteredString(g, "METEL VISUALS", pw * 0.5f + 2f, titleY + 6f, 40f, 0x550EA5E9);
+        mf.drawCenteredString(g, "METEL VISUALS", pw * 0.5f, titleY + 4f, 40f, 0xFFE0F2FE);
+        mf.drawCenteredString(g, "◆", pw * 0.5f, titleY + 42f, 16f, 0xFF7DD3FC);
 
-        font.drawCenteredString(g, "METEL VISUALS", cx + cardW * 0.5f, logoY + 54f, 22f,
-                Render2D.withAlpha(0xF8FAFC, Math.round(255 * openAnim)));
-        font.drawCenteredString(g, "1.21.11  •  Winter Blizzard Edition", cx + cardW * 0.5f, logoY + 79f, 11.5f,
-                Render2D.withAlpha(0x7DD3FC, Math.round(220 * openAnim)));
-
-        // Action buttons
-        float btnX = cx + 26f;
-        float btnW = cardW - 52f;
-        float btnH = 42f;
-        float gap = 10f;
-        float startY = cy + 144f;
+        // 7. Frosted glass button panel
+        Render2D.drawRoundedRect(g, cardX, cardY, cardW, cardH, 18f, 0x6E18283E);
+        Render2D.drawRoundedOutline(g, cardX, cardY, cardW, cardH, 18f, 1.4f, 0x55A5E4FF);
 
         for (int i = 0; i < LABELS.length; i++) {
-            float by = startY + i * (btnH + gap);
-            boolean hov = Render2D.isHovered(pmx, pmy, btnX, by, btnW, btnH);
-            btnHover[i] = Render2D.lerp(btnHover[i], hov ? 1f : 0f, step);
+            float bx = cardX + pad;
+            float by = cardY + pad + i * (btnH + btnGap);
+            float bw = cardW - pad * 2f;
+            boolean hover = pmx >= bx && pmx <= bx + bw && pmy >= by && pmy <= by + btnH;
+            btnHover[i] = Render2D.lerp(btnHover[i], hover ? 1f : 0f, step);
 
-            boolean isPrimary = (i == 0);
-            boolean isDanger = (i == LABELS.length - 1);
-
-            if (isPrimary) {
-                int topC = Render2D.lerpColor(0xFF0284C7, 0xFF38BDF8, btnHover[i] * 0.7f);
-                int botC = Render2D.lerpColor(0xFF1D4ED8, 0xFF2563EB, btnHover[i] * 0.7f);
-                Render2D.fillRoundedGradientVertical(g, btnX, by, btnW, btnH, 12f, topC, botC);
-                Render2D.drawRoundedOutline(g, btnX, by, btnW, btnH, 12f, 1.2f,
-                        Render2D.lerpColor(0x887DD3FC, 0xFFE0F2FE, btnHover[i]));
-            } else {
-                int bg = isDanger
-                        ? Render2D.lerpColor(0xBB0F172A, 0xCC45121B, btnHover[i])
-                        : Render2D.lerpColor(0xBB0F1A2E, 0xDD172A4A, btnHover[i]);
-                int outline = isDanger
-                        ? Render2D.lerpColor(0x4464748B, 0xAAF87171, btnHover[i])
-                        : Render2D.lerpColor(0x4438BDF8, 0xCC7DD3FC, btnHover[i]);
-                Render2D.fillRoundedRect(g, btnX, by, btnW, btnH, 12f, bg);
-                Render2D.drawRoundedOutline(g, btnX, by, btnW, btnH, 12f, 1f, outline);
-            }
-
-            int txtCol = isPrimary ? 0xFFFFFFFF : Render2D.lerpColor(0xFFCBD5E1, 0xFFFFFFFF, btnHover[i]);
-            font.drawString(g, ICONS[i], btnX + 16f, by + 13f, 13f, isPrimary ? 0xFFE0F2FE : 0xFF7DD3FC, false);
-            font.drawCenteredString(g, LABELS[i], btnX + btnW * 0.5f + 4f, by + 13f, 14f, txtCol);
+            int fill = Render2D.lerpColor(0x8824364F, 0xB80EA5E9, btnHover[i] * 0.7f);
+            int outline = Render2D.lerpColor(0x44CBD5E1, 0xAA7DD3FC, btnHover[i]);
+            Render2D.drawRoundedRect(g, bx, by, bw, btnH, 10f, fill);
+            Render2D.drawRoundedOutline(g, bx, by, bw, btnH, 10f, 1.1f, outline);
+            mf.drawCenteredString(g, LABELS[i], bx + bw * 0.5f, by + (btnH - 15f) * 0.5f, 15.5f, 0xFFF8FAFC);
         }
 
-        // Bottom-left user status pill
-        String user = Minecraft.getInstance().getUser().getName();
-        String footerText = "❄  " + user + "  •  Metel 1.0.0";
-        float pillW = font.getWidth(footerText, 11.5f) + 24f;
-        Render2D.fillRoundedRect(g, 18f, ph - 40f, pillW, 24f, 12f, 0xAA0A1426);
-        Render2D.drawRoundedOutline(g, 18f, ph - 40f, pillW, 24f, 12f, 1f, 0x447DD3FC);
-        font.drawString(g, footerText, 30f, ph - 34f, 11.5f, 0xFFE0F2FE, false);
-
-        // Bottom-right vanilla screen toggle
-        float vw = 134f;
-        float vh = 28f;
-        float vx = pw - vw - 18f;
-        float vy = ph - vh - 16f;
-        boolean vHov = Render2D.isHovered(pmx, pmy, vx, vy, vw, vh);
-        vanillaBtnHover = Render2D.lerp(vanillaBtnHover, vHov ? 1f : 0f, step);
-        Render2D.fillRoundedRect(g, vx, vy, vw, vh, 14f, Render2D.lerpColor(0xAA0B1528, 0xDD15284A, vanillaBtnHover));
-        Render2D.drawRoundedOutline(g, vx, vy, vw, vh, 14f, 1f, Render2D.lerpColor(0x447DD3FC, 0xAA7DD3FC, vanillaBtnHover));
-        font.drawCenteredString(g, "Ванильное меню", vx + vw * 0.5f, vy + 8f, 11.5f, 0xFFE2E8F0);
+        // 8. Bottom-left version text
+        mf.drawString(g, "Metel Visuals 1.21.11", 22f, ph - 28f, 13.5f, 0xFFBAE6FD);
 
         g.pose().popMatrix();
     }
 
-    private static void drawMountainLayer(GuiGraphics g, float pw, float ph, float baseY, float amp, float freq, int color) {
-        int cols = 24;
-        float colW = pw / cols;
-        int ih = Math.round(ph);
+    private void drawHillLayer(GuiGraphics g, float pw, float ph, float baseY, float amp, float freq, int color) {
+        int cols = 28;
+        float w = pw / cols;
         for (int i = 0; i < cols; i++) {
-            float x1 = i * colW;
-            float peak = (float) (Math.abs(Math.sin(x1 * freq)) * amp + Math.abs(Math.cos(x1 * freq * 1.9)) * amp * 0.45f);
-            int y = Math.round(baseY - peak);
-            g.fill(Math.round(x1), y, Math.round(x1 + colW + 1), ih, color);
+            float x = i * w;
+            float h = baseY - (float) (Math.sin(x * freq) * amp + Math.cos(x * freq * 1.9 + 1.1) * amp * 0.45);
+            g.fill(Math.round(x), Math.round(h), Math.round(x + w + 1), Math.round(ph), color);
         }
     }
 
-    private static void drawSnowflakeMark(GuiGraphics g, float cx, float cy, float r, int color) {
-        int ir = Math.round(r);
-        int ix = Math.round(cx);
-        int iy = Math.round(cy);
-        g.fill(ix - 1, iy - ir, ix + 1, iy + ir, color);
-        g.fill(ix - ir, iy - 1, ix + ir, iy + 1, color);
-        int d = Math.round(r * 0.65f);
-        g.fill(ix - d, iy - d, ix - d + 2, iy - d + 2, color);
-        g.fill(ix + d - 2, iy - d, ix + d, iy - d + 2, color);
-        g.fill(ix - d, iy + d - 2, ix - d + 2, iy + d, color);
-        g.fill(ix + d - 2, iy + d - 2, ix + d, iy + d, color);
+    private void drawPine(GuiGraphics g, float cx, float baseY, float height, int color) {
+        int tiers = 4;
+        for (int t = 0; t < tiers; t++) {
+            float ty = baseY - height * (0.2f + t * 0.2f);
+            float halfW = height * (0.34f - t * 0.06f);
+            float tierH = height * 0.28f;
+            for (int r = 0; r < 6; r++) {
+                float f = r / 6f;
+                float ry = ty - tierH * f;
+                float rw = halfW * (1f - f * 0.85f);
+                g.fill(Math.round(cx - rw), Math.round(ry - tierH / 6f), Math.round(cx + rw), Math.round(ry + 1), color);
+            }
+        }
+        g.fill(Math.round(cx - 5), Math.round(baseY - height * 0.2f), Math.round(cx + 5), Math.round(baseY), 0xFF1F1612);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         float scale = getGuiScale();
+        float pw = Minecraft.getInstance().getWindow().getWidth();
+        float ph = Minecraft.getInstance().getWindow().getHeight();
         float pmx = (float) event.x() * scale;
         float pmy = (float) event.y() * scale;
-        float pw = getPhysW();
-        float ph = getPhysH();
 
-        float cardW = Math.min(420f, pw - 48f);
-        float cardH = 416f;
-        float cx = (pw - cardW) * 0.5f;
-        float cy = (ph - cardH) * 0.5f;
-
-        float btnX = cx + 26f;
-        float btnW = cardW - 52f;
-        float btnH = 42f;
-        float gap = 10f;
-        float startY = cy + 144f;
+        float cardW = Math.min(400f, pw * 0.42f);
+        float btnH = 44f;
+        float btnGap = 10f;
+        float pad = 22f;
+        float cardH = pad * 2f + LABELS.length * btnH + (LABELS.length - 1) * btnGap;
+        float cardX = (pw - cardW) * 0.5f;
+        float cardY = ph * 0.52f - cardH * 0.44f;
 
         Minecraft mc = Minecraft.getInstance();
         for (int i = 0; i < LABELS.length; i++) {
-            float by = startY + i * (btnH + gap);
-            if (Render2D.isHovered(pmx, pmy, btnX, by, btnW, btnH)) {
+            float bx = cardX + pad;
+            float by = cardY + pad + i * (btnH + btnGap);
+            float bw = cardW - pad * 2f;
+            if (pmx >= bx && pmx <= bx + bw && pmy >= by && pmy <= by + btnH) {
                 switch (i) {
                     case 0 -> mc.setScreen(new SelectWorldScreen(this));
                     case 1 -> mc.setScreen(new JoinMultiplayerScreen(this));
-                    case 2 -> mc.setScreen(new OptionsScreen(this, mc.options));
-                    case 3 -> mc.setScreen(new ClickGuiScreen());
+                    case 2 -> mc.setScreen(new AltManagerScreen(this));
+                    case 3 -> mc.setScreen(new OptionsScreen(this, mc.options));
                     case 4 -> mc.stop();
                 }
                 return true;
             }
         }
-
-        float vw = 134f;
-        float vh = 28f;
-        float vx = pw - vw - 18f;
-        float vy = ph - vh - 16f;
-        if (Render2D.isHovered(pmx, pmy, vx, vy, vw, vh)) {
-            bypassOnce = true;
-            mc.setScreen(new TitleScreen());
-            return true;
-        }
-
         return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
-            Minecraft.getInstance().setScreen(new ClickGuiScreen());
-            return true;
-        }
-        return super.keyPressed(event);
     }
 }

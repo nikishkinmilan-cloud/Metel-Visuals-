@@ -632,7 +632,62 @@ public final class WorldVisualsRenderer {
                     float sz = tz + (float) Math.sin(ang) * dist;
                     drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_STAR)), cam, sx, sy, sz, 0.22f * kb.scale, 240, 249, 255, ringA);
                 }
-            } else if ("Кристаллы".equals(mode)) {
+            } else if ("Колени".equals(mode)) {
+                // Matching screenshot 1000017667.jpg: sky beam + rising ice spikes circle + halo
+                int a = Math.max(0, Math.round(240 * (1f - postFrac * 0.85f)));
+                float rise = Math.min(1f, postFrac * 2.4f);
+                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty + 11.5f * kb.scale, tz,
+                        0.48f * kb.scale * (1f - postFrac * 0.5f), 0.18f * kb.scale, 16, 186, 230, 253, Math.round(135 * (1f - postFrac)), false);
+                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty + 11.5f * kb.scale, tz,
+                        0.22f * kb.scale * (1f - postFrac * 0.5f), 0.08f * kb.scale, 12, 240, 249, 255, Math.round(180 * (1f - postFrac)), false);
+                for (int i = 0; i < 8; i++) {
+                    double ang = i * (Math.PI / 4.0) + 0.18;
+                    float dist = (0.72f + (i % 2) * 0.18f) * kb.scale;
+                    float cx = tx + (float) Math.cos(ang) * dist;
+                    float cz = tz + (float) Math.sin(ang) * dist;
+                    float hSpike = (0.85f + (i % 2) * 0.45f) * kb.scale * rise;
+                    drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), cx, ty - 0.85f, cz, 0.19f * kb.scale, hSpike,
+                            (float) Math.sin(ang) * 0.22f, (float) -Math.cos(ang) * 0.22f, 125, 211, 252, a);
+                }
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty + 1.35f * kb.scale, tz, 0.42f * kb.scale, 0.032f, 28, 6, 0f, 0f, 224, 242, 254, a);
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, (0.65f + postFrac * 1.4f) * kb.scale, 0.05f, 32, 6, 0f, 0f, 56, 189, 248, a);
+            } else if ("Сгорание".equals(mode)) {
+                // Matching screenshot 1000017653.jpg: fiery flash + orange shockwave + burning embers flying out & cooling
+                int fireA = Math.max(0, Math.round(240 * (1f - postFrac)));
+                if (postFrac < 0.48f) {
+                    float f = 1f - postFrac / 0.48f;
+                    drawShadedSphere3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty + 0.1f, tz, (0.45f + postFrac * 2.1f) * kb.scale, 8, 12, 255, 145, 30, Math.round(200 * f));
+                    drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam, tx, ty + 0.1f, tz, 3.2f * kb.scale * f, 255, 185, 60, Math.round(220 * f));
+                }
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, (0.45f + postFrac * 2.7f) * kb.scale, 0.075f * (1f - postFrac * 0.5f), 32, 6, 0f, 0f, 255, 130, 20, fireA);
+                int emberA = Math.max(0, Math.round(235 * (1f - postFrac * 0.8f)));
+                int cr = Math.round(255 * (1f - postFrac * 0.65f));
+                int cg = Math.round(125 * (1f - postFrac * 0.82f));
+                int cb = Math.round(35 * (1f - postFrac * 0.85f));
+                for (KillShard s : kb.shards) {
+                    drawOctahedron(mat, consumers.getBuffer(RenderTypes.debugQuads()), (float) s.x, (float) s.y, (float) s.z, 0.085f * kb.scale, 0.06f * kb.scale, cr, cg, cb, emberA);
+                }
+            } else if ("Заморозка".equals(mode) || "Тюрьма".equals(mode)) {
+                int iceA = Math.max(0, Math.round(200 * (1f - postFrac * 0.85f)));
+                float sR = 0.68f * kb.scale;
+                float sH = 1.95f * kb.scale;
+                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty - 0.85f + sH, tz,
+                        sR, sR * 0.96f, 4, 125, 211, 252, iceA / 2, false);
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, sR * 1.1f, 0.03f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f + sH, tz, sR * 1.05f, 0.03f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
+            } else if ("Душа".equals(mode)) {
+                float riseY = ty + postFrac * 3.6f * kb.scale;
+                int sA = Math.max(0, Math.round(235 * (1f - postFrac)));
+                drawShadedSphere3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, riseY, tz, 0.34f * kb.scale * (1f - postFrac * 0.4f), 10, 14, 224, 242, 254, sA);
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, riseY - 0.2f, tz, 0.55f * kb.scale, 0.025f, 24, 6, 0.3f, now * 0.006f, r, g, b, sA);
+            } else if ("Вихрь".equals(mode)) {
+                int wA = Math.max(0, Math.round(220 * (1f - postFrac)));
+                for (int i = 0; i < 4; i++) {
+                    float ry = ty - 0.6f + (i * 0.55f + postFrac * 1.4f) * kb.scale;
+                    float rr = (0.45f + i * 0.22f + postFrac * 0.6f) * kb.scale;
+                    drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ry, tz, rr, 0.028f, 28, 6, 0.1f, now * 0.008f + i, 224, 242, 254, wA);
+                }
+            } else if ("Кристаллы".equals(mode) || "Распад".equals(mode) || "Лёд".equals(mode)) {
                 int crystA = Math.max(0, Math.round(235 * (1f - postFrac)));
                 float rise = Math.min(1f, postFrac * 2.5f);
                 drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, 0.26f * kb.scale, 1.55f * kb.scale * rise, 0f, 0f, 220, 245, 255, crystA);
@@ -927,7 +982,32 @@ public final class WorldVisualsRenderer {
         float rxBase = -camLeft.x(), ryBase = -camLeft.y(), rzBase = -camLeft.z();
         float uxBase = camUp.x(), uyBase = camUp.y(), uzBase = camUp.z();
 
-        if ("Уголки".equals(mode)) {
+        if ("Кокон".equals(mode)) {
+            float halfW = (float) (activeTarget.getBbWidth() * 0.56f) * esp.size.getValue().floatValue();
+            float cocoonH = h * 1.03f;
+            int iceA = Math.round(78 * targetEspAlpha);
+            // Smooth translucent ice shell wrapping target + subtle rim rings
+            drawCylinderTube3D(mat, vc, (float) tx, (float) ty, (float) tz, (float) tx, (float) (ty + cocoonH), (float) tz,
+                    halfW, halfW * 0.92f, 16, r, g, b, iceA, false);
+            drawCylinderTube3D(mat, vc, (float) tx, (float) (ty + 0.04f), (float) tz, (float) tx, (float) (ty + cocoonH * 0.97f), (float) tz,
+                    halfW * 0.84f, halfW * 0.78f, 12, 224, 242, 254, Math.round(52 * targetEspAlpha), false);
+            drawTorus3D(mat, vc, (float) tx, (float) (ty + 0.06f), (float) tz, halfW, 0.022f, 28, 6, 0f, 0f, 224, 242, 254, Math.round(210 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, (float) (ty + cocoonH), (float) tz, halfW * 0.92f, 0.022f, 28, 6, 0f, 0f, 224, 242, 254, Math.round(210 * targetEspAlpha));
+            // Sparkles orbiting the ice cocoon
+            for (int i = 0; i < 12; i++) {
+                double ang = t * 1.3 + i * (Math.PI * 2.0 / 12.0);
+                float sy = (float) (ty + ((i / 12.0 + t * 0.18) % 1.0) * cocoonH);
+                float sx = (float) (tx + Math.cos(ang) * (halfW + 0.07f));
+                float sz = (float) (tz + Math.sin(ang) * (halfW + 0.07f));
+                drawOctahedron(mat, vc, sx, sy, sz, 0.032f, 0.055f, 240, 249, 255, Math.round(230 * targetEspAlpha));
+            }
+        } else if ("Ромб".equals(mode)) {
+            float topY = (float) (ty + h + 0.52f + Math.sin(t * 2.6) * 0.08f);
+            float ds = 0.24f * esp.size.getValue().floatValue();
+            drawOctahedron(mat, vc, (float) tx, topY, (float) tz, ds, ds * 1.55f, r, g, b, Math.round(235 * targetEspAlpha));
+            drawOctahedron(mat, vc, (float) tx, topY, (float) tz, ds * 0.65f, ds * 1.05f, 240, 249, 255, Math.round(245 * targetEspAlpha));
+            drawTorus3D(mat, vc, (float) tx, topY, (float) tz, ds * 1.6f, 0.018f, 24, 6, (float) (t * 0.9), (float) (t * 1.2), 186, 230, 253, Math.round(180 * targetEspAlpha));
+        } else if ("Уголки".equals(mode)) {
             float rot = (float) (t * 1.15);
             float cos = (float) Math.cos(rot), sin = (float) Math.sin(rot);
             float s = markerSz * 0.68f;
@@ -979,6 +1059,36 @@ public final class WorldVisualsRenderer {
                 drawCamLine(mat, vc, bx, by, bz, rxBase, ryBase, rzBase, uxBase, uyBase, uzBase, cos, sin, s * 0.18f, s * 0.85f, s * 0.58f, s * 0.18f, thick, 255, 255, 255, mainAlpha);
             }
         } else if ("Кольцо".equals(mode)) {
+            float scanFrac = (float) (Math.sin(t * 1.7) * 0.5 + 0.5);
+            float ringY = (float) (ty + 0.12 + scanFrac * (h - 0.18));
+            float ringR = rad * 1.08f;
+            int rA = Math.round(235 * targetEspAlpha);
+            drawTorus3D(mat, vc, (float) tx, ringY, (float) tz, ringR, 0.030f, 36, 6, 0f, 0f, r, g, b, rA);
+            drawTorus3D(mat, vc, (float) tx, ringY, (float) tz, ringR, 0.016f, 36, 6, 0f, 0f, 240, 249, 255, rA);
+            // Soft trailing skirt
+            int segs = 28;
+            float trailH = 0.34f;
+            float dir = Math.cos(t * 1.7) >= 0 ? -trailH : trailH;
+            for (int i = 0; i < segs; i++) {
+                double a1 = (Math.PI * 2.0 * i) / segs;
+                double a2 = (Math.PI * 2.0 * (i + 1)) / segs;
+                float x1 = (float) (tx + Math.cos(a1) * ringR);
+                float z1 = (float) (tz + Math.sin(a1) * ringR);
+                float x2 = (float) (tx + Math.cos(a2) * ringR);
+                float z2 = (float) (tz + Math.sin(a2) * ringR);
+                vc.addVertex(mat, x1, ringY, z1).setColor(r, g, b, Math.round(115 * targetEspAlpha));
+                vc.addVertex(mat, x2, ringY, z2).setColor(r, g, b, Math.round(115 * targetEspAlpha));
+                vc.addVertex(mat, x2, ringY + dir, z2).setColor(r, g, b, 0);
+                vc.addVertex(mat, x1, ringY + dir, z1).setColor(r, g, b, 0);
+            }
+            // 3 orbiting lights
+            for (int k = 0; k < 3; k++) {
+                double la = t * 2.8 + k * (Math.PI * 2.0 / 3.0);
+                float lx = (float) (tx + Math.cos(la) * ringR);
+                float lz = (float) (tz + Math.sin(la) * ringR);
+                drawOctahedron(mat, vc, lx, ringY, lz, 0.075f, 0.11f, 255, 255, 255, rA);
+            }
+        } else if ("Кольцо_old".equals(mode)) {
             float rot = (float) (t * 0.65);
             float outerR = markerSz * 0.72f;
             float innerR = markerSz * 0.54f;

@@ -7,16 +7,11 @@
 </head>
 <body>
   <div class="window-shell">
-    <div class="bg-aurora" aria-hidden="true"></div>
+    <div class="aurora-bg" aria-hidden="true"></div>
     <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
-    <!-- Slim Top Drag Bar -->
-    <header class="titlebar">
-      <div class="titlebar-brand">
-        <span class="titlebar-dot"></span>
-        <span>METEL VISUALS</span>
-        <span class="titlebar-ver">1.21.11 Fabric</span>
-      </div>
+    <!-- Slim top drag controls -->
+    <div class="top-drag-bar">
       <div class="win-controls">
         <button id="minBtn" class="win-btn" title="Свернуть" type="button">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/></svg>
@@ -25,174 +20,190 @@
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
-    </header>
+    </div>
 
     <!-- Login View -->
     <main id="loginView" class="view">
       <div class="login-card">
         <div class="login-brand">
-          <div class="snowflake-badge lg">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
-              <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
-            </svg>
-          </div>
+          <svg class="brand-flake" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+            <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
+          </svg>
           <div>
-            <h1>Metel <span>Visuals</span></h1>
-            <p>Minecraft 1.21.11 • Winter Visual Client</p>
+            <h1>METEL <span>VISUALS</span></h1>
+            <p>Minecraft 1.21.11 • Fabric</p>
           </div>
         </div>
-
         <div class="field-group">
           <label for="licenseKeyInput">Ключ доступа</label>
           <input id="licenseKeyInput" type="text" placeholder="XXXX-XXXX-XXXX" autocomplete="off" />
         </div>
-
         <button id="toggleApiBtn" class="link-btn" type="button">Указать адрес сервера</button>
         <div id="apiFieldWrap" class="field-group hidden">
           <label for="apiUrlInput">URL сервера</label>
           <input id="apiUrlInput" type="url" placeholder="https://example.com/api/auth/verify" />
         </div>
-
         <div id="loginError" class="notice error hidden"></div>
-
         <div class="login-actions">
-          <button id="loginBtn" class="btn-accent" type="button">Войти</button>
-          <button id="demoLoginBtn" class="btn-glass" type="button">Демо-режим</button>
+          <button id="loginBtn" class="btn-primary" type="button">Войти</button>
+          <button id="demoLoginBtn" class="btn-ghost" type="button">Демо-режим</button>
         </div>
       </div>
     </main>
 
-    <!-- Main Dashboard View (2-column Pulse/macOS layout) -->
+    <!-- Main Dashboard -->
     <main id="dashboardView" class="view app-shell">
+      <!-- Slim Icon+Label Sidebar (matching screenshots) -->
       <aside class="sidebar">
-        <div class="brand-card">
-          <div class="snowflake-badge">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
-              <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
-            </svg>
-          </div>
-          <div>
-            <div class="brand-title">Metel</div>
-            <div class="brand-sub">Winter Edition</div>
-          </div>
+        <div class="sidebar-logo" title="Metel Visuals">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+            <path d="M9 4l3 3 3-3M9 20l3-3 3 3M4 9l3 3-3 3M20 9l-3 3 3 3"/>
+          </svg>
         </div>
 
         <nav class="nav-list">
           <button class="nav-item active" data-tab="home" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             <span>Играть</span>
           </button>
           <button class="nav-item" data-tab="mods" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             <span>Моды</span>
           </button>
-          <button class="nav-item" data-tab="settings" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
-            <span>Настройки</span>
+          <button class="nav-item" data-tab="resourcepacks" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>Ресурс-паки</span>
           </button>
-          <button class="nav-item" data-tab="about" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>О клиенте</span>
+          <button class="nav-item" data-tab="shaders" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>Шейдеры</span>
           </button>
         </nav>
 
-        <div class="sidebar-footer">
-          <div class="user-card">
-            <div class="user-avatar" id="userAvatarLetter">M</div>
-            <div class="user-meta">
-              <div class="user-name" id="userName">milan4ck</div>
-              <div class="user-role"><span class="status-dot"></span>Онлайн</div>
-            </div>
-          </div>
-        </div>
+        <button class="nav-item bottom" data-tab="settings" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          <span>Настройки</span>
+        </button>
       </aside>
 
+      <!-- Main Area -->
       <section class="workspace">
         <!-- Tab: Играть -->
-        <div id="tab-home" class="tab-page active">
-          <div class="hero-card">
-            <div class="hero-glow" aria-hidden="true"></div>
-            <div class="hero-top">
-              <span class="pill">Fabric 1.21.11</span>
-              <span class="pill soft" id="heroModPill">Winter Edition</span>
+        <div id="tab-home" class="tab-page active home-page">
+          <div class="home-top">
+            <div class="home-logo-block">
+              <div class="logo-ornament">◆</div>
+              <h1 class="ice-logo">METEL VISUALS</h1>
+              <div class="logo-ornament">◆</div>
             </div>
-            <h1>Metel <span>Visuals</span></h1>
-            <p class="hero-subtitle">Зимний визуальный клиент для Minecraft 1.21.11.</p>
-            <div class="hero-stats">
-              <div class="stat-chip">
-                <span class="stat-label">Профиль</span>
-                <span class="stat-val">Fabric 1.21.11</span>
+
+            <div class="changelog-card">
+              <h3>Что нового в 1.2</h3>
+              <div class="cl-item">
+                <strong>Лёд по форме тела</strong>
+                <p>Кокон и заморозка облегают голову, руки и ноги.</p>
               </div>
-              <div class="stat-chip">
-                <span class="stat-label">Меню</span>
-                <span class="stat-val">Right Shift</span>
+              <div class="cl-item">
+                <strong>Заморозка и сгорание</strong>
+                <p>Тело застывает или сгорает с горящими щепками.</p>
               </div>
-              <div class="stat-chip">
-                <span class="stat-label">ОЗУ</span>
-                <span class="stat-val" id="ramQuickBadge">4096 MB</span>
+              <div class="cl-item">
+                <strong>Меню и звуки</strong>
+                <p>Меню на Right Shift, карточки с настройками, бинды и профили.</p>
+              </div>
+              <div class="cl-item">
+                <strong>Моды, паки и шейдеры</strong>
+                <p>Sodium, Iris, ресурс-паки и шейдеры ставятся слева.</p>
               </div>
             </div>
           </div>
 
-          <div class="quick-controls">
-            <div class="control-card">
-              <label for="quickNickInput">Игровой никнейм</label>
-              <input id="quickNickInput" type="text" maxlength="16" placeholder="milan4ck" />
-            </div>
-            <div class="control-card">
-              <div class="row-between">
-                <label for="quickRamSlider">Выделение ОЗУ</label>
-                <span class="accent-val" id="quickRamLabel">4096 MB</span>
-              </div>
-              <input id="quickRamSlider" type="range" min="1024" max="16384" step="512" value="4096" />
-            </div>
-          </div>
-
-          <div id="launchStatusWrap" class="launch-progress hidden">
-            <div class="row-between">
-              <span id="launchStatusText" class="launch-status-text">Подготовка к запуску...</span>
-            </div>
+          <div id="launchStatusWrap" class="launch-toast hidden">
+            <span id="launchStatusText">Подготовка...</span>
             <div class="progress-track"><div id="launchProgressFill" class="progress-fill"></div></div>
           </div>
 
-          <div class="launch-footer">
-            <button id="launchBtn" class="launch-main-btn" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>Запустить Minecraft</span>
-            </button>
-            <button id="homeOpenFolderBtn" class="btn-glass icon-only" title="Открыть папку игры" type="button">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            </button>
+          <div class="home-bottom">
+            <div class="nick-block">
+              <label for="quickNickInput">Ник в игре</label>
+              <input id="quickNickInput" type="text" maxlength="16" placeholder="Player" />
+            </div>
+            <div class="meta-block">
+              <div>Minecraft <span id="mcVersionBadge">1.21.11</span></div>
+              <div class="muted">Fabric 0.18.4</div>
+              <button id="homeOpenFolderBtn" class="link-btn" type="button">Папка игры</button>
+            </div>
+            <button id="launchBtn" class="play-btn-white" type="button">Играть</button>
           </div>
         </div>
 
         <!-- Tab: Моды -->
-        <div id="tab-mods" class="tab-page">
-          <div class="page-head row-between">
-            <div>
-              <h3>Моды Modrinth</h3>
-              <p>1.21.11 Fabric • Модов: <strong id="modsCountLabel">0</strong> • Паков: <strong id="packsCountLabel">0</strong></p>
+        <div id="tab-mods" class="tab-page catalog-page">
+          <div class="cat-header">
+            <h2>Моды</h2>
+            <span class="cat-sub">Для Minecraft 1.21.11 на Fabric. Зависимости ставятся сами.</span>
+          </div>
+          <div class="cat-toolbar">
+            <input id="modSearchInput" class="search-input" type="text" placeholder="Найти по названию" />
+            <div class="seg-toggle">
+              <button class="seg-btn active" data-type="mod" data-mode="catalog" type="button">Каталог</button>
+              <button class="seg-btn" data-type="mod" data-mode="installed" type="button">Установлено</button>
             </div>
-            <div class="search-row">
-              <input id="modSearchInput" type="text" placeholder="Поиск (Sodium, Iris, Lithium...)" />
-              <button id="modSearchBtn" class="btn-accent sm" type="button">Найти</button>
-            </div>
+            <button class="btn-ghost open-folder-btn" data-sub="mods" type="button">Открыть папку</button>
           </div>
           <div id="modsCatalogList" class="catalog-list"></div>
         </div>
 
+        <!-- Tab: Ресурс-паки -->
+        <div id="tab-resourcepacks" class="tab-page catalog-page">
+          <div class="cat-header">
+            <h2>Ресурс-паки</h2>
+            <span class="cat-sub">Текстуры и визуальные паки с Modrinth для 1.21.11.</span>
+          </div>
+          <div class="cat-toolbar">
+            <input id="rpSearchInput" class="search-input" type="text" placeholder="Найти по названию" />
+            <div class="seg-toggle">
+              <button class="seg-btn active" data-type="resourcepack" data-mode="catalog" type="button">Каталог</button>
+              <button class="seg-btn" data-type="resourcepack" data-mode="installed" type="button">Установлено</button>
+            </div>
+            <button class="btn-ghost open-folder-btn" data-sub="resourcepacks" type="button">Открыть папку</button>
+          </div>
+          <div id="rpCatalogList" class="catalog-list"></div>
+        </div>
+
+        <!-- Tab: Шейдеры -->
+        <div id="tab-shaders" class="tab-page catalog-page">
+          <div class="cat-header">
+            <h2>Шейдеры</h2>
+            <span class="cat-sub">Работают через мод Iris. Включаются в игре: Настройки видео → Шейдеры.</span>
+          </div>
+          <div class="cat-toolbar">
+            <input id="shSearchInput" class="search-input" type="text" placeholder="Найти по названию" />
+            <div class="seg-toggle">
+              <button class="seg-btn active" data-type="shader" data-mode="catalog" type="button">Каталог</button>
+              <button class="seg-btn" data-type="shader" data-mode="installed" type="button">Установлено</button>
+            </div>
+            <button class="btn-ghost open-folder-btn" data-sub="shaderpacks" type="button">Открыть папку</button>
+          </div>
+          <div class="iris-banner">
+            <span>Шейдерам нужен мод Iris. Он поставится вместе с Sodium, который поднимет FPS.</span>
+            <button id="installIrisBtn" class="btn-ghost sm" type="button">Установить Iris</button>
+          </div>
+          <div id="shCatalogList" class="catalog-list"></div>
+        </div>
+
         <!-- Tab: Настройки -->
         <div id="tab-settings" class="tab-page">
-          <div class="page-head">
-            <h3>Настройки запуска</h3>
-            <p>Параметры Minecraft 1.21.11, памяти и пути к Java 21</p>
+          <div class="cat-header">
+            <h2>Настройки</h2>
+            <span class="cat-sub">Память, папка игры, Java 21 и профиль</span>
           </div>
           <div class="settings-grid">
             <div class="setting-box">
               <label for="nicknameInput">Игровой никнейм</label>
-              <input id="nicknameInput" type="text" maxlength="16" placeholder="milan4ck" />
+              <input id="nicknameInput" type="text" maxlength="16" placeholder="Player" />
             </div>
             <div class="setting-box">
               <div class="row-between">
@@ -205,14 +216,14 @@
               <label>Папка Minecraft</label>
               <div class="path-row">
                 <span id="mcDirLabel" class="path-txt">~/.minecraft</span>
-                <button id="browseDirBtn" class="btn-glass sm" type="button">Обзор</button>
+                <button id="browseDirBtn" class="btn-ghost sm" type="button">Обзор</button>
               </div>
             </div>
             <div class="setting-box">
               <label for="javaPathInput">Путь к Java 21</label>
               <div class="path-row">
                 <input id="javaPathInput" type="text" placeholder="Автоопределение" />
-                <button id="browseJavaBtn" class="btn-glass sm" type="button">Выбрать</button>
+                <button id="browseJavaBtn" class="btn-ghost sm" type="button">Выбрать</button>
               </div>
             </div>
             <div class="setting-box full">
@@ -221,27 +232,12 @@
             </div>
           </div>
           <div class="settings-actions">
-            <button id="saveSettingsBtn" class="btn-accent" type="button">Сохранить</button>
-            <button id="openMcFolderBtn" class="btn-glass" type="button">Открыть папку</button>
-            <button id="checkUpdateBtn" class="btn-glass" type="button">Обновления</button>
-            <button id="logoutBtn" class="btn-glass danger" type="button">Выйти</button>
+            <button id="saveSettingsBtn" class="btn-primary" type="button">Сохранить</button>
+            <button id="openMcFolderBtn" class="btn-ghost" type="button">Открыть папку</button>
+            <button id="checkUpdateBtn" class="btn-ghost" type="button">Проверить обновления</button>
+            <button id="logoutBtn" class="btn-ghost danger" type="button">Выйти</button>
           </div>
           <div id="settingsSavedNotice" class="notice ok hidden">Настройки сохранены</div>
-        </div>
-
-        <!-- Tab: О клиенте -->
-        <div id="tab-about" class="tab-page">
-          <div class="page-head">
-            <h3>О Metel Visuals</h3>
-            <p>Информация о сборке и установленных компонентах</p>
-          </div>
-          <div class="about-card">
-            <div class="about-row"><span>Версия лаунчера</span><strong id="updateStatusLabel">v1.0.0</strong></div>
-            <div class="about-row"><span>Версия Minecraft</span><strong id="mcVersionBadge">1.21.11 Fabric</strong></div>
-            <div class="about-row"><span>Статус мода</span><strong id="modStatusBadge">Готов</strong></div>
-            <div class="about-row"><span>Java</span><strong id="javaStatusBadge">Java 21</strong></div>
-            <div class="about-row"><span>Управление меню</span><strong>Right Shift</strong></div>
-          </div>
         </div>
       </section>
     </main>

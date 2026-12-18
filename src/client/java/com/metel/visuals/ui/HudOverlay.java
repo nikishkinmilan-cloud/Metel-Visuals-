@@ -735,6 +735,70 @@ public final class HudOverlay {
             }
         }
 
+        // Arrows HUD (indicators around crosshair pointing to nearby players/mobs)
+        VisualModules.ArrowsHud arrows = mm.getModule(VisualModules.ArrowsHud.class);
+        if (arrows != null && arrows.isEnabled() && mc.level != null) {
+            float rad = arrows.radius.getValue().floatValue();
+            int aCol = arrows.color.getValue();
+            boolean onlyPlayers = arrows.playersOnly.getValue();
+            float cx = sw * 0.5f;
+            float cy = sh * 0.5f;
+            float pYaw = mc.player.getYRot();
+            for (var ent : mc.level.entitiesForRendering()) {
+                if (ent == mc.player || !(ent instanceof LivingEntity living) || !living.isAlive()) continue;
+                if (onlyPlayers && !(ent instanceof Player)) continue;
+                double dx = ent.getX() - mc.player.getX();
+                double dz = ent.getZ() - mc.player.getZ();
+                double distSq = dx * dx + dz * dz;
+                if (distSq < 1.0 || distSq > 64.0 * 64.0) continue;
+                double angleTo = Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
+                double rel = Math.toRadians(angleTo - pYaw);
+                float ax = cx + (float) Math.sin(rel) * rad;
+                float ay = cy - (float) Math.cos(rel) * rad;
+                Render2D.fillRoundedRect(g, ax - 3f, ay - 3f, 6f, 6f, 3f, Render2D.withAlpha(aCol, 230));
+                Render2D.fillRoundedRect(g, ax - 1.5f, ay - 1.5f, 3f, 3f, 1.5f, 0xFFFFFFFF);
+            }
+        }
+
+        // Armor HUD (with durability %)
+        VisualModules.ArmorHud armorHud = mm.getModule(VisualModules.ArmorHud.class);
+        if (armorHud != null && armorHud.isEnabled()) {
+            EquipmentSlot[] slots = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
+            String[] names = { "Шлем", "Нагр.", "Понож.", "Ботин." };
+            float ax = 12f;
+            float ay = sh - 92f;
+            for (int i = 0; i < slots.length; i++) {
+                ItemStack st = mc.player.getItemBySlot(slots[i]);
+                if (st.isEmpty()) continue;
+                int max = st.getMaxDamage();
+                int pct = max > 0 ? Math.max(0, Math.round((1f - (float) st.getDamageValue() / max) * 100f)) : 100;
+                String line = armorHud.showPercent.getValue() ? names[i] + " " + pct + "%" : names[i];
+                float lw = Math.max(58f, font.getWidth(line, 8.5f) + 12f);
+                Render2D.fillRoundedRect(g, ax, ay, lw, 16f, 5f, 0xC40B1525);
+                Render2D.drawRoundedOutline(g, ax, ay, lw, 16f, 5f, 1f, Render2D.withAlpha(accent, 95));
+                int pCol = pct > 50 ? 0xFF7DD3FC : (pct > 25 ? 0xFFFBBF24 : 0xFFF87171);
+                font.drawString(g, line, ax + 6f, ay + 4f, 8.5f, pCol);
+                ay += 19f;
+            }
+        }
+
+        // Potion Effects HUD
+        VisualModules.PotionEffectsHud potHud = mm.getModule(VisualModules.PotionEffectsHud.class);
+        if (potHud != null && potHud.isEnabled() && !mc.player.getActiveEffects().isEmpty()) {
+            float px = sw - 132f;
+            float py = 12f;
+            for (MobEffectInstance eff : mc.player.getActiveEffects()) {
+                int sec = Math.max(0, eff.getDuration() / 20);
+                String tStr = String.format(Locale.ROOT, "%d:%02d", sec / 60, sec % 60);
+                String name = eff.getEffect().value().getDisplayName().getString() + " " + tStr;
+                float lw = Math.max(118f, font.getWidth(name, 8.5f) + 14f);
+                Render2D.fillRoundedRect(g, sw - 12f - lw, py, lw, 17f, 5f, 0xC80B1525);
+                Render2D.drawRoundedOutline(g, sw - 12f - lw, py, lw, 17f, 5f, 1f, Render2D.withAlpha(accent, 95));
+                font.drawString(g, name, sw - 12f - lw + 7f, py + 4.5f, 8.5f, 0xFFE0F2FE);
+                py += 20f;
+            }
+        }
+
         // Hand edit status pill (actual 3D highlight is rendered directly on the 3D hand in ItemInHandRendererMixin)
         int handEdit = HudLayout.getActiveHandEdit();
         if (handEdit != 0 && (mc.screen instanceof ChatScreen || editingHud)) {

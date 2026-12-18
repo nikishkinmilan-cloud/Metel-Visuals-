@@ -37,6 +37,7 @@ public class MetelClient implements ClientModInitializer {
     private static boolean chatMouseWasDown = false;
     private static double prevChatMouseX = 0.0;
     private static double prevChatMouseY = 0.0;
+    private static final java.util.Set<Integer> PRESSED_BINDS = new java.util.HashSet<>();
 
     @Override
     public void onInitializeClient() {
@@ -168,6 +169,23 @@ public class MetelClient implements ClientModInitializer {
                 if (!(client.screen instanceof ClickGuiScreen)) {
                     HudLayout.setActiveHandEdit(0);
                 }
+            }
+
+            // Handle custom module keybinds in-game
+            if (client.screen == null) {
+                for (com.metel.visuals.module.Module m : ModuleManager.get().getModules()) {
+                    int key = m.getKeyBind();
+                    if (key > 0) {
+                        boolean down = InputConstants.isKeyDown(client.getWindow(), key);
+                        if (down && PRESSED_BINDS.add(key)) {
+                            m.toggle();
+                        } else if (!down) {
+                            PRESSED_BINDS.remove(key);
+                        }
+                    }
+                }
+            } else {
+                PRESSED_BINDS.clear();
             }
 
             WorldVisualsRenderer.onClientTick();
