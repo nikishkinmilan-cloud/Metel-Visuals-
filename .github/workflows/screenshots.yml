@@ -46,8 +46,8 @@ jobs:
         run: |
           rm -rf shots
           mkdir -p shots
-          find run build -type f -name "*.png" -exec cp {} shots/ \; 2>/dev/null || true
-          LOG_FILE=$(find run build -type f -name "latest.log" 2>/dev/null | head -n 1 || true)
+          find run -type f -name "*.png" -exec cp {} shots/ \; 2>/dev/null || true
+          LOG_FILE=$(find run -type f -name "latest.log" 2>/dev/null | head -n 1 || true)
           if [ -n "$LOG_FILE" ]; then
             cp "$LOG_FILE" shots/latest.log
           fi

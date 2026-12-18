@@ -7,9 +7,9 @@ public enum Category {
     MISC("Misc", "Misc", "⚙"),
     PROFILES("Profiles", "Профили", "◈"),
     // Legacy aliases kept so older module definitions compile cleanly
-    COMBAT("Combat", "Combat", "⚔"),
+    COMBAT("Combat", "Combat", "⚡"),
     UTILITY("Utility", "Utility", "⚙"),
-    COSMETICS("Cosmetics", "Cosmetics", "✦");
+    COSMETICS("Cosmetics", "Cosmetics", "★");
 
     public static final Category[] MENU_TABS = new Category[]{
             VISUALS, HUD, EFFECTS, MISC, PROFILES

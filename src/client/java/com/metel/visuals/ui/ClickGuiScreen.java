@@ -80,7 +80,7 @@ public class ClickGuiScreen extends Screen {
 
     private float[] getWindowRect(float pw, float ph) {
         float w = Math.min(920f, pw * 0.86f);
-        float h = Math.min(540f, ph * 0.82f);
+        float h = Math.min(580f, ph * 0.88f);
         float x = (pw - w) * 0.5f;
         float y = (ph - h) * 0.5f;
         return new float[]{x, y, w, h};
@@ -222,7 +222,7 @@ public class ClickGuiScreen extends Screen {
         List<Module> modules = getFilteredModules();
         float gap = 12f;
         float cardW = (rw - gap) * 0.5f;
-        float cardH = 48f;
+        float cardH = 42f;
         float yCursor = contentY - scrollY;
 
         int i = 0;
@@ -234,7 +234,7 @@ public class ClickGuiScreen extends Screen {
             if (right != null) {
                 drawModuleCard(g, mf, right, rx + cardW + gap, yCursor, cardW, cardH, mx, my, step);
             }
-            yCursor += cardH + 10f;
+            yCursor += cardH + 8f;
 
             // Draw expanded settings drawer across full width right below this row
             if (expandedModule != null && (expandedModule == left || expandedModule == right)) {
@@ -262,11 +262,11 @@ public class ClickGuiScreen extends Screen {
             Render2D.fillRoundedRect(g, x + 2f, y + 11f, 3.5f, h - 22f, 2f, ACCENT);
         }
 
-        mf.drawString(g, m.getIcon() + "  " + m.getName(), x + 14f, y + 17f, 13.5f, m.isEnabled() ? 0xFFFFFFFF : 0xFFCBD5E1);
+        mf.drawString(g, m.getIcon() + "  " + m.getName(), x + 14f, y + 14f, 13f, m.isEnabled() ? 0xFFFFFFFF : 0xFFCBD5E1);
 
         // Chevron button for settings
         float chevX = x + w - 70f;
-        mf.drawCenteredString(g, exp ? "˄" : "˅", chevX, y + 17f, 12f, exp ? ACCENT : TEXT_MUTED);
+        mf.drawCenteredString(g, exp ? "^" : "v", chevX, y + 15f, 11f, exp ? ACCENT : TEXT_MUTED);
 
         // Toggle pill
         float swW = 38f;
@@ -344,7 +344,7 @@ public class ClickGuiScreen extends Screen {
             float pw = 180f;
             boolean ph = mx >= px && mx <= px + pw && my >= sy && my <= sy + 22f;
             Render2D.fillRoundedRect(g, px, sy, pw, 22f, 6f, ph ? ACCENT : ACCENT_DARK);
-            mf.drawCenteredString(g, "✦ Показать эффект", px + pw * 0.5f, sy + 5.5f, 11f, 0xFFFFFFFF);
+            mf.drawCenteredString(g, "★ Показать эффект", px + pw * 0.5f, sy + 5.5f, 11f, 0xFFFFFFFF);
         }
     }
 
@@ -453,7 +453,7 @@ public class ClickGuiScreen extends Screen {
         List<Module> modules = getFilteredModules();
         float gap = 12f;
         float cardW = (rw - gap) * 0.5f;
-        float cardH = 48f;
+        float cardH = 42f;
         float yCursor = contentY - scrollY;
 
         int i = 0;
@@ -464,7 +464,7 @@ public class ClickGuiScreen extends Screen {
             if (handleCardClick(left, rx, yCursor, cardW, cardH, mx, my, btn)) return true;
             if (right != null && handleCardClick(right, rx + cardW + gap, yCursor, cardW, cardH, mx, my, btn)) return true;
 
-            yCursor += cardH + 10f;
+            yCursor += cardH + 8f;
             if (expandedModule != null && (expandedModule == left || expandedModule == right)) {
                 float drawerH = computeDrawerHeight(expandedModule);
                 if (handleDrawerClick(expandedModule, rx, yCursor, rw, mx, my, btn)) return true;

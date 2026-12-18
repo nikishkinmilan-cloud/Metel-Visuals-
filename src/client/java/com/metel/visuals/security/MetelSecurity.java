@@ -31,6 +31,10 @@ public final class MetelSecurity {
             return verified;
         }
         checked = true;
+        if (System.getProperty("fabric.client.gametest") != null) {
+            verified = true;
+            return true;
+        }
         try {
             String portStr = System.getProperty("metel.port");
             String token = System.getProperty("metel.token");

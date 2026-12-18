@@ -166,7 +166,7 @@ public final class VisualModules {
         );
 
         public CustomHand() {
-            super("custom_hand", "ViewModel", "Сдвиг руки с предметом и её размер", "✥", Category.VISUALS, false);
+            super("custom_hand", "ViewModel", "Сдвиг руки с предметом и её размер", "⚙", Category.VISUALS, false);
         }
     }
 
@@ -182,7 +182,7 @@ public final class VisualModules {
         );
 
         public Animations() {
-            super("animations", "SwingAnimations", "Своя анимация удара: IceSweep / Spin / Smooth", "⚔", Category.VISUALS, true);
+            super("animations", "SwingAnimations", "Своя анимация удара: IceSweep / Spin / Smooth", "⚡", Category.VISUALS, true);
         }
     }
 
@@ -192,7 +192,7 @@ public final class VisualModules {
         );
 
         public AspectRatio() {
-            super("aspect_ratio", "AspectRatio", "Растягивание экрана под нужные пропорции", "▭", Category.VISUALS, false);
+            super("aspect_ratio", "AspectRatio", "Растягивание экрана под нужные пропорции", "◆", Category.VISUALS, false);
         }
     }
 
@@ -236,7 +236,7 @@ public final class VisualModules {
         );
 
         public JumpCircles() {
-            super("jump_circles", "JumpCircles", "Ледяные кольца на земле при прыжке", "◎", Category.VISUALS, true);
+            super("jump_circles", "JumpCircles", "Ледяные кольца на земле при прыжке", "◈", Category.VISUALS, true);
         }
     }
 
@@ -290,7 +290,7 @@ public final class VisualModules {
         );
 
         public BlockHighlight() {
-            super("block_highlight", "BlockOutline", "Светящаяся рамка и заливка блока под прицелом", "⬡", Category.VISUALS, true);
+            super("block_highlight", "BlockOutline", "Светящаяся рамка и заливка блока под прицелом", "◈", Category.VISUALS, true);
         }
     }
 
@@ -300,7 +300,7 @@ public final class VisualModules {
         );
 
         public FullBright() {
-            super("fullbright", "Fullbright", "Полная яркость — видно в темноте", "☼", Category.EFFECTS, true);
+            super("fullbright", "Fullbright", "Полная яркость — видно в темноте", "★", Category.EFFECTS, true);
         }
 
         @Override
@@ -336,7 +336,7 @@ public final class VisualModules {
 
     public static final class NoHurtCam extends Module {
         public NoHurtCam() {
-            super("nohurtcam", "NoHurtCam", "Убирает тряску камеры при получении урона", "✕", Category.MISC, true);
+            super("nohurtcam", "NoHurtCam", "Убирает тряску камеры при получении урона", "×", Category.MISC, true);
         }
     }
 
@@ -349,7 +349,7 @@ public final class VisualModules {
         );
 
         public OpticalZoom() {
-            super("zoom", "Zoom", "Плавное приближение камеры на клавишу C", "⊕", Category.MISC, true);
+            super("zoom", "Zoom", "Плавное приближение камеры на клавишу C", "◈", Category.MISC, true);
         }
     }
 
@@ -414,7 +414,7 @@ public final class VisualModules {
         );
 
         public HitParticles() {
-            super("hit_particles", "HitEffects", "Эффекты при ударе: Искры / Лёд / Вспышка", "✦", Category.VISUALS, true);
+            super("hit_particles", "HitEffects", "Эффекты при ударе: Искры / Лёд / Вспышка", "★", Category.VISUALS, true);
         }
     }
 
@@ -444,7 +444,7 @@ public final class VisualModules {
         );
 
         public KillEffect() {
-            super("kill_effect", "KillEffects", "Шахед, Колени, Сингулярность, Заморозка, Сгорание и др.", "✦", Category.VISUALS, true);
+            super("kill_effect", "KillEffects", "Шахед, Колени, Сингулярность, Заморозка, Сгорание и др.", "★", Category.VISUALS, true);
         }
     }
 
@@ -476,7 +476,7 @@ public final class VisualModules {
         );
 
         public TargetEsp() {
-            super("target_esp", "TargetESP", "Кокон, Кольцо, Призраки, Кристаллы, Ромб, Цепи", "◎", Category.VISUALS, true);
+            super("target_esp", "TargetESP", "Кокон, Кольцо, Призраки, Кристаллы, Ромб, Цепи", "◈", Category.VISUALS, true);
         }
     }
 
@@ -508,7 +508,7 @@ public final class VisualModules {
         );
 
         public HitSound() {
-            super("hit_sounds", "Звуки", "Звуки удара, убийства и кликов меню", "♪", Category.MISC, true);
+            super("hit_sounds", "Звуки", "Звуки удара, убийства и кликов меню", "★", Category.MISC, true);
         }
     }
 
@@ -888,7 +888,7 @@ public final class VisualModules {
         );
 
         public ChinaHat() {
-            super("china_hat", "ChinaHat", "Светящаяся шляпа-конус над головой (от 3-го лица)", "△", Category.VISUALS, true);
+            super("china_hat", "ChinaHat", "Светящаяся шляпа-конус над головой (от 3-го лица)", "◆", Category.VISUALS, true);
         }
     }
 
@@ -1025,7 +1025,7 @@ public final class VisualModules {
         );
 
         public ArrowsHud() {
-            super("arrows_hud", "Arrows", "Стрелки по кругу у прицела к игрокам и мобам", "➤", Category.HUD, false);
+            super("arrows_hud", "Arrows", "Стрелки по кругу у прицела к игрокам и мобам", "◆", Category.HUD, false);
         }
     }
 

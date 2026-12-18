@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.TitleScreen;
 
 /**
  * Automated Fabric Client GameTest that captures screenshots of Metel Visuals UI & effects.
@@ -103,5 +104,9 @@ public class MetelClientGameTest implements FabricClientGameTest {
             // Restore first-person camera
             ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         }
+
+        // Return to title screen so Fabric Client GameTest exits cleanly
+        ctx.runOnClient(mc -> mc.setScreen(new TitleScreen()));
+        ctx.waitFor(mc -> mc.screen instanceof TitleScreen);
     }
 }

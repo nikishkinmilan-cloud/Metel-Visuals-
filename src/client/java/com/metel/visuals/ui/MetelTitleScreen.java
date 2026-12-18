@@ -80,33 +80,30 @@ public class MetelTitleScreen extends Screen {
         int iw = Math.round(pw);
         int ih = Math.round(ph);
 
-        // 1. Deep night winter sky
-        g.fillGradient(0, 0, iw, ih, 0xFF06101F, 0xFF10243E);
+        // 1. Smooth Arctic twilight sky gradient
+        g.fillGradient(0, 0, iw, Math.round(ph * 0.55f), 0xFF030812, 0xFF0B1D36);
+        g.fillGradient(0, Math.round(ph * 0.55f), iw, ih, 0xFF0B1D36, 0xFF0F2B47);
 
-        // 2. Aurora ribbons
-        int bands = 12;
-        float bandW = pw / bands;
-        for (int i = 0; i < bands; i++) {
-            float wave = (float) Math.sin(time * 0.55 + i * 0.42);
-            int topY = Math.round(ph * 0.02f + wave * 20f);
-            int botY = Math.round(ph * 0.40f + wave * 30f);
-            int aCol = (i % 3 == 0) ? 0x2238BDF8 : (i % 3 == 1 ? 0x1E2DD4BF : 0x1A34D399);
-            int bx1 = Math.round(i * bandW);
-            int bx2 = Math.round((i + 1) * bandW + 1);
-            g.fillGradient(bx1, topY, bx2, botY, 0x00000000, aCol);
-            g.fillGradient(bx1, botY, bx2, Math.round(botY + ph * 0.16f), aCol, 0x00000000);
-        }
+        // 2. Soft horizontal aurora glow near upper horizon (smooth, no vertical stripes)
+        float glowShift = (float) Math.sin(time * 0.35) * 18f;
+        int gy1 = Math.round(ph * 0.08f + glowShift);
+        int gy2 = Math.round(ph * 0.36f + glowShift);
+        int gy3 = Math.round(ph * 0.62f + glowShift);
+        g.fillGradient(0, gy1, iw, gy2, 0x00000000, 0x1A22D3EE);
+        g.fillGradient(0, gy2, iw, gy3, 0x1A22D3EE, 0x00000000);
+        // Subtle emerald/ice horizon mist
+        g.fillGradient(0, Math.round(ph * 0.45f), iw, Math.round(ph * 0.72f), 0x00000000, 0x1438BDF8);
+        g.fillGradient(0, Math.round(ph * 0.72f), iw, ih, 0x1438BDF8, 0x00000000);
 
-        // 3. Snowy hills & taiga pines silhouettes
-        drawHillLayer(g, pw, ph, ph * 0.68f, 44f, 0.0028f, 0xFF0B1A2E);
-        drawHillLayer(g, pw, ph, ph * 0.78f, 28f, 0.0041f, 0xFF11263F);
-        // Frozen river shimmer
-        g.fillGradient(Math.round(pw * 0.25f), Math.round(ph * 0.80f), Math.round(pw * 0.72f), ih, 0x442563A8, 0x6638BDF8);
-        // Pines on left and right
-        drawPine(g, pw * 0.08f, ph * 0.86f, ph * 0.30f, 0xFF091727);
-        drawPine(g, pw * 0.16f, ph * 0.88f, ph * 0.22f, 0xFF0D2036);
-        drawPine(g, pw * 0.83f, ph * 0.87f, ph * 0.28f, 0xFF091727);
-        drawPine(g, pw * 0.91f, ph * 0.84f, ph * 0.34f, 0xFF071321);
+        // 3. Smooth layered Arctic mountain silhouettes
+        drawHillLayer(g, pw, ph, ph * 0.71f, 52f, 0.0021f, 0xFF081424);
+        drawHillLayer(g, pw, ph, ph * 0.79f, 34f, 0.0033f, 0xFF0B1C31);
+        drawHillLayer(g, pw, ph, ph * 0.87f, 20f, 0.0046f, 0xFF0F2540);
+        // Subtle pine silhouettes framing edges
+        drawPine(g, pw * 0.07f, ph * 0.90f, ph * 0.28f, 0xFF06111F);
+        drawPine(g, pw * 0.14f, ph * 0.92f, ph * 0.20f, 0xFF08172A);
+        drawPine(g, pw * 0.85f, ph * 0.91f, ph * 0.25f, 0xFF08172A);
+        drawPine(g, pw * 0.92f, ph * 0.89f, ph * 0.32f, 0xFF06111F);
 
         // 4. Gentle snowfall
         Render2D.renderSnowfall(g, iw, ih, 48, 0.85f * openAnim);
@@ -130,7 +127,8 @@ public class MetelTitleScreen extends Screen {
         Render2D.fillRoundedRect(g, ucX + 41f, ucY + 41f, 10f, 10f, 5f, 0xFF22C55E);
         mf.drawString(g, nick, ucX + 60f, ucY + 14f, 15f, 0xFFFFFFFF);
         mf.drawString(g, "Client User", ucX + 60f, ucY + 34f, 11.5f, 0xFF94A3B8);
-        mf.drawString(g, "● Online", ucX + ucW - 62f, ucY + 12f, 10.5f, 0xFF4ADE80);
+        Render2D.fillRoundedRect(g, ucX + ucW - 58f, ucY + 14.5f, 6f, 6f, 3f, 0xFF22C55E);
+        mf.drawString(g, "Online", ucX + ucW - 48f, ucY + 12f, 10.5f, 0xFF4ADE80);
 
         // 6. Crystalline title header centered above glass panel
         float cardW = Math.min(400f, pw * 0.42f);
@@ -172,7 +170,7 @@ public class MetelTitleScreen extends Screen {
     }
 
     private void drawHillLayer(GuiGraphics g, float pw, float ph, float baseY, float amp, float freq, int color) {
-        int cols = 28;
+        int cols = 140;
         float w = pw / cols;
         for (int i = 0; i < cols; i++) {
             float x = i * w;
