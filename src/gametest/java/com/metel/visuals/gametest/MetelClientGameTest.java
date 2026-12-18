@@ -53,8 +53,9 @@ public class MetelClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(6);
             ctx.takeScreenshot("04_in_world_hud");
 
-            // 5. KillEffects: Колени
+            // 5. KillEffects: Колени (body kneeling & starting to sink into ground)
             ctx.runOnClient(mc -> {
+                WorldVisualsRenderer.clearKillBursts();
                 VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
                 if (ke != null) {
                     ke.setEnabled(true);
@@ -62,11 +63,12 @@ public class MetelClientGameTest implements FabricClientGameTest {
                 }
                 WorldVisualsRenderer.triggerShahedDemo();
             });
-            ctx.waitTicks(8);
+            ctx.waitTicks(12);
             ctx.takeScreenshot("05_kill_effect_koleni");
 
-            // 6. KillEffects: Сгорание
+            // 6. KillEffects: Сгорание (frozen charring body disintegrating into ash)
             ctx.runOnClient(mc -> {
+                WorldVisualsRenderer.clearKillBursts();
                 VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
                 if (ke != null) {
                     ke.setEnabled(true);
@@ -74,11 +76,12 @@ public class MetelClientGameTest implements FabricClientGameTest {
                 }
                 WorldVisualsRenderer.triggerShahedDemo();
             });
-            ctx.waitTicks(8);
+            ctx.waitTicks(11);
             ctx.takeScreenshot("06_kill_effect_sgoranie");
 
             // 7. KillEffects: Шахед
             ctx.runOnClient(mc -> {
+                WorldVisualsRenderer.clearKillBursts();
                 VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
                 if (ke != null) {
                     ke.setEnabled(true);

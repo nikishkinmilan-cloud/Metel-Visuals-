@@ -240,17 +240,45 @@ public final class WorldVisualsRenderer {
                 kit.remove();
                 continue;
             }
-            if (now - kb.spawnTime >= kb.detonateDelayMs) {
-                for (KillShard s : kb.shards) {
+            long elapsedMs = now - kb.spawnTime;
+            if (elapsedMs >= kb.detonateDelayMs) {
+                float postP = (float) (elapsedMs - kb.detonateDelayMs) / Math.max(1f, kb.durationMs - kb.detonateDelayMs);
+                boolean isBurnMode = "Сгорание".equals(kb.mode);
+                boolean isFreezeMode = "Заморозка".equals(kb.mode);
+                for (int si = 0; si < kb.shards.size(); si++) {
+                    KillShard s = kb.shards.get(si);
                     s.prevX = s.x;
                     s.prevY = s.y;
                     s.prevZ = s.z;
-                    s.x += s.vx;
-                    s.y += s.vy;
-                    s.z += s.vz;
-                    s.vy -= 0.014;
-                    s.vx *= 0.96;
-                    s.vz *= 0.96;
+                    if (isBurnMode) {
+                        if (postP > 0.22f) {
+                            double swirl = Math.sin(now * 0.0045 + si * 0.63) * 0.007;
+                            s.vx += swirl;
+                            s.vz += Math.cos(now * 0.0045 + si * 0.47) * 0.007;
+                            s.x += s.vx * 0.48;
+                            s.y += s.vy * 0.46;
+                            s.z += s.vz * 0.48;
+                            s.vx *= 0.985;
+                            s.vy *= 0.992;
+                            s.vz *= 0.985;
+                        }
+                    } else if (isFreezeMode) {
+                        if (postP >= 0.42f) {
+                            s.x += s.vx;
+                            s.y += s.vy;
+                            s.z += s.vz;
+                            s.vy -= 0.016;
+                            s.vx *= 0.97;
+                            s.vz *= 0.97;
+                        }
+                    } else {
+                        s.x += s.vx;
+                        s.y += s.vy;
+                        s.z += s.vz;
+                        s.vy -= 0.014;
+                        s.vx *= 0.96;
+                        s.vz *= 0.96;
+                    }
                 }
             }
         }
@@ -286,6 +314,10 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    public static void clearKillBursts() {
+        KILL_BURSTS.clear();
+    }
+
     public static void triggerShahedDemo() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -293,41 +325,115 @@ public final class WorldVisualsRenderer {
         Vec3 flatLook = new Vec3(look.x, 0, look.z);
         if (flatLook.lengthSqr() < 0.001) flatLook = new Vec3(0, 0, 1);
         else flatLook = flatLook.normalize();
-        Vec3 targetPos = mc.player.position().add(flatLook.x * 4.6, 0.1, flatLook.z * 4.6);
+        // Place dummy right on the ground in front of the player, facing slightly toward the camera
+        Vec3 targetPos = new Vec3(
+                mc.player.getX() + flatLook.x * 4.2,
+                mc.player.getY() + 0.9,
+                mc.player.getZ() + flatLook.z * 4.2
+        );
+        float yaw = (float) (Math.toDegrees(Math.atan2(-flatLook.x, -flatLook.z)));
         VisualModules.KillEffect ke = ModuleManager.get().getModule(VisualModules.KillEffect.class);
         String mode = ke != null ? ke.style.getValue() : "Колени";
         float sc = ke != null ? ke.size.getValue().floatValue() : 1.2f;
         int col = ke != null ? ke.color.getValue() : 0xFF7DD3FC;
         boolean trails = ke == null || ke.trails.getValue();
-        double durSec = ke != null ? ke.duration.getValue() : 1.6;
-        spawnKillBurstWithMode(mc.player.position().add(0, 1.2, 0), targetPos, mode, col, sc, durSec, trails);
+        double durSec = ke != null ? ke.duration.getValue() : 1.8;
+        spawnKillBurstWithMode(mc.player.position().add(0, 1.2, 0), targetPos, mode, col, sc, durSec, trails, yaw, 1.8f, 0.6f);
     }
 
     private static void spawnKillBurst(Vec3 from, Vec3 targetPos, VisualModules.KillEffect ke) {
+        float yaw = lastTarget != null ? lastTarget.getYRot() : 0f;
+        float bh = lastTarget != null ? lastTarget.getBbHeight() : 1.8f;
+        float bw = lastTarget != null ? lastTarget.getBbWidth() : 0.6f;
         spawnKillBurstWithMode(from, targetPos, ke.style.getValue(), ke.color.getValue(),
-                ke.size.getValue().floatValue(), ke.duration.getValue(), ke.trails.getValue());
+                ke.size.getValue().floatValue(), ke.duration.getValue(), ke.trails.getValue(), yaw, bh, bw);
     }
 
-    private static void spawnKillBurstWithMode(Vec3 from, Vec3 targetPos, String mode, int col, float sc, double durSec, boolean trails) {
+    private static void spawnKillBurstWithMode(Vec3 from, Vec3 targetPos, String mode, int col, float sc,
+                                               double durSec, boolean trails, float bodyYaw, float bbHeight, float bbWidth) {
         boolean isShahed = "Шахед".equals(mode) || "Хашед".equals(mode);
+        boolean isBurn = "Сгорание".equals(mode);
+        boolean isKneel = "Колени".equals(mode);
+        boolean isFreeze = "Заморозка".equals(mode);
         long delay = isShahed ? 2400L : 0L;
-        long dur = (long) (durSec * 1000.0) + delay;
-        int shardCount = (isShahed || "Супернова".equals(mode)) ? 48 : 28;
-        List<KillShard> shards = new ArrayList<>(shardCount);
-        for (int i = 0; i < shardCount; i++) {
-            double theta = RNG.nextDouble() * Math.PI * 2.0;
-            double phi = (RNG.nextDouble() - 0.30) * Math.PI;
-            double speed = (0.16 + RNG.nextDouble() * 0.28) * sc;
-            double vx = Math.cos(theta) * Math.cos(phi) * speed;
-            double vy = (Math.sin(phi) + 0.50) * speed;
-            double vz = Math.sin(theta) * Math.cos(phi) * speed;
-            shards.add(new KillShard(targetPos.x, targetPos.y, targetPos.z, vx, vy, vz));
+        double effectiveDur = (isKneel || isBurn) ? Math.max(durSec, 2.2) : durSec;
+        long dur = (long) (effectiveDur * 1000.0) + delay;
+        List<KillShard> shards;
+        if (isBurn) {
+            // Spawn 96 body-shaped ash flakes + hot embers across head/torso/arms/legs
+            int ashCount = 96;
+            shards = new ArrayList<>(ashCount);
+            double groundY = targetPos.y - bbHeight * 0.5;
+            double yawRad = Math.toRadians(bodyYaw);
+            double cr = Math.cos(yawRad), sr = Math.sin(yawRad);
+            float hScale = bbHeight / 1.8f;
+            float wScale = bbWidth / 0.6f;
+            for (int i = 0; i < ashCount; i++) {
+                double lx, ly, lz;
+                double pick = RNG.nextDouble();
+                if (pick < 0.22) {
+                    // Head volume
+                    lx = (RNG.nextDouble() - 0.5) * 0.48 * wScale;
+                    ly = (1.42 + RNG.nextDouble() * 0.44) * hScale;
+                    lz = (RNG.nextDouble() - 0.5) * 0.48 * wScale;
+                } else if (pick < 0.56) {
+                    // Torso volume
+                    lx = (RNG.nextDouble() - 0.5) * 0.48 * wScale;
+                    ly = (0.72 + RNG.nextDouble() * 0.70) * hScale;
+                    lz = (RNG.nextDouble() - 0.5) * 0.26 * wScale;
+                } else if (pick < 0.76) {
+                    // Arms volume
+                    double side = RNG.nextBoolean() ? 1.0 : -1.0;
+                    lx = side * (0.26 + RNG.nextDouble() * 0.22) * wScale;
+                    ly = (0.72 + RNG.nextDouble() * 0.68) * hScale;
+                    lz = (RNG.nextDouble() - 0.5) * 0.24 * wScale;
+                } else {
+                    // Legs volume
+                    double side = RNG.nextBoolean() ? 1.0 : -1.0;
+                    lx = side * (0.04 + RNG.nextDouble() * 0.19) * wScale;
+                    ly = RNG.nextDouble() * 0.72 * hScale;
+                    lz = (RNG.nextDouble() - 0.5) * 0.24 * wScale;
+                }
+                double wx = targetPos.x + lx * cr - lz * sr;
+                double wz = targetPos.z + lx * sr + lz * cr;
+                double wy = groundY + ly;
+                // Gentle wind drift + rising buoyant embers
+                double windX = 0.035 + (RNG.nextDouble() - 0.35) * 0.085;
+                double windY = 0.025 + RNG.nextDouble() * 0.095;
+                double windZ = (RNG.nextDouble() - 0.5) * 0.085;
+                shards.add(new KillShard(wx, wy, wz, windX, windY, windZ));
+            }
+        } else if (isFreeze) {
+            int iceCount = 44;
+            shards = new ArrayList<>(iceCount);
+            double groundY = targetPos.y - bbHeight * 0.5;
+            for (int i = 0; i < iceCount; i++) {
+                double lx = (RNG.nextDouble() - 0.5) * bbWidth * 1.1;
+                double ly = RNG.nextDouble() * bbHeight;
+                double lz = (RNG.nextDouble() - 0.5) * bbWidth * 1.1;
+                double theta = RNG.nextDouble() * Math.PI * 2.0;
+                double speed = (0.09 + RNG.nextDouble() * 0.17) * sc;
+                shards.add(new KillShard(targetPos.x + lx, groundY + ly, targetPos.z + lz,
+                        Math.cos(theta) * speed, 0.08 + RNG.nextDouble() * 0.14, Math.sin(theta) * speed));
+            }
+        } else {
+            int shardCount = (isShahed || "Супернова".equals(mode)) ? 48 : 28;
+            shards = new ArrayList<>(shardCount);
+            for (int i = 0; i < shardCount; i++) {
+                double theta = RNG.nextDouble() * Math.PI * 2.0;
+                double phi = (RNG.nextDouble() - 0.30) * Math.PI;
+                double speed = (0.16 + RNG.nextDouble() * 0.28) * sc;
+                double vx = Math.cos(theta) * Math.cos(phi) * speed;
+                double vy = (Math.sin(phi) + 0.50) * speed;
+                double vz = Math.sin(theta) * Math.cos(phi) * speed;
+                shards.add(new KillShard(targetPos.x, targetPos.y, targetPos.z, vx, vy, vz));
+            }
         }
         double launchAng = RNG.nextDouble() * Math.PI * 2.0;
         Vec3 launchFrom = isShahed
                 ? new Vec3(targetPos.x + Math.cos(launchAng) * 34.0, targetPos.y + 19.0, targetPos.z + Math.sin(launchAng) * 34.0)
                 : from;
-        KILL_BURSTS.add(new KillBurst(launchFrom, targetPos, mode, col, sc, delay, dur, trails, System.currentTimeMillis(), shards));
+        KILL_BURSTS.add(new KillBurst(launchFrom, targetPos, mode, col, sc, delay, dur, trails, System.currentTimeMillis(), shards, bodyYaw, bbHeight, bbWidth));
     }
 
     private static WorldParticle spawnWorldParticle(double px, double py, double pz, double spdMul) {
@@ -637,48 +743,170 @@ public final class WorldVisualsRenderer {
                     drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_STAR)), cam, sx, sy, sz, 0.22f * kb.scale, 240, 249, 255, ringA);
                 }
             } else if ("Колени".equals(mode)) {
-                // Matching screenshot 1000017667.jpg: sky beam + rising ice spikes circle + halo
-                int a = Math.max(0, Math.round(240 * (1f - postFrac * 0.85f)));
-                float rise = Math.min(1f, postFrac * 2.4f);
-                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty + 11.5f * kb.scale, tz,
-                        0.48f * kb.scale * (1f - postFrac * 0.5f), 0.18f * kb.scale, 16, 186, 230, 253, Math.round(135 * (1f - postFrac)), false);
-                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty + 11.5f * kb.scale, tz,
-                        0.22f * kb.scale * (1f - postFrac * 0.5f), 0.08f * kb.scale, 12, 240, 249, 255, Math.round(180 * (1f - postFrac)), false);
-                for (int i = 0; i < 8; i++) {
-                    double ang = i * (Math.PI / 4.0) + 0.18;
-                    float dist = (0.72f + (i % 2) * 0.18f) * kb.scale;
+                // Real kneeling + sinking into the ground animation with glowing ground portal & soft additive light
+                float groundY = ty - kb.bbHeight * 0.5f;
+                float kneelT = Math.min(1f, postFrac / 0.38f);
+                float kneelEase = 1f - (float) Math.pow(1f - kneelT, 3.0);
+                float sinkT = postFrac <= 0.34f ? 0f : Math.min(1f, (postFrac - 0.34f) / 0.66f);
+                float sinkEase = sinkT * sinkT * (3f - 2f * sinkT);
+                float sinkOffset = sinkEase * kb.bbHeight * 1.18f;
+                int bodyA = Math.max(0, Math.round(235 * (1f - Math.max(0f, (postFrac - 0.55f) / 0.45f))));
+
+                // Expanding glowing ground sinkhole/portal ring & frost decal
+                float portalR = (0.38f + Math.min(1f, postFrac * 2.2f) * 0.95f) * kb.scale;
+                int portalA = Math.max(0, Math.round(220 * (1f - Math.max(0f, (postFrac - 0.72f) / 0.28f))));
+                VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+                VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_RUNE)), tx, groundY + 0.02f, tz,
+                        portalR * 1.35f, postFrac * 1.8f, r, g, b, Math.round(portalA * 0.85f));
+                drawGroundDecal(mat, glowVc, tx, groundY + 0.015f, tz, portalR * 1.8f, 0f, r, g, b, Math.round(portalA * 0.55f));
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + 0.03f, tz,
+                        portalR * 0.85f, 0.028f * kb.scale, 36, 6, 0f, 0f, 210, 240, 255, portalA);
+
+                // Dark pit core right under the kneeling body so it visibly sinks INTO something
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), tx, groundY + 0.025f, tz,
+                        portalR * 0.92f, 0f, 8, 18, 36, Math.round(portalA * 0.75f));
+
+                // Draw articulated 3D kneeling silhouette (clips cleanly under groundY as it sinks!)
+                drawKneelingBody3D(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                        tx, groundY, tz, kb.bodyYaw, kb.bbHeight, kb.bbWidth,
+                        kneelEase, sinkOffset, r, g, b, bodyA);
+
+                // Soft additive vertical glow column (NO ugly opaque grey pipe!)
+                float beamFade = (1f - sinkEase * 0.65f) * (1f - Math.max(0f, (postFrac - 0.70f) / 0.30f));
+                int beamA = Math.max(0, Math.round(92 * beamFade));
+                for (int bi = 0; bi < 10; bi++) {
+                    float by = groundY + 0.25f + bi * 0.52f * kb.scale;
+                    float bs = (1.55f - bi * 0.08f) * kb.scale;
+                    drawBillboard(mat, glowVc, cam, tx, by, tz, bs, r, g, b, Math.max(0, beamA - bi * 6));
+                }
+
+                // Rising thin halo above bowed head while visible
+                float headTopY = groundY + kb.bbHeight * (1f - kneelEase * 0.28f) - sinkOffset + 0.26f;
+                if (headTopY > groundY + 0.05f) {
+                    drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, headTopY, tz,
+                            0.36f * kb.scale, 0.022f * kb.scale, 28, 6, 0f, 0f, 224, 242, 255, Math.round(bodyA * 0.9f));
+                }
+
+                // Rising slender ice crystal spikes around rim
+                float spikeRise = Math.min(1f, postFrac * 2.5f) * (1f - Math.max(0f, (postFrac - 0.75f) / 0.25f));
+                for (int i = 0; i < 6; i++) {
+                    double ang = i * (Math.PI / 3.0) + 0.2;
+                    float dist = (0.78f + (i % 2) * 0.16f) * kb.scale;
                     float cx = tx + (float) Math.cos(ang) * dist;
                     float cz = tz + (float) Math.sin(ang) * dist;
-                    float hSpike = (0.85f + (i % 2) * 0.45f) * kb.scale * rise;
-                    drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), cx, ty - 0.85f, cz, 0.19f * kb.scale, hSpike,
-                            (float) Math.sin(ang) * 0.22f, (float) -Math.cos(ang) * 0.22f, 125, 211, 252, a);
+                    drawHexCrystal3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), cx, groundY, cz,
+                            0.11f * kb.scale, (0.52f + (i % 2) * 0.30f) * kb.scale * spikeRise,
+                            (float) Math.sin(ang) * 0.28f, (float) -Math.cos(ang) * 0.28f, 165, 228, 255, Math.round(portalA * 0.85f));
                 }
-                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty + 1.35f * kb.scale, tz, 0.42f * kb.scale, 0.032f, 28, 6, 0f, 0f, 224, 242, 254, a);
-                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, (0.65f + postFrac * 1.4f) * kb.scale, 0.05f, 32, 6, 0f, 0f, 56, 189, 248, a);
+
+                // Soft rising soul/frost wisps from the ground ring
+                for (int wi = 0; wi < 12; wi++) {
+                    double ang = wi * 0.55 + postFrac * 3.8;
+                    float wr = (0.28f + (wi % 3) * 0.18f) * kb.scale;
+                    float wx = tx + (float) Math.cos(ang) * wr;
+                    float wz = tz + (float) Math.sin(ang) * wr;
+                    float wy = groundY + ((postFrac * 2.2f + wi * 0.19f) % 1.0f) * 2.2f * kb.scale;
+                    int wa = Math.max(0, Math.round(190 * (1f - postFrac)));
+                    drawBillboard(mat, starVc, cam, wx, wy, wz, 0.16f * kb.scale, 220, 244, 255, wa);
+                }
             } else if ("Сгорание".equals(mode)) {
-                // Matching screenshot 1000017653.jpg: fiery flash + orange shockwave + burning embers flying out & cooling
-                int fireA = Math.max(0, Math.round(240 * (1f - postFrac)));
-                if (postFrac < 0.48f) {
-                    float f = 1f - postFrac / 0.48f;
-                    drawShadedSphere3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty + 0.1f, tz, (0.45f + postFrac * 2.1f) * kb.scale, 8, 12, 255, 145, 30, Math.round(200 * f));
-                    drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam, tx, ty + 0.1f, tz, 3.2f * kb.scale * f, 255, 185, 60, Math.round(220 * f));
+                // Freeze in place -> char & glow incandescent -> disintegrate into drifting ash & embers
+                float groundY = ty - kb.bbHeight * 0.5f;
+                VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+                VertexConsumer starVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
+
+                // Body silhouette freezes, heats up & chars, then dissolves away as ash takes over
+                float charProg = Math.min(1f, postFrac / 0.38f);
+                float dissolveProg = postFrac < 0.24f ? 0f : Math.min(1f, (postFrac - 0.24f) / 0.50f);
+                int bodyA = Math.max(0, Math.round(240 * (1f - dissolveProg)));
+                if (bodyA > 8) {
+                    int br, bg, bb;
+                    if (charProg < 0.45f) {
+                        // Incandescent orange-white ignition sweep
+                        float tHot = charProg / 0.45f;
+                        br = 255;
+                        bg = Math.round(215 - tHot * 95);
+                        bb = Math.round(125 - tHot * 90);
+                    } else {
+                        // Cooling into charred black charcoal
+                        float tChar = (charProg - 0.45f) / 0.55f;
+                        br = Math.round(255 - tChar * 225);
+                        bg = Math.round(120 - tChar * 98);
+                        bb = Math.round(35 - tChar * 18);
+                    }
+                    drawStandingCharredBody3D(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                            tx, groundY, tz, kb.bodyYaw, kb.bbHeight, kb.bbWidth,
+                            1f - dissolveProg * 0.12f, br, bg, bb, bodyA);
+                    // Subtle burning rim glow around the frozen torso (additive, no opaque plastic dome!)
+                    float glowHeat = (1f - dissolveProg) * (0.4f + 0.6f * (float) Math.sin(charProg * Math.PI));
+                    drawBillboard(mat, glowVc, cam, tx, groundY + kb.bbHeight * 0.55f, tz,
+                            2.1f * kb.scale, 255, 130, 30, Math.round(145 * glowHeat));
                 }
-                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, (0.45f + postFrac * 2.7f) * kb.scale, 0.075f * (1f - postFrac * 0.5f), 32, 6, 0f, 0f, 255, 130, 20, fireA);
-                int emberA = Math.max(0, Math.round(235 * (1f - postFrac * 0.8f)));
-                int cr = Math.round(255 * (1f - postFrac * 0.65f));
-                int cg = Math.round(125 * (1f - postFrac * 0.82f));
-                int cb = Math.round(35 * (1f - postFrac * 0.85f));
-                for (KillShard s : kb.shards) {
-                    drawOctahedron(mat, consumers.getBuffer(RenderTypes.debugQuads()), (float) s.x, (float) s.y, (float) s.z, 0.085f * kb.scale, 0.06f * kb.scale, cr, cg, cb, emberA);
+
+                // Scorch mark & fading ember ring on the ground
+                int ringA = Math.max(0, Math.round(190 * (1f - postFrac)));
+                drawGroundDecal(mat, glowVc, tx, groundY + 0.02f, tz, (0.95f + postFrac * 0.85f) * kb.scale, 0f, 255, 110, 25, Math.round(ringA * 0.6f));
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + 0.025f, tz,
+                        (0.45f + postFrac * 1.1f) * kb.scale, 0.024f * kb.scale, 32, 6, 0f, 0f, 255, 120, 25, ringA);
+
+                // Drifting ash flakes (grey/charcoal) + glowing cooling embers (orange/gold -> red -> soot)
+                float ashFade = Math.min(1f, postFrac / 0.28f) * (1f - Math.max(0f, (postFrac - 0.68f) / 0.32f));
+                int ashCount = kb.shards.size();
+                for (int si = 0; si < ashCount; si++) {
+                    KillShard s = kb.shards.get(si);
+                    boolean isEmber = (si % 3 == 0);
+                    float life = Math.max(0f, Math.min(1f, (postFrac - (si % 7) * 0.025f) / 0.80f));
+                    if (isEmber) {
+                        int ea = Math.max(0, Math.round(235 * (1f - life * life)));
+                        int er = 255;
+                        int eg = Math.round(195 * (1f - life * 0.82f));
+                        int eb = Math.round(70 * (1f - life * 0.90f));
+                        drawBillboard(mat, starVc, cam, (float) s.x, (float) s.y, (float) s.z,
+                                (0.11f - life * 0.045f) * kb.scale, er, eg, eb, ea);
+                    } else {
+                        int sa = Math.max(0, Math.round(205 * ashFade));
+                        int tone = 42 + (si % 5) * 14;
+                        float flakeSz = (0.048f + (si % 3) * 0.014f) * kb.scale;
+                        drawOctahedron(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                                (float) s.x, (float) s.y, (float) s.z, flakeSz, flakeSz * 0.45f,
+                                tone, tone, tone + 4, sa);
+                    }
                 }
-            } else if ("Заморозка".equals(mode) || "Тюрьма".equals(mode)) {
-                int iceA = Math.max(0, Math.round(200 * (1f - postFrac * 0.85f)));
+            } else if ("Заморозка".equals(mode)) {
+                // Separate Freeze effect: frost climbs up the real body, then shatters into falling ice shards
+                float groundY = ty - kb.bbHeight * 0.5f;
+                float growT = Math.min(1f, postFrac / 0.45f);
+                float shatterT = postFrac < 0.45f ? 0f : (postFrac - 0.45f) / 0.55f;
+                if (shatterT < 0.12f) {
+                    int iceA = Math.max(0, Math.round(210 * (1f - shatterT / 0.12f)));
+                    drawStandingCharredBody3D(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                            tx, groundY, tz, kb.bodyYaw, kb.bbHeight * growT, kb.bbWidth * 1.06f,
+                            1.0f, 145, 220, 255, iceA);
+                }
+                int shardA = Math.max(0, Math.round(235 * (1f - shatterT)));
+                if (postFrac >= 0.40f) {
+                    for (KillShard s : kb.shards) {
+                        drawOctahedron(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                                (float) s.x, (float) s.y, (float) s.z, 0.075f * kb.scale, 0.11f * kb.scale,
+                                185, 235, 255, shardA);
+                    }
+                }
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_SNOW)), tx, groundY + 0.02f, tz,
+                        (0.65f + postFrac * 1.2f) * kb.scale, postFrac * 1.4f, 190, 238, 255, Math.round(200 * (1f - postFrac)));
+            } else if ("Тюрьма".equals(mode)) {
+                // Separate Ice Prison cube with beveled pillar edges
+                float groundY = ty - kb.bbHeight * 0.5f;
+                int iceA = Math.max(0, Math.round(200 * (1f - Math.max(0f, (postFrac - 0.72f) / 0.28f))));
                 float sR = 0.68f * kb.scale;
-                float sH = 1.95f * kb.scale;
-                drawCylinderTube3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.85f, tz, tx, ty - 0.85f + sH, tz,
-                        sR, sR * 0.96f, 4, 125, 211, 252, iceA / 2, false);
-                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f, tz, sR * 1.1f, 0.03f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
-                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, ty - 0.82f + sH, tz, sR * 1.05f, 0.03f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
+                float sH = 1.98f * kb.scale;
+                drawWireBox(mat, consumers.getBuffer(RenderTypes.debugQuads()),
+                        new AABB(tx - sR, groundY, tz - sR, tx + sR, groundY + sH, tz + sR),
+                        0.045f * kb.scale, 185, 235, 255, iceA);
+                drawGroundDecal(mat, consumers.getBuffer(RenderTypes.eyes(TEX_RUNE)), tx, groundY + 0.02f, tz,
+                        sR * 1.6f, postFrac * 0.6f, 125, 211, 252, Math.round(iceA * 0.8f));
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + 0.03f, tz, sR * 1.15f, 0.028f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
+                drawTorus3D(mat, consumers.getBuffer(RenderTypes.debugQuads()), tx, groundY + sH, tz, sR * 1.12f, 0.028f, 28, 6, 0f, 0f, 224, 242, 254, iceA);
             } else if ("Душа".equals(mode)) {
                 float riseY = ty + postFrac * 3.6f * kb.scale;
                 int sA = Math.max(0, Math.round(235 * (1f - postFrac)));
@@ -735,7 +963,7 @@ public final class WorldVisualsRenderer {
                 }
             }
 
-            if (!"Сингулярность".equals(mode)) {
+            if (!"Сингулярность".equals(mode) && !"Колени".equals(mode) && !"Сгорание".equals(mode) && !"Заморозка".equals(mode) && !"Тюрьма".equals(mode)) {
                 int shardA = Math.max(0, Math.round(240 * (1f - postFrac * postFrac)));
                 float sSize = 0.22f * kb.scale * (1f - postFrac * 0.45f);
                 Identifier shardTex = "Кристаллы".equals(mode) ? TEX_SNOW : TEX_STAR;
@@ -1918,6 +2146,150 @@ public final class WorldVisualsRenderer {
         }
     }
 
+    private static void drawOrientedBox3D(Matrix4f mat, VertexConsumer vc,
+                                          float pivotX, float pivotY, float pivotZ,
+                                          float yawDeg, float pitchDeg,
+                                          float lx1, float ly1, float lz1,
+                                          float lx2, float ly2, float lz2,
+                                          int r, int g, int b, int a, float groundClipY) {
+        if (a <= 4) return;
+        double yaw = Math.toRadians(yawDeg);
+        double cy = Math.cos(yaw), sy = Math.sin(yaw);
+        double pit = Math.toRadians(pitchDeg);
+        double cp = Math.cos(pit), sp = Math.sin(pit);
+
+        // Build 8 local corners transformed by pitch (around local X) then yaw (around world Y)
+        float[][] local = {
+                {lx1, ly1, lz1}, {lx2, ly1, lz1}, {lx2, ly1, lz2}, {lx1, ly1, lz2},
+                {lx1, ly2, lz1}, {lx2, ly2, lz1}, {lx2, ly2, lz2}, {lx1, ly2, lz2}
+        };
+        float[][] w = new float[8][3];
+        boolean anyAbove = false;
+        for (int i = 0; i < 8; i++) {
+            float x = local[i][0];
+            float y = local[i][1];
+            float z = local[i][2];
+            // Pitch around X
+            float yp = (float) (y * cp - z * sp);
+            float zp = (float) (y * sp + z * cp);
+            // Yaw around Y
+            float wx = (float) (pivotX + x * cy - zp * sy);
+            float wy = pivotY + yp;
+            float wz = (float) (pivotZ + x * sy + zp * cy);
+            if (wy > groundClipY + 0.01f) anyAbove = true;
+            if (wy < groundClipY) wy = groundClipY;
+            w[i][0] = wx;
+            w[i][1] = wy;
+            w[i][2] = wz;
+        }
+        if (!anyAbove) return;
+
+        int[][] faces = {
+                {4, 5, 6, 7}, // top
+                {0, 3, 2, 1}, // bottom
+                {3, 2, 6, 7}, // front
+                {1, 0, 4, 5}, // back
+                {0, 3, 7, 4}, // left
+                {2, 1, 5, 6}  // right
+        };
+        float[] shade = {1.12f, 0.58f, 0.96f, 0.78f, 0.86f, 0.82f};
+        for (int fi = 0; fi < 6; fi++) {
+            int[] f = faces[fi];
+            float s = shade[fi];
+            int fr = Math.min(255, Math.round(r * s));
+            int fg = Math.min(255, Math.round(g * s));
+            int fb = Math.min(255, Math.round(b * s));
+            for (int k = 0; k < 4; k++) {
+                float[] pt = w[f[k]];
+                vc.addVertex(mat, pt[0], pt[1], pt[2]).setColor(fr, fg, fb, a);
+            }
+        }
+    }
+
+    private static void drawKneelingBody3D(Matrix4f mat, VertexConsumer vc,
+                                           float tx, float groundY, float tz,
+                                           float yawDeg, float bbHeight, float bbWidth,
+                                           float kneelEase, float sinkOffset,
+                                           int r, int g, int b, int a) {
+        if (a <= 6) return;
+        float hs = bbHeight / 1.8f;
+        float ws = bbWidth / 0.6f;
+        // Hip drops from standing (0.75m) down to kneeling (~0.36m), then sinks below groundY
+        float hipY = groundY + (0.75f - kneelEase * 0.39f) * hs - sinkOffset;
+        float torsoPitch = kneelEase * 24f;
+        float headPitch = kneelEase * 32f;
+        float armPitch = kneelEase * -22f;
+        float thighPitch = kneelEase * -10f;
+        float shinPitch = kneelEase * 82f;
+
+        // Torso
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, torsoPitch,
+                -0.24f * ws, 0.0f, -0.12f * ws, 0.24f * ws, 0.72f * hs, 0.12f * ws,
+                r, g, b, a, groundY);
+        // Head bowed forward
+        double tr = Math.toRadians(torsoPitch);
+        float neckOffY = (float) (0.72f * hs * Math.cos(tr));
+        float neckOffZ = (float) (0.72f * hs * Math.sin(tr));
+        double yr = Math.toRadians(yawDeg);
+        float headX = (float) (tx - neckOffZ * Math.sin(yr));
+        float headZ = (float) (tz + neckOffZ * Math.cos(yr));
+        drawOrientedBox3D(mat, vc, headX, hipY + neckOffY, headZ, yawDeg, headPitch,
+                -0.23f * ws, 0.0f, -0.23f * ws, 0.23f * ws, 0.45f * hs, 0.23f * ws,
+                Math.min(255, r + 35), Math.min(255, g + 25), Math.min(255, b + 15), a, groundY);
+        // Arms hanging downward
+        float shY = hipY + (float) (0.64f * hs * Math.cos(tr));
+        float shZ = (float) (0.64f * hs * Math.sin(tr));
+        float shX = (float) (tx - shZ * Math.sin(yr));
+        float shZw = (float) (tz + shZ * Math.cos(yr));
+        drawOrientedBox3D(mat, vc, shX, shY, shZw, yawDeg, armPitch,
+                -0.44f * ws, -0.66f * hs, -0.10f * ws, -0.24f * ws, 0.04f * hs, 0.10f * ws,
+                r, g, b, a, groundY);
+        drawOrientedBox3D(mat, vc, shX, shY, shZw, yawDeg, armPitch,
+                0.24f * ws, -0.66f * hs, -0.10f * ws, 0.44f * ws, 0.04f * hs, 0.10f * ws,
+                r, g, b, a, groundY);
+        // Upper legs (thighs going down to knees)
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, thighPitch,
+                -0.23f * ws, -0.40f * hs, -0.10f * ws, -0.02f * ws, 0.0f, 0.10f * ws,
+                r, g, b, a, groundY);
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, thighPitch,
+                0.02f * ws, -0.40f * hs, -0.10f * ws, 0.23f * ws, 0.0f, 0.10f * ws,
+                r, g, b, a, groundY);
+        // Lower legs (shins folded backward on the ground when kneeling)
+        float kneeY = hipY - 0.36f * hs;
+        drawOrientedBox3D(mat, vc, tx, kneeY, tz, yawDeg, shinPitch,
+                -0.23f * ws, -0.38f * hs, -0.09f * ws, -0.02f * ws, 0.0f, 0.09f * ws,
+                r, g, b, a, groundY);
+        drawOrientedBox3D(mat, vc, tx, kneeY, tz, yawDeg, shinPitch,
+                0.02f * ws, -0.38f * hs, -0.09f * ws, 0.23f * ws, 0.0f, 0.09f * ws,
+                r, g, b, a, groundY);
+    }
+
+    private static void drawStandingCharredBody3D(Matrix4f mat, VertexConsumer vc,
+                                                  float tx, float groundY, float tz,
+                                                  float yawDeg, float bbHeight, float bbWidth,
+                                                  float scaleMul, int r, int g, int b, int a) {
+        if (a <= 6 || bbHeight <= 0.05f) return;
+        float hs = (bbHeight / 1.8f) * scaleMul;
+        float ws = (bbWidth / 0.6f) * scaleMul;
+        float hipY = groundY + 0.72f * hs;
+        // Legs
+        drawOrientedBox3D(mat, vc, tx, groundY, tz, yawDeg, 0f,
+                -0.22f * ws, 0f, -0.10f * ws, -0.02f * ws, 0.72f * hs, 0.10f * ws, r, g, b, a, groundY);
+        drawOrientedBox3D(mat, vc, tx, groundY, tz, yawDeg, 0f,
+                0.02f * ws, 0f, -0.10f * ws, 0.22f * ws, 0.72f * hs, 0.10f * ws, r, g, b, a, groundY);
+        // Torso
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, 0f,
+                -0.24f * ws, 0f, -0.12f * ws, 0.24f * ws, 0.70f * hs, 0.12f * ws, r, g, b, a, groundY);
+        // Arms
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, 0f,
+                -0.44f * ws, 0.04f * hs, -0.10f * ws, -0.24f * ws, 0.70f * hs, 0.10f * ws, r, g, b, a, groundY);
+        drawOrientedBox3D(mat, vc, tx, hipY, tz, yawDeg, 0f,
+                0.24f * ws, 0.04f * hs, -0.10f * ws, 0.44f * ws, 0.70f * hs, 0.10f * ws, r, g, b, a, groundY);
+        // Head
+        drawOrientedBox3D(mat, vc, tx, hipY + 0.70f * hs, tz, yawDeg, 0f,
+                -0.23f * ws, 0f, -0.23f * ws, 0.23f * ws, 0.44f * hs, 0.23f * ws, r, g, b, a, groundY);
+    }
+
     private static void drawCube(Matrix4f mat, VertexConsumer vc, float x1, float y1, float z1,
                                  float x2, float y2, float z2, int r, int g, int b, int a) {
         vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a);
@@ -2383,7 +2755,7 @@ public final class WorldVisualsRenderer {
 
     private record KillBurst(Vec3 from, Vec3 target, String mode, int color, float scale,
                              long detonateDelayMs, long durationMs, boolean trails, long spawnTime,
-                             List<KillShard> shards) {
+                             List<KillShard> shards, float bodyYaw, float bbHeight, float bbWidth) {
     }
 
     private static void renderItemEsp(Matrix4f mat, VertexConsumer vc, MultiBufferSource consumers, Camera cam, Minecraft mc) {
