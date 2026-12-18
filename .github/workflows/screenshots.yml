@@ -27,6 +27,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
 
       - name: Install Xvfb and Mesa software OpenGL
         run: |
@@ -36,7 +38,7 @@ jobs:
       - name: Run Fabric Client GameTest with Xvfb
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" \
-            ./gradlew runClientGameTest --no-daemon \
+            gradle runClientGameTest --no-daemon \
             -Dfabric.client.gametest.disableNetworkSynchronizer=true
 
       - name: Collect screenshots and push to metel-shots
@@ -45,7 +47,7 @@ jobs:
           rm -rf shots
           mkdir -p shots
           find run build -type f -name "*.png" -exec cp {} shots/ \; 2>/dev/null || true
-          LOG_FILE=$(find run build -type f -name "latest.log" | head -n 1 || true)
+          LOG_FILE=$(find run build -type f -name "latest.log" 2>/dev/null | head -n 1 || true)
           if [ -n "$LOG_FILE" ]; then
             cp "$LOG_FILE" shots/latest.log
           fi
@@ -56,5 +58,5 @@ jobs:
           git checkout --orphan metel-shots
           git rm -rf --cached . >/dev/null 2>&1 || true
           git add -f shots/
-          git commit -m "Metel Visuals screenshots (${GITHUB_SHA::7})"
+          git commit --allow-empty -m "Metel Visuals screenshots (${GITHUB_SHA::7})"
           git push -f origin metel-shots
