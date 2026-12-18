@@ -118,16 +118,16 @@ public class MetelTitleScreen extends Screen {
         float ucY = 22f;
         float ucW = 220f;
         float ucH = 60f;
-        Render2D.drawRoundedRect(g, ucX, ucY, ucW, ucH, 12f, 0x88132238);
+        Render2D.fillRoundedRect(g, ucX, ucY, ucW, ucH, 12f, 0x88132238);
         Render2D.drawRoundedOutline(g, ucX, ucY, ucW, ucH, 12f, 1.2f, 0x447DD3FC);
         // Avatar tile
-        Render2D.drawRoundedRect(g, ucX + 10f, ucY + 10f, 40f, 40f, 8f, 0xFF1E3A5F);
+        Render2D.fillRoundedRect(g, ucX + 10f, ucY + 10f, 40f, 40f, 8f, 0xFF1E3A5F);
         Render2D.drawRoundedOutline(g, ucX + 10f, ucY + 10f, 40f, 40f, 8f, 1f, 0x667DD3FC);
         String nick = Minecraft.getInstance().getUser().getName();
         String initial = nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase();
         mf.drawCenteredString(g, initial, ucX + 30f, ucY + 21f, 18f, 0xFFE0F2FE);
         // Online indicator dot
-        Render2D.drawRoundedRect(g, ucX + 41f, ucY + 41f, 10f, 10f, 5f, 0xFF22C55E);
+        Render2D.fillRoundedRect(g, ucX + 41f, ucY + 41f, 10f, 10f, 5f, 0xFF22C55E);
         mf.drawString(g, nick, ucX + 60f, ucY + 14f, 15f, 0xFFFFFFFF);
         mf.drawString(g, "Client User", ucX + 60f, ucY + 34f, 11.5f, 0xFF94A3B8);
         mf.drawString(g, "● Online", ucX + ucW - 62f, ucY + 12f, 10.5f, 0xFF4ADE80);
@@ -148,7 +148,7 @@ public class MetelTitleScreen extends Screen {
         mf.drawCenteredString(g, "◆", pw * 0.5f, titleY + 42f, 16f, 0xFF7DD3FC);
 
         // 7. Frosted glass button panel
-        Render2D.drawRoundedRect(g, cardX, cardY, cardW, cardH, 18f, 0x6E18283E);
+        Render2D.fillRoundedRect(g, cardX, cardY, cardW, cardH, 18f, 0x6E18283E);
         Render2D.drawRoundedOutline(g, cardX, cardY, cardW, cardH, 18f, 1.4f, 0x55A5E4FF);
 
         for (int i = 0; i < LABELS.length; i++) {
@@ -160,7 +160,7 @@ public class MetelTitleScreen extends Screen {
 
             int fill = Render2D.lerpColor(0x8824364F, 0xB80EA5E9, btnHover[i] * 0.7f);
             int outline = Render2D.lerpColor(0x44CBD5E1, 0xAA7DD3FC, btnHover[i]);
-            Render2D.drawRoundedRect(g, bx, by, bw, btnH, 10f, fill);
+            Render2D.fillRoundedRect(g, bx, by, bw, btnH, 10f, fill);
             Render2D.drawRoundedOutline(g, bx, by, bw, btnH, 10f, 1.1f, outline);
             mf.drawCenteredString(g, LABELS[i], bx + bw * 0.5f, by + (btnH - 15f) * 0.5f, 15.5f, 0xFFF8FAFC);
         }

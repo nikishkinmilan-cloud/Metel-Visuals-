@@ -133,11 +133,11 @@ public class ClickGuiScreen extends Screen {
         float sideW = 186f;
 
         // Window body
-        Render2D.drawRoundedRect(g, wx, wy, ww, wh, 14f, BG_WIN);
+        Render2D.fillRoundedRect(g, wx, wy, ww, wh, 14f, BG_WIN);
         Render2D.drawRoundedOutline(g, wx, wy, ww, wh, 14f, 1.3f, 0x4D7DD3FC);
 
         // Left Sidebar
-        Render2D.drawRoundedRect(g, wx, wy, sideW, wh, 14f, BG_SIDEBAR);
+        Render2D.fillRoundedRect(g, wx, wy, sideW, wh, 14f, BG_SIDEBAR);
         g.fill(Math.round(wx + sideW - 1), Math.round(wy + 12), Math.round(wx + sideW), Math.round(wy + wh - 12), 0x227DD3FC);
 
         MetelFontRenderer mf = MetelFontRenderer.get();
@@ -150,10 +150,10 @@ public class ClickGuiScreen extends Screen {
             boolean active = (cat == activeCategory);
             boolean hover = mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f;
             if (active) {
-                Render2D.drawRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x441E4A73);
-                Render2D.drawRoundedRect(g, wx + 10f, navY + 8f, 3.5f, 18f, 2f, ACCENT);
+                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x441E4A73);
+                Render2D.fillRoundedRect(g, wx + 10f, navY + 8f, 3.5f, 18f, 2f, ACCENT);
             } else if (hover) {
-                Render2D.drawRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x2238BDF8);
+                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x2238BDF8);
             }
             mf.drawString(g, cat.getIcon() + "  " + cat.getDisplayName(), wx + 24f, navY + 10.5f, 13.5f,
                     active ? 0xFFFFFFFF : TEXT_MUTED);
@@ -162,13 +162,13 @@ public class ClickGuiScreen extends Screen {
 
         // Bottom-left user badge
         float ubY = wy + wh - 56f;
-        Render2D.drawRoundedRect(g, wx + 12f, ubY, sideW - 24f, 44f, 9f, 0x88132238);
+        Render2D.fillRoundedRect(g, wx + 12f, ubY, sideW - 24f, 44f, 9f, 0x88132238);
         Render2D.drawRoundedOutline(g, wx + 12f, ubY, sideW - 24f, 44f, 9f, 1f, 0x337DD3FC);
         String nick = Minecraft.getInstance().getUser().getName();
-        Render2D.drawRoundedRect(g, wx + 20f, ubY + 9f, 26f, 26f, 6f, 0xFF1E3A5F);
+        Render2D.fillRoundedRect(g, wx + 20f, ubY + 9f, 26f, 26f, 6f, 0xFF1E3A5F);
         mf.drawCenteredString(g, nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase(), wx + 33f, ubY + 16f, 13f, 0xFFE0F2FE);
         mf.drawString(g, nick, wx + 54f, ubY + 10f, 12f, 0xFFFFFFFF);
-        Render2D.drawRoundedRect(g, wx + 54f, ubY + 26f, 52f, 12f, 5f, 0xFF0EA5E9);
+        Render2D.fillRoundedRect(g, wx + 54f, ubY + 26f, 52f, 12f, 5f, 0xFF0EA5E9);
         mf.drawCenteredString(g, "PREMIUM", wx + 80f, ubY + 28.5f, 8f, 0xFFFFFFFF);
 
         // Right Main Area Header
@@ -183,7 +183,7 @@ public class ClickGuiScreen extends Screen {
         float sbW = 190f;
         float sbX = rx + rw - sbW - 58f;
         float sbY = wy + 20f;
-        Render2D.drawRoundedRect(g, sbX, sbY, sbW, 28f, 8f, 0xBB0A1322);
+        Render2D.fillRoundedRect(g, sbX, sbY, sbW, 28f, 8f, 0xBB0A1322);
         Render2D.drawRoundedOutline(g, sbX, sbY, sbW, 28f, 8f, 1f, searchFocused ? ACCENT : BORDER);
         String searchDisp = searchQuery.isEmpty() && !searchFocused ? "Поиск..." : searchQuery + (searchFocused ? "|" : "");
         mf.drawString(g, searchDisp, sbX + 10f, sbY + 8.5f, 12f, searchQuery.isEmpty() ? TEXT_MUTED : TEXT_MAIN);
@@ -192,7 +192,7 @@ public class ClickGuiScreen extends Screen {
         float cx = wx + ww - 36f;
         float cy = wy + 20f;
         boolean closeHover = mx >= cx && mx <= cx + 26f && my >= cy && my <= cy + 26f;
-        Render2D.drawRoundedRect(g, cx, cy, 26f, 26f, 7f, closeHover ? 0xCCF43F5E : 0x66162844);
+        Render2D.fillRoundedRect(g, cx, cy, 26f, 26f, 7f, closeHover ? 0xCCF43F5E : 0x66162844);
         mf.drawCenteredString(g, "×", cx + 13f, cy + 5.5f, 15f, 0xFFFFFFFF);
 
         // Content area
@@ -255,11 +255,11 @@ public class ClickGuiScreen extends Screen {
         m.stepAnimations(hover, step);
         boolean exp = (expandedModule == m);
 
-        Render2D.drawRoundedRect(g, x, y, w, h, 10f, hover ? BG_CARD_HOVER : BG_CARD);
+        Render2D.fillRoundedRect(g, x, y, w, h, 10f, hover ? BG_CARD_HOVER : BG_CARD);
         Render2D.drawRoundedOutline(g, x, y, w, h, 10f, 1f, exp ? ACCENT : (m.isEnabled() ? 0x4438BDF8 : 0x227DD3FC));
 
         if (m.isEnabled()) {
-            Render2D.drawRoundedRect(g, x + 2f, y + 11f, 3.5f, h - 22f, 2f, ACCENT);
+            Render2D.fillRoundedRect(g, x + 2f, y + 11f, 3.5f, h - 22f, 2f, ACCENT);
         }
 
         mf.drawString(g, m.getIcon() + "  " + m.getName(), x + 14f, y + 17f, 13.5f, m.isEnabled() ? 0xFFFFFFFF : 0xFFCBD5E1);
@@ -274,9 +274,9 @@ public class ClickGuiScreen extends Screen {
         float swX = x + w - swW - 14f;
         float swY = y + (h - swH) * 0.5f;
         int pillBg = Render2D.lerpColor(0xFF1F2E46, ACCENT_DARK, m.getToggleAnim());
-        Render2D.drawRoundedRect(g, swX, swY, swW, swH, 10f, pillBg);
+        Render2D.fillRoundedRect(g, swX, swY, swW, swH, 10f, pillBg);
         float knobX = swX + 3f + m.getToggleAnim() * (swW - 20f);
-        Render2D.drawRoundedRect(g, knobX, swY + 3f, 14f, 14f, 7f, 0xFFFFFFFF);
+        Render2D.fillRoundedRect(g, knobX, swY + 3f, 14f, 14f, 7f, 0xFFFFFFFF);
     }
 
     private float computeDrawerHeight(Module m) {
@@ -286,7 +286,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void drawSettingsDrawer(GuiGraphics g, MetelFontRenderer mf, Module m, float x, float y, float w, float h, float mx, float my) {
-        Render2D.drawRoundedRect(g, x, y, w, h, 10f, BG_DRAWER);
+        Render2D.fillRoundedRect(g, x, y, w, h, 10f, BG_DRAWER);
         Render2D.drawRoundedOutline(g, x, y, w, h, 10f, 1f, 0x5538BDF8);
         mf.drawString(g, "Настройки: " + m.getName(), x + 14f, y + 10f, 12f, 0xFF7DD3FC);
 
@@ -299,21 +299,21 @@ public class ClickGuiScreen extends Screen {
             if (s instanceof Setting.BooleanSetting bs) {
                 float tw = 34f;
                 float tx = x + w - tw - 16f;
-                Render2D.drawRoundedRect(g, tx, sy + 2f, tw, 18f, 9f, bs.getValue() ? ACCENT_DARK : 0xFF1E2D45);
+                Render2D.fillRoundedRect(g, tx, sy + 2f, tw, 18f, 9f, bs.getValue() ? ACCENT_DARK : 0xFF1E2D45);
                 float kx = bs.getValue() ? tx + tw - 15f : tx + 3f;
-                Render2D.drawRoundedRect(g, kx, sy + 5f, 12f, 12f, 6f, 0xFFFFFFFF);
+                Render2D.fillRoundedRect(g, kx, sy + 5f, 12f, 12f, 6f, 0xFFFFFFFF);
             } else if (s instanceof Setting.ModeSetting ms) {
-                Render2D.drawRoundedRect(g, rightX, sy + 1f, rightW, 20f, 6f, 0xFF162740);
+                Render2D.fillRoundedRect(g, rightX, sy + 1f, rightW, 20f, 6f, 0xFF162740);
                 Render2D.drawRoundedOutline(g, rightX, sy + 1f, rightW, 20f, 6f, 1f, 0x4438BDF8);
                 mf.drawCenteredString(g, "<  " + ms.getValue() + "  >", rightX + rightW * 0.5f, sy + 5.5f, 10.5f, 0xFFE0F2FE);
             } else if (s instanceof Setting.SliderSetting ss) {
                 double norm = (ss.getValue() - ss.getMin()) / Math.max(0.0001, ss.getMax() - ss.getMin());
                 float barW = rightW - 52f;
                 float barY = sy + 9f;
-                Render2D.drawRoundedRect(g, rightX, barY, barW, 5f, 2.5f, 0xFF1E2F49);
-                Render2D.drawRoundedRect(g, rightX, barY, (float) (barW * norm), 5f, 2.5f, ACCENT);
+                Render2D.fillRoundedRect(g, rightX, barY, barW, 5f, 2.5f, 0xFF1E2F49);
+                Render2D.fillRoundedRect(g, rightX, barY, (float) (barW * norm), 5f, 2.5f, ACCENT);
                 float kx = rightX + (float) (barW * norm) - 5f;
-                Render2D.drawRoundedRect(g, kx, barY - 3.5f, 12f, 12f, 6f, 0xFFFFFFFF);
+                Render2D.fillRoundedRect(g, kx, barY - 3.5f, 12f, 12f, 6f, 0xFFFFFFFF);
                 String valStr = String.format(Locale.ROOT, ss.getStep() >= 1.0 ? "%.0f" : "%.2f", ss.getValue());
                 mf.drawString(g, valStr, rightX + barW + 8f, sy + 5f, 10.5f, 0xFF7DD3FC);
             } else if (s instanceof Setting.ColorSetting cs) {
@@ -321,7 +321,7 @@ public class ClickGuiScreen extends Screen {
                 float sx = rightX;
                 for (int c : pal) {
                     boolean sel = cs.getValue() == c;
-                    Render2D.drawRoundedRect(g, sx, sy + 4f, 13f, 13f, 4f, c);
+                    Render2D.fillRoundedRect(g, sx, sy + 4f, 13f, 13f, 4f, c);
                     if (sel) Render2D.drawRoundedOutline(g, sx - 1.5f, sy + 2.5f, 16f, 16f, 4f, 1.2f, 0xFFFFFFFF);
                     sx += 16f;
                 }
@@ -334,7 +334,7 @@ public class ClickGuiScreen extends Screen {
         float bx = x + w - 160f;
         String bindTxt = (bindingModule == m) ? "Нажмите клавишу..."
                 : (m.getKeyBind() > 0 ? keyName(m.getKeyBind()) : "Нет");
-        Render2D.drawRoundedRect(g, bx, sy + 1f, 144f, 20f, 6f, bindingModule == m ? ACCENT_DARK : 0xFF162740);
+        Render2D.fillRoundedRect(g, bx, sy + 1f, 144f, 20f, 6f, bindingModule == m ? ACCENT_DARK : 0xFF162740);
         mf.drawCenteredString(g, bindTxt, bx + 72f, sy + 5.5f, 10.5f, 0xFFFFFFFF);
         sy += 28f;
 
@@ -343,29 +343,29 @@ public class ClickGuiScreen extends Screen {
             float px = x + 16f;
             float pw = 180f;
             boolean ph = mx >= px && mx <= px + pw && my >= sy && my <= sy + 22f;
-            Render2D.drawRoundedRect(g, px, sy, pw, 22f, 6f, ph ? ACCENT : ACCENT_DARK);
+            Render2D.fillRoundedRect(g, px, sy, pw, 22f, 6f, ph ? ACCENT : ACCENT_DARK);
             mf.drawCenteredString(g, "✦ Показать эффект", px + pw * 0.5f, sy + 5.5f, 11f, 0xFFFFFFFF);
         }
     }
 
     private void renderProfilesTab(GuiGraphics g, MetelFontRenderer mf, float rx, float y, float rw, float mx, float my) {
         // Save current button
-        Render2D.drawRoundedRect(g, rx, y, 220f, 34f, 8f, ACCENT_DARK);
+        Render2D.fillRoundedRect(g, rx, y, 220f, 34f, 8f, ACCENT_DARK);
         mf.drawCenteredString(g, "+ Сохранить текущий профиль", rx + 110f, y + 11f, 12f, 0xFFFFFFFF);
         y += 46f;
 
         List<String> profiles = ModuleConfig.listProfiles();
         for (String name : profiles) {
-            Render2D.drawRoundedRect(g, rx, y, rw, 40f, 9f, BG_CARD);
+            Render2D.fillRoundedRect(g, rx, y, rw, 40f, 9f, BG_CARD);
             Render2D.drawRoundedOutline(g, rx, y, rw, 40f, 9f, 1f, BORDER);
             mf.drawString(g, "★  " + name, rx + 14f, y + 13f, 13f, TEXT_MAIN);
 
             float loadX = rx + rw - 178f;
-            Render2D.drawRoundedRect(g, loadX, y + 8f, 84f, 24f, 6f, ACCENT_DARK);
+            Render2D.fillRoundedRect(g, loadX, y + 8f, 84f, 24f, 6f, ACCENT_DARK);
             mf.drawCenteredString(g, "Загрузить", loadX + 42f, y + 14.5f, 11f, 0xFFFFFFFF);
 
             float delX = rx + rw - 86f;
-            Render2D.drawRoundedRect(g, delX, y + 8f, 74f, 24f, 6f, 0x66EF4444);
+            Render2D.fillRoundedRect(g, delX, y + 8f, 74f, 24f, 6f, 0x66EF4444);
             mf.drawCenteredString(g, "Удалить", delX + 37f, y + 14.5f, 11f, 0xFFFCA5A5);
             y += 48f;
         }

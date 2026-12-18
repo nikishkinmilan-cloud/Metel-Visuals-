@@ -51,7 +51,7 @@ public class AltManagerScreen extends Screen {
         float cardH = 165f;
         float cx = (this.width - cardW) * 0.5f;
         float cy = (this.height - cardH) * 0.5f;
-        Render2D.drawRoundedRect(g, cx, cy, cardW, cardH, 14f, 0xCC0D1B30);
+        Render2D.fillRoundedRect(g, cx, cy, cardW, cardH, 14f, 0xCC0D1B30);
         Render2D.drawRoundedOutline(g, cx, cy, cardW, cardH, 14f, 1.2f, 0x557DD3FC);
 
         MetelFontRenderer mf = MetelFontRenderer.get();
@@ -70,10 +70,10 @@ public class AltManagerScreen extends Screen {
         boolean hoverLogin = mouseX >= leftX && mouseX <= leftX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
         boolean hoverBack = mouseX >= rightX && mouseX <= rightX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
 
-        Render2D.drawRoundedRect(g, leftX, btnY, btnW, btnH, 8f, hoverLogin ? 0xFF0284C7 : 0xFF0EA5E9);
+        Render2D.fillRoundedRect(g, leftX, btnY, btnW, btnH, 8f, hoverLogin ? 0xFF0284C7 : 0xFF0EA5E9);
         mf.drawCenteredString(g, "Войти", leftX + btnW * 0.5f, btnY + 8.5f, 10.5f, 0xFFFFFFFF);
 
-        Render2D.drawRoundedRect(g, rightX, btnY, btnW, btnH, 8f, hoverBack ? 0xFF284266 : 0xFF162844);
+        Render2D.fillRoundedRect(g, rightX, btnY, btnW, btnH, 8f, hoverBack ? 0xFF284266 : 0xFF162844);
         Render2D.drawRoundedOutline(g, rightX, btnY, btnW, btnH, 8f, 1f, 0x447DD3FC);
         mf.drawCenteredString(g, "Назад", rightX + btnW * 0.5f, btnY + 8.5f, 10.5f, 0xFFE2E8F0);
 
