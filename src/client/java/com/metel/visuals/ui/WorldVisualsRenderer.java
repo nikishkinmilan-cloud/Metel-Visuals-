@@ -773,13 +773,6 @@ public final class WorldVisualsRenderer {
                         tx, groundY, tz, kb.bodyYaw, kb.bbHeight, kb.bbWidth,
                         kneelEase, sinkOffset, r, g, b, bodyA);
 
-                // Soft additive vertical glow column (NO ugly opaque grey pipe!)
-                float beamFade = (1f - sinkEase * 0.65f) * (1f - Math.max(0f, (postFrac - 0.70f) / 0.30f));
-                int beamA = Math.max(0, Math.round(92 * beamFade));
-                VertexConsumer beamVc = consumers.getBuffer(RenderTypes.eyes(TEX_VFX_BEAM));
-                drawVerticalBeamRibbon(mat, beamVc, cam, tx, groundY, tz, 11.5f * kb.scale, 1.35f * kb.scale, r, g, b, Math.round(165 * beamFade));
-                drawVerticalBeamRibbon(mat, beamVc, cam, tx, groundY, tz, 11.5f * kb.scale, 0.52f * kb.scale, 235, 250, 255, Math.round(220 * beamFade));
-
                 // Rising thin halo above bowed head while visible
                 float headTopY = groundY + kb.bbHeight * (1f - kneelEase * 0.28f) - sinkOffset + 0.26f;
                 if (headTopY > groundY + 0.05f) {
