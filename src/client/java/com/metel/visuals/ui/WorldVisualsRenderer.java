@@ -58,6 +58,9 @@ public final class WorldVisualsRenderer {
     private static final Identifier TEX_STAR = Identifier.fromNamespaceAndPath("metel", "textures/effects/star.png");
     private static final Identifier TEX_SPARKLE = Identifier.fromNamespaceAndPath("metel", "textures/effects/sparkle.png");
     private static final Identifier TEX_SNOW = Identifier.fromNamespaceAndPath("metel", "textures/effects/snowflake.png");
+    private static final Identifier TEX_VFX_BEAM = Identifier.fromNamespaceAndPath("metel", "textures/effects/vfx_beam.png");
+    private static final Identifier TEX_VFX_FEATHER = Identifier.fromNamespaceAndPath("metel", "textures/effects/vfx_feather.png");
+    private static final Identifier TEX_VFX_EMBER = Identifier.fromNamespaceAndPath("metel", "textures/effects/vfx_ember.png");
     private static final Identifier TEX_TARGET_CORNERS = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_corners.png");
     private static final Identifier TEX_TARGET_CROSS = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_cross.png");
     private static final Identifier TEX_TARGET_RING = Identifier.fromNamespaceAndPath("metel", "textures/effects/target_ring.png");
@@ -773,12 +776,9 @@ public final class WorldVisualsRenderer {
                 // Soft additive vertical glow column (NO ugly opaque grey pipe!)
                 float beamFade = (1f - sinkEase * 0.65f) * (1f - Math.max(0f, (postFrac - 0.70f) / 0.30f));
                 int beamA = Math.max(0, Math.round(92 * beamFade));
-                VertexConsumer beamVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
-                for (int bi = 0; bi < 10; bi++) {
-                    float by = groundY + 0.25f + bi * 0.52f * kb.scale;
-                    float bs = (1.55f - bi * 0.08f) * kb.scale;
-                    drawBillboard(mat, beamVc, cam, tx, by, tz, bs, r, g, b, Math.max(0, beamA - bi * 6));
-                }
+                VertexConsumer beamVc = consumers.getBuffer(RenderTypes.eyes(TEX_VFX_BEAM));
+                drawVerticalBeamRibbon(mat, beamVc, cam, tx, groundY, tz, 11.5f * kb.scale, 1.35f * kb.scale, r, g, b, Math.round(165 * beamFade));
+                drawVerticalBeamRibbon(mat, beamVc, cam, tx, groundY, tz, 11.5f * kb.scale, 0.52f * kb.scale, 235, 250, 255, Math.round(220 * beamFade));
 
                 // Rising thin halo above bowed head while visible
                 float headTopY = groundY + kb.bbHeight * (1f - kneelEase * 0.28f) - sinkOffset + 0.26f;
@@ -837,8 +837,16 @@ public final class WorldVisualsRenderer {
                             1f - dissolveProg * 0.12f, br, bg, bb, bodyA);
                     // Subtle burning rim glow around the frozen torso (additive, no opaque plastic dome!)
                     float glowHeat = (1f - dissolveProg) * (0.4f + 0.6f * (float) Math.sin(charProg * Math.PI));
-                    drawBillboard(mat, consumers.getBuffer(RenderTypes.eyes(TEX_GLOW)), cam, tx, groundY + kb.bbHeight * 0.55f, tz,
-                            2.1f * kb.scale, 255, 130, 30, Math.round(145 * glowHeat));
+                    VertexConsumer flameVc = consumers.getBuffer(RenderTypes.eyes(TEX_VFX_EMBER));
+                    for (int fi = 0; fi < 14; fi++) {
+                        double ang = fi * 0.9 + postFrac * 4.2;
+                        float fr = (0.18f + (fi % 3) * 0.14f) * kb.scale;
+                        float fx = tx + (float) Math.cos(ang) * fr;
+                        float fz = tz + (float) Math.sin(ang) * fr;
+                        float fy = groundY + ((fi / 14.0f) * kb.bbHeight) + postFrac * 0.65f;
+                        float fSz = (0.55f + (fi % 2) * 0.35f) * kb.scale;
+                        drawBillboard(mat, flameVc, cam, fx, fy, fz, fSz, 255, 125 + (fi % 3) * 28, 30, Math.round(195 * glowHeat));
+                    }
                 }
 
                 // Scorch mark & fading ember ring on the ground
@@ -1615,18 +1623,18 @@ public final class WorldVisualsRenderer {
                 int cg = Math.round(245 + (g - 245) * (float) frac);
                 int cb = Math.round(255 + (b - 255) * (float) frac);
                 // Tier 1: Primary 3D diamond-profile flight feather
-                drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY, ax, ay, az, fx, fy, fz, thick, cr, cg, cb, Math.round(232 - (float) frac * 25));
+                drawTexturedFeather3D(mat, consumers.getBuffer(RenderTypes.eyes(TEX_VFX_FEATHER)), baseX, baseY, baseZ, cosY, sinY, ax, ay, az, fx, fy, fz, thick * 1.45, cr, cg, cb, Math.round(235 - (float) frac * 22));
 
                 // Tier 2: Secondary covert feather layer for lush 3D volume
                 if (!isSpider && f < feathers - 2) {
-                    drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                    drawTexturedFeather3D(mat, consumers.getBuffer(RenderTypes.eyes(TEX_VFX_FEATHER)), baseX, baseY, baseZ, cosY, sinY,
                             ax, ay + 0.01 * sc, az - 0.025 * sc,
                             ax + (fx - ax) * 0.58, ay + (fy - ay) * 0.56, az + (fz - az) * 0.58 - 0.03 * sc,
                             thick * 0.92, 245, 250, 255, 238);
                 }
                 // Tier 3: Shoulder tertials
                 if (!isSpider && f < 5) {
-                    drawFeather3D(mat, vc, baseX, baseY, baseZ, cosY, sinY,
+                    drawTexturedFeather3D(mat, consumers.getBuffer(RenderTypes.eyes(TEX_VFX_FEATHER)), baseX, baseY, baseZ, cosY, sinY,
                             ax, ay + 0.015 * sc, az - 0.045 * sc,
                             ax + (fx - ax) * 0.34, ay + (fy - ay) * 0.32, az + (fz - az) * 0.34 - 0.05 * sc,
                             thick * 0.85, r, g, b, 225);
@@ -2382,6 +2390,50 @@ public final class WorldVisualsRenderer {
         int sg = Math.min(255, Math.round(g * light));
         int sb = Math.min(255, Math.round(b * light));
         return (sr << 16) | (sg << 8) | sb;
+    }
+
+    private static void drawVerticalBeamRibbon(Matrix4f mat, VertexConsumer vc, Camera cam,
+                                               float tx, float baseY, float tz, float height, float halfWidth,
+                                               int r, int g, int b, int a) {
+        if (a <= 4) return;
+        Vector3fc left = cam.leftVector();
+        float rx = -left.x() * halfWidth;
+        float rz = -left.z() * halfWidth;
+        int topA = Math.max(0, a / 6);
+        // Camera-facing vertical glowing beam quad (v=0 top, v=1 bottom)
+        vc.addVertex(mat, tx - rx, baseY, tz - rz).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, tx + rx, baseY, tz + rz).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, tx + rx, baseY + height, tz + rz).setColor(r, g, b, topA).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, tx - rx, baseY + height, tz - rz).setColor(r, g, b, topA).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+    }
+
+    private static void drawTexturedFeather3D(Matrix4f mat, VertexConsumer vc,
+                                              double bx, double by, double bz,
+                                              double cosY, double sinY,
+                                              double lx1, double ly1, double lz1,
+                                              double lx2, double ly2, double lz2,
+                                              double halfWidth, int r, int g, int b, int a) {
+        if (a <= 4) return;
+        float x1 = (float) (bx + lx1 * cosY - lz1 * sinY), y1 = (float) (by + ly1), z1 = (float) (bz + lx1 * sinY + lz1 * cosY);
+        float x2 = (float) (bx + lx2 * cosY - lz2 * sinY), y2 = (float) (by + ly2), z2 = (float) (bz + lx2 * sinY + lz2 * cosY);
+        float dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+        float len = (float) Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        float ux = dx / len, uy = dy / len, uz = dz / len;
+        // Symmetrical width axis perpendicular to feather direction & up
+        float wx = -uz, wy = 0f, wz = ux;
+        float wLen = (float) Math.max(0.001, Math.sqrt(wx * wx + wz * wz));
+        wx = (wx / wLen) * (float) halfWidth;
+        wz = (wz / wLen) * (float) halfWidth;
+        // Double-sided luminous textured feather blade (v=1 base, v=0 sharp icy tip)
+        vc.addVertex(mat, x1 - wx, y1 - wy, z1 - wz).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x1 + wx, y1 + wy, z1 + wz).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x2 + wx, y2 + wy, z2 + wz).setColor(240, 250, 255, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x2 - wx, y2 - wy, z2 - wz).setColor(240, 250, 255, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+
+        vc.addVertex(mat, x2 - wx, y2 - wy, z2 - wz).setColor(240, 250, 255, a).setUv(0f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x2 + wx, y2 + wy, z2 + wz).setColor(240, 250, 255, a).setUv(1f, 0f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x1 + wx, y1 + wy, z1 + wz).setColor(r, g, b, a).setUv(1f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
+        vc.addVertex(mat, x1 - wx, y1 - wy, z1 - wz).setColor(r, g, b, a).setUv(0f, 1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0f, 1f, 0f);
     }
 
     private static void drawShadedQuad(Matrix4f mat, VertexConsumer vc,

@@ -251,17 +251,10 @@ public final class HudOverlay {
                     }
                 }
             } else {
-                int segs = 28;
-                int activeSegs = showCd ? Math.round(segs * cd) : segs;
-                float dotR = Math.max(0.85f, thick * 0.72f);
-                for (int i = 0; i < segs; i++) {
-                    double ang = (Math.PI * 2.0 * i) / segs - Math.PI * 0.5;
-                    float px = cx + (float) Math.cos(ang) * r;
-                    float py = cy + (float) Math.sin(ang) * r;
-                    int dotCol = i < activeSegs ? activeCol : 0x601E293B;
-                    Render2D.drawCircle(g, px, py, dotR, dotCol);
-                }
-                Render2D.drawCircle(g, cx, cy, Math.max(1.1f, thick * 0.9f), 0xFFF8FAFC);
+                // Smooth GPU-filtered SDF crosshair ring (zero dotted pixelation!)
+                Render2D.drawGlow(g, cx, cy, r * 1.45f, Render2D.withAlpha(activeCol, 42));
+                Render2D.drawRoundedOutline(g, cx - r, cy - r, r * 2f, r * 2f, r, Math.max(1.2f, thick * 0.95f), activeCol);
+                Render2D.drawCircle(g, cx, cy, Math.max(1.1f, thick * 0.85f), 0xFFF8FAFC);
             }
         }
 
