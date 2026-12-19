@@ -82,11 +82,22 @@ public class ClickGuiScreen extends Screen {
     }
 
     private float[] getWindowRect(float pw, float ph) {
-        float w = Math.min(920f, pw * 0.86f);
-        float h = Math.min(580f, ph * 0.88f);
+        float w = Math.min(900f, pw * 0.84f);
+        float h = Math.min(510f, ph * 0.74f);
         float x = (pw - w) * 0.5f;
-        float y = (ph - h) * 0.5f;
+        float y = (ph - h - 54f) * 0.5f;
         return new float[]{x, y, w, h};
+    }
+
+    private float[] getDockRect(float pw, float wy, float wh) {
+        float tabW = 104f;
+        float pad = 10f;
+        int count = Category.MENU_TABS.length;
+        float dw = count * tabW + (count - 1) * 6f + pad * 2f;
+        float dh = 46f;
+        float dx = (pw - dw) * 0.5f;
+        float dy = wy + wh + 14f;
+        return new float[]{dx, dy, dw, dh, tabW};
     }
 
     private List<Module> getFilteredModules() {
@@ -133,76 +144,55 @@ public class ClickGuiScreen extends Screen {
         float wy = win[1] + (1f - openAnim) * 18f;
         float ww = win[2];
         float wh = win[3];
-        float sideW = 186f;
-
-        // Window ambient shadow & body
+        // Window ambient shadow & frosted body
         Render2D.drawSoftShadow(g, wx, wy, ww, wh, 16f, 6, 175);
-        Render2D.fillRoundedRect(g, wx, wy, ww, wh, 14f, BG_WIN);
-        Render2D.drawRoundedOutline(g, wx, wy, ww, wh, 14f, 1.3f, 0x4D7DD3FC);
-
-        // Left Sidebar
-        Render2D.fillRoundedRect(g, wx, wy, sideW, wh, 14f, BG_SIDEBAR);
-        g.fill(Math.round(wx + sideW - 1), Math.round(wy + 12), Math.round(wx + sideW), Math.round(wy + wh - 12), 0x227DD3FC);
+        Render2D.fillRoundedRect(g, wx, wy, ww, wh, 16f, BG_WIN);
+        Render2D.drawRoundedOutline(g, wx, wy, ww, wh, 16f, 1.3f, 0x4D7DD3FC);
 
         MetelFontRenderer mf = MetelFontRenderer.get();
-        g.blit(RenderPipelines.GUI_TEXTURED, METEL_LOGO, Math.round(wx + 22f), Math.round(wy + 8f), 0f, 0f, 118, 71, 640, 387, 640, 387);
 
-        // Sidebar tabs
-        float navY = wy + 84f;
-        for (Category cat : Category.MENU_TABS) {
-            boolean active = (cat == activeCategory);
-            boolean hover = mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f;
-            if (active) {
-                Render2D.drawGlow(g, wx + 14f, navY + 17f, 24f, 0x3838BDF8);
-                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x551E4A73);
-                Render2D.drawRoundedOutline(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 1f, 0x4438BDF8);
-                Render2D.fillRoundedRect(g, wx + 10f, navY + 8f, 3.5f, 18f, 2f, ACCENT);
-            } else if (hover) {
-                Render2D.fillRoundedRect(g, wx + 10f, navY, sideW - 20f, 34f, 8f, 0x2238BDF8);
-            }
-            mf.drawString(g, cat.getIcon() + "  " + cat.getDisplayName(), wx + 24f, navY + 10.5f, 13.5f,
-                    active ? 0xFFFFFFFF : TEXT_MUTED);
-            navY += 40f;
-        }
-
-        // Bottom-left user badge
-        float ubY = wy + wh - 56f;
-        Render2D.fillRoundedRect(g, wx + 12f, ubY, sideW - 24f, 44f, 9f, 0x88132238);
-        Render2D.drawRoundedOutline(g, wx + 12f, ubY, sideW - 24f, 44f, 9f, 1f, 0x337DD3FC);
-        String nick = Minecraft.getInstance().getUser().getName();
-        Render2D.fillRoundedRect(g, wx + 20f, ubY + 9f, 26f, 26f, 6f, 0xFF1E3A5F);
-        mf.drawCenteredString(g, nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase(), wx + 33f, ubY + 16f, 13f, 0xFFE0F2FE);
-        mf.drawString(g, nick, wx + 54f, ubY + 10f, 12f, 0xFFFFFFFF);
-        Render2D.fillRoundedRect(g, wx + 54f, ubY + 26f, 52f, 12f, 5f, 0xFF0EA5E9);
-        mf.drawCenteredString(g, "PREMIUM", wx + 80f, ubY + 28f, 9f, 0xFFFFFFFF);
-
-        // Right Main Area Header
-        float rx = wx + sideW + 20f;
-        float rw = ww - sideW - 40f;
-        mf.drawString(g, activeCategory.getDisplayName(), rx, wy + 18f, 19f, TEXT_MAIN);
+        // Compact Top Header Bar (Logo + Category Title + User Badge + Search + Close)
+        g.blit(RenderPipelines.GUI_TEXTURED, METEL_LOGO, Math.round(wx + 16f), Math.round(wy + 10f), 0f, 0f, 68, 41, 640, 387, 640, 387);
+        float rx = wx + 22f;
+        float rw = ww - 44f;
+        mf.drawString(g, activeCategory.getDisplayName(), wx + 92f, wy + 15f, 18.5f, TEXT_MAIN);
         mf.drawString(g, activeCategory == Category.PROFILES
                 ? "Сохранение и загрузка конфигов"
-                : "ЛКМ — вкл/выкл • ПКМ — настройки", rx, wy + 41f, 12f, 0xFFB8CBE0);
+                : "ЛКМ — вкл/выкл • ПКМ — настройки", wx + 92f, wy + 36f, 11.5f, 0xFFB8CBE0);
+
+        // User pill badge
+        String nick = Minecraft.getInstance().getUser().getName();
+        float ubW = mf.getWidth(nick, 11.5f) + 46f;
+        float ubX = wx + ww - 36f - 12f - 196f - 12f - ubW;
+        float ubY = wy + 18f;
+        Render2D.fillRoundedRect(g, ubX, ubY, ubW, 28f, 14f, 0xAA0E1A2E);
+        Render2D.drawRoundedOutline(g, ubX, ubY, ubW, 28f, 14f, 1f, 0x337DD3FC);
+        Render2D.fillRoundedRect(g, ubX + 5f, ubY + 4f, 20f, 20f, 10f, 0xFF0EA5E9);
+        mf.drawCenteredString(g, nick.isEmpty() ? "M" : nick.substring(0, 1).toUpperCase(), ubX + 15f, ubY + 8.5f, 10.5f, 0xFFFFFFFF);
+        mf.drawString(g, nick, ubX + 31f, ubY + 8.5f, 11.5f, 0xFFE0F2FE);
 
         // Search Bar
-        float sbW = 190f;
-        float sbX = rx + rw - sbW - 58f;
-        float sbY = wy + 20f;
-        Render2D.fillRoundedRect(g, sbX, sbY, sbW, 28f, 8f, 0xBB0A1322);
-        Render2D.drawRoundedOutline(g, sbX, sbY, sbW, 28f, 8f, 1f, searchFocused ? ACCENT : BORDER);
+        float sbW = 196f;
+        float sbX = wx + ww - 36f - 12f - sbW;
+        float sbY = wy + 18f;
+        Render2D.fillRoundedRect(g, sbX, sbY, sbW, 28f, 14f, 0xBB0A1322);
+        Render2D.drawRoundedOutline(g, sbX, sbY, sbW, 28f, 14f, 1f, searchFocused ? ACCENT : BORDER);
         String searchDisp = searchQuery.isEmpty() && !searchFocused ? "Поиск..." : searchQuery + (searchFocused ? "|" : "");
-        mf.drawString(g, searchDisp, sbX + 11f, sbY + 8f, 12.5f, searchQuery.isEmpty() ? 0xFFB8CBE0 : TEXT_MAIN);
+        mf.drawString(g, searchDisp, sbX + 12f, sbY + 8f, 12f, searchQuery.isEmpty() ? 0xFFB8CBE0 : TEXT_MAIN);
 
         // Close button top-right
-        float cx = wx + ww - 36f;
-        float cy = wy + 20f;
-        boolean closeHover = mx >= cx && mx <= cx + 26f && my >= cy && my <= cy + 26f;
-        Render2D.fillRoundedRect(g, cx, cy, 26f, 26f, 7f, closeHover ? 0xCCF43F5E : 0x66162844);
-        mf.drawCenteredString(g, "×", cx + 13f, cy + 5.5f, 15f, 0xFFFFFFFF);
+        float cx = wx + ww - 38f;
+        float cy = wy + 18f;
+        boolean closeHover = mx >= cx && mx <= cx + 28f && my >= cy && my <= cy + 28f;
+        Render2D.fillRoundedRect(g, cx, cy, 28f, 28f, 14f, closeHover ? 0xCCF43F5E : 0x66162844);
+        mf.drawCenteredString(g, "×", cx + 14f, cy + 6.5f, 15f, 0xFFFFFFFF);
 
-        // Content area
-        float contentY = wy + 64f;
-        float contentH = wh - 76f;
+        // Subtle divider line below header
+        g.fill(Math.round(rx), Math.round(wy + 58f), Math.round(rx + rw), Math.round(wy + 59f), 0x227DD3FC);
+
+        // Content area (full spacious width)
+        float contentY = wy + 68f;
+        float contentH = wh - 80f;
         g.enableScissor(Math.round(rx - 4), Math.round(contentY), Math.round(rx + rw + 4), Math.round(contentY + contentH));
 
         if (activeCategory == Category.PROFILES) {
@@ -212,6 +202,29 @@ public class ClickGuiScreen extends Screen {
         }
 
         g.disableScissor();
+
+        // Pulse-style floating bottom-centered category dock
+        float[] dock = getDockRect(pw, wy, wh);
+        float dx = dock[0], dy = dock[1], dw = dock[2], dh = dock[3], tabW = dock[4];
+        Render2D.drawSoftShadow(g, dx, dy, dw, dh, 23f, 5, 165);
+        Render2D.fillRoundedRect(g, dx, dy, dw, dh, 23f, 0xE6081120);
+        Render2D.drawRoundedOutline(g, dx, dy, dw, dh, 23f, 1.2f, 0x4D7DD3FC);
+
+        float tx = dx + 10f;
+        for (Category cat : Category.MENU_TABS) {
+            boolean active = (cat == activeCategory);
+            boolean hover = mx >= tx && mx <= tx + tabW && my >= dy + 6f && my <= dy + dh - 6f;
+            if (active) {
+                Render2D.drawGlow(g, tx + tabW * 0.5f, dy + dh * 0.5f, 34f, 0x4038BDF8);
+                Render2D.fillRoundedRect(g, tx, dy + 6f, tabW, dh - 12f, 17f, 0xCC0EA5E9);
+                Render2D.drawRoundedOutline(g, tx, dy + 6f, tabW, dh - 12f, 17f, 1f, 0x99BAE6FD);
+            } else if (hover) {
+                Render2D.fillRoundedRect(g, tx, dy + 6f, tabW, dh - 12f, 17f, 0x2A38BDF8);
+            }
+            mf.drawCenteredString(g, cat.getIcon() + " " + cat.getDisplayName(),
+                    tx + tabW * 0.5f, dy + 17f, 12f, active ? 0xFFFFFFFF : TEXT_MUTED);
+            tx += tabW + 6f;
+        }
 
         // Handle slider drag
         if (draggingSlider != null) {
@@ -399,38 +412,38 @@ public class ClickGuiScreen extends Screen {
         float wy = win[1];
         float ww = win[2];
         float wh = win[3];
-        float sideW = 186f;
-
         // Close button
-        float cx = wx + ww - 36f;
-        float cy = wy + 20f;
-        if (mx >= cx && mx <= cx + 26f && my >= cy && my <= cy + 26f) {
+        float cx = wx + ww - 38f;
+        float cy = wy + 18f;
+        if (mx >= cx && mx <= cx + 28f && my >= cy && my <= cy + 28f) {
             onClose();
             return true;
         }
 
-        // Sidebar category clicks
-        float navY = wy + 84f;
+        // Bottom dock category clicks
+        float[] dock = getDockRect(pw, wy, wh);
+        float dx = dock[0], dy = dock[1], dh = dock[3], tabW = dock[4];
+        float tx = dx + 10f;
         for (Category cat : Category.MENU_TABS) {
-            if (mx >= wx + 10f && mx <= wx + sideW - 10f && my >= navY && my <= navY + 34f) {
+            if (mx >= tx && mx <= tx + tabW && my >= dy + 6f && my <= dy + dh - 6f) {
                 activeCategory = cat;
                 expandedModule = null;
                 bindingModule = null;
                 scrollY = 0f;
                 return true;
             }
-            navY += 40f;
+            tx += tabW + 6f;
         }
 
         // Search box focus
-        float rx = wx + sideW + 20f;
-        float rw = ww - sideW - 40f;
-        float sbW = 190f;
-        float sbX = rx + rw - sbW - 58f;
-        float sbY = wy + 20f;
+        float rx = wx + 22f;
+        float rw = ww - 44f;
+        float sbW = 196f;
+        float sbX = wx + ww - 36f - 12f - sbW;
+        float sbY = wy + 18f;
         searchFocused = (mx >= sbX && mx <= sbX + sbW && my >= sbY && my <= sbY + 28f);
 
-        float contentY = wy + 64f;
+        float contentY = wy + 68f;
         if (activeCategory == Category.PROFILES) {
             float py = contentY;
             if (mx >= rx && mx <= rx + 220f && my >= py && my <= py + 34f) {

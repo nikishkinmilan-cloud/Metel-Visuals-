@@ -23,6 +23,12 @@ linux:
   maintainer: Metel Team <support@metel-visuals.local>
   synopsis: Metel Visuals Minecraft 1.21.11 Launcher
   description: Premium winter-themed Minecraft 1.21.11 visual client launcher with embedded Fabric mod and auto-updates.
+deb:
+  fpm:
+    - "--replaces"
+    - "metel-visuals-launcher"
+    - "--conflicts"
+    - "metel-visuals-launcher"
 win:
   target:
     - target: nsis

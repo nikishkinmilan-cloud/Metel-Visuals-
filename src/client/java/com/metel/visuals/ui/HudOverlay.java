@@ -155,25 +155,24 @@ public final class HudOverlay {
             Render2D.renderSnowfall(g, sw, sh, snow.density.getValue().intValue(), 0.65f);
         }
 
-        // Watermark HUD (Minimal sleek pill matching reference: ❄ Metel Visuals • FPS • Nick)
+        // Watermark HUD (Pulse Visuals style: sleek top-centered frosted pill)
         VisualModules.WatermarkHud wm = mm.getModule(VisualModules.WatermarkHud.class);
         if (wm != null && wm.isEnabled()) {
-            StringBuilder line = new StringBuilder("❄ Metel Visuals");
-            if (wm.showFps.getValue()) line.append(" • ").append(mc.getFps()).append(" FPS");
-            if (!streamerOn && mc.player != null) {
-                line.append(" • ").append(mc.getUser().getName());
-            }
-            String wmStr = line.toString();
-            float boxW = font.getWidth(wmStr, 8.8f) + 16f;
-            float boxH = 18f;
-            float x = 8f;
+            String brand = "❄ Metel Visuals";
+            String nickPart = (!streamerOn && mc.player != null) ? ("  •  " + mc.getUser().getName()) : "";
+            String fpsPart = wm.showFps.getValue() ? ("  •  " + mc.getFps() + " FPS") : "";
+            String wmStr = brand + nickPart + fpsPart;
+            float boxW = font.getWidth(wmStr, 8.6f) + 22f;
+            float boxH = 20f;
+            float x = (sw - boxW) * 0.5f;
             float y = 8f;
             HudLayout.updateBounds("watermark", x, y, boxW, boxH);
             if (wm.showBg.getValue()) {
-                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 6f, 0xC8091426);
-                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 6f, 1f, Render2D.withAlpha(accent, 110));
+                Render2D.drawSoftShadow(g, x, y, boxW, boxH, 10f, 3, 95);
+                Render2D.fillRoundedRect(g, x, y, boxW, boxH, 10f, 0xD2081120);
+                Render2D.drawRoundedOutline(g, x, y, boxW, boxH, 10f, 1f, Render2D.withAlpha(accent, 105));
             }
-            font.drawString(g, wmStr, x + 8f, y + 4.8f, 8.8f, 0xFFE0F2FE);
+            font.drawCenteredString(g, wmStr, x + boxW * 0.5f, y + 5.8f, 8.6f, 0xFFF0F9FF);
         }
 
         // Motion Blur (camera angular velocity edge streaks)
@@ -332,6 +331,22 @@ public final class HudOverlay {
                         g.pose().popMatrix();
                         ax -= 11f;
                     }
+                }
+                // Pulse-style floating circular active-item indicator on the right
+                ItemStack activeStack = target.isUsingItem() ? target.getUseItem() : target.getMainHandItem();
+                if (!activeStack.isEmpty()) {
+                    float icR = 13.5f;
+                    float icCX = tx + tw + 18f;
+                    float icCY = ty + thH * 0.5f;
+                    Render2D.drawSoftShadow(g, icCX - icR, icCY - icR, icR * 2f, icR * 2f, icR, 3, 85);
+                    Render2D.fillRoundedRect(g, icCX - icR, icCY - icR, icR * 2f, icR * 2f, icR, 0xD80A1120);
+                    Render2D.drawRoundedOutline(g, icCX - icR, icCY - icR, icR * 2f, icR * 2f, icR, 1.2f,
+                            hurt ? 0xAAEF4444 : Render2D.withAlpha(accent, 150));
+                    g.pose().pushMatrix();
+                    g.pose().translate(icCX - 6.5f, icCY - 6.5f);
+                    g.pose().scale(0.82f, 0.82f);
+                    g.renderItem(activeStack, 0, 0);
+                    g.pose().popMatrix();
                 }
             }
         }

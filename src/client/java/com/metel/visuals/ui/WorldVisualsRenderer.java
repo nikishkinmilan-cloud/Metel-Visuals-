@@ -1405,23 +1405,97 @@ public final class WorldVisualsRenderer {
                 }
             }
         } else {
-            // Призраки (pure 3D glowing orbs + fading trail spheres)
+            // Призраки (Pulse Visuals style: 3 smooth luminous swirling comet ribbon trails)
             int ghosts = 3;
-            int trailSteps = 16;
+            int trailSteps = 26;
+            float sizeMul = esp.size.getValue().floatValue();
+            Vec3 camPos = cam.position();
+
+            // Pass 1: Continuous tapered additive comet ribbon trails
+            VertexConsumer ribVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
             for (int gIdx = 0; gIdx < ghosts; gIdx++) {
                 double phase = (Math.PI * 2.0 * gIdx) / ghosts;
+                float prevX = 0f, prevY = 0f, prevZ = 0f;
+                float prevNx = 0f, prevNy = 0f, prevNz = 0f;
+                float prevFrac = 0f;
                 for (int step = trailSteps; step >= 0; step--) {
-                    double ts = t - step * 0.07;
-                    double ang = ts * 1.75 + phase;
-                    double gy = ty + h * (0.18 + 0.66 * (Math.sin(ts * 1.9 + phase) * 0.5 + 0.5));
-                    double gx = tx + Math.cos(ang) * rad;
-                    double gz = tz + Math.sin(ang) * rad;
-                    float frac = 1f - (float) step / (trailSteps + 1);
-                    float radOrb = (0.032f + 0.068f * frac) * esp.size.getValue().floatValue();
-                    int alpha = Math.round(235 * frac * frac * targetEspAlpha);
-                    drawOctahedron(mat, vc, (float) gx, (float) gy, (float) gz, radOrb, radOrb * 1.1f,
-                            step <= 1 ? 245 : r, step <= 1 ? 250 : g, step <= 1 ? 255 : b, alpha);
+                    double ts = t - step * 0.048;
+                    double ang = ts * 1.95 + phase;
+                    double swirlR = rad * (0.94 + 0.14 * Math.sin(ts * 2.6 + phase * 1.3));
+                    float gx = (float) (tx + Math.cos(ang) * swirlR);
+                    float gz = (float) (tz + Math.sin(ang) * swirlR);
+                    float gy = (float) (ty + h * (0.18 + 0.68 * (Math.sin(ts * 1.65 + phase * 1.15) * 0.5 + 0.5)));
+
+                    // Tangent direction along orbit
+                    double dtAng = ts * 1.95 + phase + 0.04;
+                    float txv = (float) (tx + Math.cos(dtAng) * swirlR) - gx;
+                    float tzv = (float) (tz + Math.sin(dtAng) * swirlR) - gz;
+                    float tyv = (float) (ty + h * (0.18 + 0.68 * (Math.sin((ts + 0.02) * 1.65 + phase * 1.15) * 0.5 + 0.5))) - gy;
+
+                    // View vector for camera-facing ribbon width
+                    float vx = (float) (camPos.x - gx);
+                    float vy = (float) (camPos.y - gy);
+                    float vz = (float) (camPos.z - gz);
+                    float nx = tyv * vz - tzv * vy;
+                    float ny = tzv * vx - txv * vz;
+                    float nz = txv * vy - tyv * vx;
+                    float nLen = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+                    if (nLen > 1e-5f) { nx /= nLen; ny /= nLen; nz /= nLen; }
+
+                    float frac = 1f - (float) step / trailSteps;
+                    float halfW = (0.018f + 0.135f * frac * frac) * sizeMul;
+                    float curNx = nx * halfW, curNy = ny * halfW, curNz = nz * halfW;
+
+                    if (step < trailSteps) {
+                        int a0 = Math.round(215 * prevFrac * prevFrac * targetEspAlpha);
+                        int a1 = Math.round(215 * frac * frac * targetEspAlpha);
+                        int r0 = Math.round(r + (245 - r) * prevFrac * 0.65f);
+                        int g0 = Math.round(g + (252 - g) * prevFrac * 0.65f);
+                        int b0 = Math.round(b + (255 - b) * prevFrac * 0.65f);
+                        int r1 = Math.round(r + (245 - r) * frac * 0.65f);
+                        int g1 = Math.round(g + (252 - g) * frac * 0.65f);
+                        int b1 = Math.round(b + (255 - b) * frac * 0.65f);
+                        // Ribbon quad (using bright middle band of TEX_GLOW for silky soft edges)
+                        ribVc.addVertex(mat, prevX - prevNx, prevY - prevNy, prevZ - prevNz).setColor(r0, g0, b0, a0).setUv(0.08f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+                        ribVc.addVertex(mat, prevX + prevNx, prevY + prevNy, prevZ + prevNz).setColor(r0, g0, b0, a0).setUv(0.92f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+                        ribVc.addVertex(mat, gx + curNx, gy + curNy, gz + curNz).setColor(r1, g1, b1, a1).setUv(0.92f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+                        ribVc.addVertex(mat, gx - curNx, gy - curNy, gz - curNz).setColor(r1, g1, b1, a1).setUv(0.08f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 1f, 0f);
+                    }
+                    prevX = gx; prevY = gy; prevZ = gz;
+                    prevNx = curNx; prevNy = curNy; prevNz = curNz;
+                    prevFrac = frac;
                 }
+            }
+
+            // Pass 2: Soft glowing comet head halos + inner trail beads
+            VertexConsumer haloVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
+            for (int gIdx = 0; gIdx < ghosts; gIdx++) {
+                double phase = (Math.PI * 2.0 * gIdx) / ghosts;
+                for (int step = 0; step <= 10; step++) {
+                    double ts = t - step * 0.065;
+                    double ang = ts * 1.95 + phase;
+                    double swirlR = rad * (0.94 + 0.14 * Math.sin(ts * 2.6 + phase * 1.3));
+                    float gx = (float) (tx + Math.cos(ang) * swirlR);
+                    float gz = (float) (tz + Math.sin(ang) * swirlR);
+                    float gy = (float) (ty + h * (0.18 + 0.68 * (Math.sin(ts * 1.65 + phase * 1.15) * 0.5 + 0.5)));
+                    float frac = 1f - step / 11f;
+                    float glowS = (0.09f + 0.23f * frac * frac) * sizeMul;
+                    int a = Math.round(210 * frac * frac * targetEspAlpha);
+                    drawBillboard(mat, haloVc, cam, gx, gy, gz, glowS,
+                            step == 0 ? 245 : r, step == 0 ? 252 : g, step == 0 ? 255 : b, a);
+                }
+            }
+
+            // Pass 3: Crisp luminous star core at each comet head
+            VertexConsumer headVc = consumers.getBuffer(RenderTypes.eyes(TEX_STAR));
+            for (int gIdx = 0; gIdx < ghosts; gIdx++) {
+                double phase = (Math.PI * 2.0 * gIdx) / ghosts;
+                double ang = t * 1.95 + phase;
+                double swirlR = rad * (0.94 + 0.14 * Math.sin(t * 2.6 + phase * 1.3));
+                float gx = (float) (tx + Math.cos(ang) * swirlR);
+                float gz = (float) (tz + Math.sin(ang) * swirlR);
+                float gy = (float) (ty + h * (0.18 + 0.68 * (Math.sin(t * 1.65 + phase * 1.15) * 0.5 + 0.5)));
+                drawRotatedBillboard(mat, headVc, cam, gx, gy, gz, 0.22f * sizeMul, (float) (t * 2.2 + phase), 255, 255, 255, Math.round(240 * targetEspAlpha));
             }
         }
     }
@@ -1891,29 +1965,35 @@ public final class WorldVisualsRenderer {
         float durMs = hb.duration.getValue().floatValue() * 1000f;
         long now = System.currentTimeMillis();
 
-        VertexConsumer vc = consumers.getBuffer(RenderTypes.debugQuads());
-        Iterator<HitBubble> it = HIT_BUBBLES.iterator();
-        while (it.hasNext()) {
-            HitBubble bubble = it.next();
+        // Prune expired ripples first
+        HIT_BUBBLES.removeIf(bItem -> (now - bItem.time) >= durMs);
+        if (HIT_BUBBLES.isEmpty()) return;
+
+        // Pass 1: Expanding translucent Pulse-style shockwave ripple ring facing camera
+        VertexConsumer ringVc = consumers.getBuffer(RenderTypes.eyes(TEX_TARGET_RING));
+        for (HitBubble bubble : HIT_BUBBLES) {
             float age = (now - bubble.time) / durMs;
-            if (age >= 1f) {
-                it.remove();
-                continue;
-            }
-            float rad = 0.15f + age * maxS;
-            int a = Math.round(145 * (1f - age));
-            drawShadedSphere3D(mat, vc, (float) bubble.x, (float) bubble.y, (float) bubble.z, rad, 8, 12, r, g, b, a);
-            drawTorus3D(mat, vc, (float) bubble.x, (float) bubble.y, (float) bubble.z, rad * 1.18f, 0.022f * (1f - age * 0.5f),
-                    28, 6, 0.35f, age * 3.0f, 240, 249, 255, Math.round(a * 1.35f));
+            float ease = 1f - (1f - age) * (1f - age);
+            float rad = 0.18f + ease * maxS * 1.35f;
+            int aMain = Math.round(245 * (1f - age) * (1f - age * 0.35f));
+            drawRotatedBillboard(mat, ringVc, cam, (float) bubble.x, (float) bubble.y, (float) bubble.z,
+                    rad, age * 1.1f, 235, 248, 255, aMain);
+            // Outer tinted echo ripple
+            float radEcho = rad * 1.24f;
+            int aEcho = Math.round(150 * (1f - age) * (1f - age));
+            drawRotatedBillboard(mat, ringVc, cam, (float) bubble.x, (float) bubble.y, (float) bubble.z,
+                    radEcho, -age * 0.8f, r, g, b, aEcho);
         }
 
+        // Pass 2: Soft radial impact flash bloom
         VertexConsumer glowVc = consumers.getBuffer(RenderTypes.eyes(TEX_GLOW));
         for (HitBubble bubble : HIT_BUBBLES) {
             float age = (now - bubble.time) / durMs;
-            if (age >= 1f) continue;
-            float rad = 0.15f + age * maxS;
-            int a = Math.round(145 * (1f - age));
-            drawBillboard(mat, glowVc, cam, (float) bubble.x, (float) bubble.y, (float) bubble.z, rad * 2.35f, r, g, b, Math.round(a * 0.75f));
+            float ease = 1f - (1f - age) * (1f - age);
+            float rad = 0.22f + ease * maxS * 1.6f;
+            int aGlow = Math.round(165 * (1f - age) * (1f - age));
+            drawBillboard(mat, glowVc, cam, (float) bubble.x, (float) bubble.y, (float) bubble.z,
+                    rad, r, g, b, aGlow);
         }
     }
 
